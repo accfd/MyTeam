@@ -1,11 +1,9 @@
 import 'dart:convert';
+import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
 import '../models/talent_member_model.dart';
 
-/// Service untuk endpoint Modul 4 (FR-21, FR-22, FR-23, FR-24, FR-25)
-/// PIC: Diva Ramadhani (2411521017)
 class TalentSearchService {
-  // FR-21: GET /api/v1/members/search
   static Future<List<TalentMemberModel>> searchMembers({
     String? q,
     String? keahlian,
@@ -18,7 +16,10 @@ class TalentSearchService {
     if (keahlian != null && keahlian.isNotEmpty) params['keahlian'] = keahlian;
     if (minat != null && minat.isNotEmpty) params['minat'] = minat;
 
-    final resp = await ApiClient.get('/members/search', queryParams: params);
+    final resp = await ApiClient.get(
+      ApiEndpoints.searchMembers,
+      queryParams: params,
+    );
     final json = jsonDecode(resp.body) as Map<String, dynamic>;
     if (resp.statusCode == 200 && json['success'] == true) {
       final data = json['data'] as List<dynamic>;
@@ -29,9 +30,10 @@ class TalentSearchService {
     throw Exception(json['message'] ?? 'Gagal memuat data anggota.');
   }
 
-  // FR-22: GET /api/v1/profile/detail/{id_pengguna}
   static Future<Map<String, dynamic>> getMemberDetail(String idPengguna) async {
-    final resp = await ApiClient.get('/profile/detail/$idPengguna');
+    final resp = await ApiClient.get(
+      '${ApiEndpoints.profileDetail}/$idPengguna',
+    );
     final json = jsonDecode(resp.body) as Map<String, dynamic>;
     if (resp.statusCode == 200 && json['success'] == true) {
       return json['data'] as Map<String, dynamic>;
@@ -39,7 +41,6 @@ class TalentSearchService {
     throw Exception(json['message'] ?? 'Gagal memuat detail profil.');
   }
 
-  // FR-23: POST /api/v1/applications/invite-member
   static Future<Map<String, dynamic>> inviteMember({
     required String idTim,
     required String idPengguna,
@@ -47,7 +48,7 @@ class TalentSearchService {
     required String pesanPengajuan,
   }) async {
     final resp = await ApiClient.post(
-      '/applications/invite-member',
+      ApiEndpoints.inviteMember,
       body: {
         'id_tim': idTim,
         'id_pengguna': idPengguna,
@@ -63,9 +64,8 @@ class TalentSearchService {
     throw Exception(json['message'] ?? 'Gagal mengirim undangan.');
   }
 
-  // FR-24: GET /api/v1/applications/received-invitations
   static Future<List<Map<String, dynamic>>> getReceivedInvitations() async {
-    final resp = await ApiClient.get('/applications/received-invitations');
+    final resp = await ApiClient.get(ApiEndpoints.receivedInvitations);
     final json = jsonDecode(resp.body) as Map<String, dynamic>;
     if (resp.statusCode == 200 && json['success'] == true) {
       return (json['data'] as List<dynamic>)
@@ -75,13 +75,12 @@ class TalentSearchService {
     throw Exception(json['message'] ?? 'Gagal memuat daftar undangan.');
   }
 
-  // FR-24 + FR-25: PATCH /api/v1/applications/received-invitations/{id}/status
   static Future<Map<String, dynamic>> respondInvitation({
     required String idPengajuanAnggota,
     required String status,
   }) async {
     final resp = await ApiClient.patch(
-      '/applications/received-invitations/$idPengajuanAnggota/status',
+      ApiEndpoints.invitationStatus(idPengajuanAnggota),
       body: {'status_pengajuan': status},
     );
     final json = jsonDecode(resp.body) as Map<String, dynamic>;
@@ -102,10 +101,8 @@ class TalentSearchService {
     return {'status_pengajuan': data['status_pengajuan'], 'message': message};
   }
 
-  // FR-25: GET /api/v1/applications/sent-invitations
-  // Undangan yang sudah dikirim oleh user (sebagai ketua tim) + statusnya
   static Future<List<Map<String, dynamic>>> getSentInvitations() async {
-    final resp = await ApiClient.get('/applications/sent-invitations');
+    final resp = await ApiClient.get(ApiEndpoints.sentInvitations);
     final json = jsonDecode(resp.body) as Map<String, dynamic>;
     if (resp.statusCode == 200 && json['success'] == true) {
       return (json['data'] as List<dynamic>)

@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/constants/api_endpoints.dart';
 import '../../../../core/network/api_client.dart';
 import 'dart:convert';
 
-/// Halaman Detail Tim — View Only (dibuka dari kartu undangan)
-/// Menggunakan GET /api/v1/teams/feed/:id_tim (FR-15)
-/// PIC Modul 4: Diva Ramadhani (2411521017)
 class TeamDetailViewScreen extends StatefulWidget {
   final String idTim;
-  final String namaTim; // ditampilkan saat loading
+  final String namaTim;
 
   const TeamDetailViewScreen({
     super.key,
@@ -39,16 +37,22 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
       _errorMsg = null;
     });
     try {
-      final resp = await ApiClient.get('/teams/feed/${widget.idTim}');
+      final resp = await ApiClient.get(
+        ApiEndpoints.teamFeedDetail(widget.idTim),
+      );
       final json = jsonDecode(resp.body) as Map<String, dynamic>;
       if (resp.statusCode == 200 && json['success'] == true) {
-        if (mounted) setState(() => _team = json['data'] as Map<String, dynamic>);
+        if (mounted) {
+          setState(() => _team = json['data'] as Map<String, dynamic>);
+        }
       } else {
         throw Exception(json['message'] ?? 'Gagal memuat detail tim.');
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _errorMsg = e.toString().replaceFirst('Exception: ', ''));
+        setState(
+          () => _errorMsg = e.toString().replaceFirst('Exception: ', ''),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -65,7 +69,11 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
         scrolledUnderElevation: 1,
         shadowColor: AppColors.border,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.text, size: 22),
+          icon: const Icon(
+            Icons.arrow_back_rounded,
+            color: AppColors.text,
+            size: 22,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -78,14 +86,11 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
       body: _isLoading
           ? _buildLoading()
           : _errorMsg != null
-              ? _buildError()
-              : _buildContent(),
+          ? _buildError()
+          : _buildContent(),
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // CONTENT
-  // ─────────────────────────────────────────────────────────────────────────
   Widget _buildContent() {
     final t = _team!;
     final kategori = t['kategori_kegiatan'] as String? ?? '';
@@ -108,7 +113,6 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Hero Card ────────────────────────────────────────────────────
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -126,7 +130,6 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Icon + Nama Tim
                 Row(
                   children: [
                     Container(
@@ -136,19 +139,30 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
                         color: AppColors.primarySoft,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.groups_rounded,
-                          color: AppColors.primary, size: 28),
+                      child: const Icon(
+                        Icons.groups_rounded,
+                        color: AppColors.primary,
+                        size: 28,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(t['nama_tim'] ?? '',
-                              style: AppTextStyles.headlineMd.copyWith(fontSize: 17)),
+                          Text(
+                            t['nama_tim'] ?? '',
+                            style: AppTextStyles.headlineMd.copyWith(
+                              fontSize: 17,
+                            ),
+                          ),
                           if (namaKegiatan.isNotEmpty)
-                            Text(namaKegiatan,
-                                style: AppTextStyles.bodySm.copyWith(fontSize: 12)),
+                            Text(
+                              namaKegiatan,
+                              style: AppTextStyles.bodySm.copyWith(
+                                fontSize: 12,
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -156,7 +170,6 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // Badges row
                 Row(
                   children: [
                     _buildKategoriBadge(kategori),
@@ -169,18 +182,28 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
                 const Divider(height: 1, color: AppColors.border),
                 const SizedBox(height: 12),
 
-                // Pembuat tim
                 Row(
                   children: [
-                    const Icon(Icons.person_outline_rounded,
-                        size: 15, color: AppColors.textMuted),
+                    const Icon(
+                      Icons.person_outline_rounded,
+                      size: 15,
+                      color: AppColors.textMuted,
+                    ),
                     const SizedBox(width: 6),
-                    Text('Pembuat: ',
-                        style: AppTextStyles.bodySm.copyWith(
-                            color: AppColors.textMuted, fontSize: 12)),
-                    Text(namaPembuat,
-                        style: AppTextStyles.bodyMd.copyWith(
-                            fontWeight: FontWeight.w600, fontSize: 12)),
+                    Text(
+                      'Pembuat: ',
+                      style: AppTextStyles.bodySm.copyWith(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                    Text(
+                      namaPembuat,
+                      style: AppTextStyles.bodyMd.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -189,19 +212,22 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
 
           const SizedBox(height: 12),
 
-          // ── Deskripsi ────────────────────────────────────────────────────
           if (deskripsi.isNotEmpty) ...[
             _buildSection(
               icon: Icons.info_outline_rounded,
               title: 'Tentang Tim',
-              child: Text(deskripsi,
-                  style: AppTextStyles.bodyMd.copyWith(
-                      color: AppColors.textMuted, height: 1.6, fontSize: 13)),
+              child: Text(
+                deskripsi,
+                style: AppTextStyles.bodyMd.copyWith(
+                  color: AppColors.textMuted,
+                  height: 1.6,
+                  fontSize: 13,
+                ),
+              ),
             ),
             const SizedBox(height: 12),
           ],
 
-          // ── Kebutuhan Anggota ─────────────────────────────────────────────
           if (kebutuhan.isNotEmpty) ...[
             _buildSection(
               icon: Icons.person_search_rounded,
@@ -213,7 +239,6 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
             const SizedBox(height: 12),
           ],
 
-          // ── Anggota Tim ──────────────────────────────────────────────────
           if (anggota.isNotEmpty) ...[
             _buildSection(
               icon: Icons.people_rounded,
@@ -225,7 +250,6 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
             const SizedBox(height: 12),
           ],
 
-          // ── Dokumen Pendukung ─────────────────────────────────────────────
           if (dokumen.isNotEmpty) ...[
             _buildSection(
               icon: Icons.attach_file_rounded,
@@ -243,7 +267,6 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
     );
   }
 
-  // ── Section wrapper ───────────────────────────────────────────────────────
   Widget _buildSection({
     required IconData icon,
     required String title,
@@ -257,9 +280,10 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
         border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withAlpha(5),
-              blurRadius: 8,
-              offset: const Offset(0, 2)),
+            color: Colors.black.withAlpha(5),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -276,8 +300,7 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
                 child: Icon(icon, size: 15, color: AppColors.primary),
               ),
               const SizedBox(width: 8),
-              Text(title,
-                  style: AppTextStyles.titleMd.copyWith(fontSize: 14)),
+              Text(title, style: AppTextStyles.titleMd.copyWith(fontSize: 14)),
             ],
           ),
           const SizedBox(height: 12),
@@ -290,9 +313,11 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
   }
 
   Widget _buildKebutuhanItem(Map<String, dynamic> k) {
-    final posisi = k['posisi_dibutuhkan'] as String? ?? k['posisi'] as String? ?? '';
+    final posisi =
+        k['posisi_dibutuhkan'] as String? ?? k['posisi'] as String? ?? '';
     final keahlian = k['keahlian_dibutuhkan'] as String? ?? '';
-    final jumlah = k['jumlah_anggota_dibutuhkan'] ?? k['jumlah_dibutuhkan'] ?? 1;
+    final jumlah =
+        k['jumlah_anggota_dibutuhkan'] ?? k['jumlah_dibutuhkan'] ?? 1;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -310,21 +335,31 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
               color: AppColors.primarySoft,
               borderRadius: BorderRadius.circular(6),
             ),
-            child: Text('$jumlah orang',
-                style: AppTextStyles.labelSm.copyWith(
-                    color: AppColors.primary, fontSize: 10)),
+            child: Text(
+              '$jumlah orang',
+              style: AppTextStyles.labelSm.copyWith(
+                color: AppColors.primary,
+                fontSize: 10,
+              ),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(posisi,
-                    style: AppTextStyles.bodyMd.copyWith(
-                        fontWeight: FontWeight.w600, fontSize: 13)),
+                Text(
+                  posisi,
+                  style: AppTextStyles.bodyMd.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
                 if (keahlian.isNotEmpty)
-                  Text(keahlian,
-                      style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
+                  Text(
+                    keahlian,
+                    style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+                  ),
               ],
             ),
           ),
@@ -348,23 +383,32 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
           CircleAvatar(
             radius: 17,
             backgroundColor: AppColors.primarySoft,
-            child: Text(inisial,
-                style: AppTextStyles.bodySm.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11)),
+            child: Text(
+              inisial,
+              style: AppTextStyles.bodySm.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+                fontSize: 11,
+              ),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(nama,
-                    style: AppTextStyles.bodyMd.copyWith(
-                        fontWeight: FontWeight.w600, fontSize: 13)),
+                Text(
+                  nama,
+                  style: AppTextStyles.bodyMd.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                ),
                 if (posisi.isNotEmpty)
-                  Text(posisi,
-                      style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
+                  Text(
+                    posisi,
+                    style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+                  ),
               ],
             ),
           ),
@@ -379,12 +423,17 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         children: [
-          const Icon(Icons.description_outlined,
-              size: 16, color: AppColors.primary),
+          const Icon(
+            Icons.description_outlined,
+            size: 16,
+            color: AppColors.primary,
+          ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(judul,
-                style: AppTextStyles.bodyMd.copyWith(fontSize: 13)),
+            child: Text(
+              judul,
+              style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
+            ),
           ),
         ],
       ),
@@ -408,9 +457,14 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(6)),
-      child:
-          Text(kategori, style: AppTextStyles.labelSm.copyWith(color: fg, fontSize: 11)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        kategori,
+        style: AppTextStyles.labelSm.copyWith(color: fg, fontSize: 11),
+      ),
     );
   }
 
@@ -428,13 +482,17 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
           Icon(
             isOpen ? Icons.lock_open_rounded : Icons.lock_rounded,
             size: 11,
-            color: isOpen ? AppColors.statusSuccessText : AppColors.statusDangerText,
+            color: isOpen
+                ? AppColors.statusSuccessText
+                : AppColors.statusDangerText,
           ),
           const SizedBox(width: 4),
           Text(
             isOpen ? 'Terbuka' : 'Ditutup',
             style: AppTextStyles.labelSm.copyWith(
-              color: isOpen ? AppColors.statusSuccessText : AppColors.statusDangerText,
+              color: isOpen
+                  ? AppColors.statusSuccessText
+                  : AppColors.statusDangerText,
               fontSize: 11,
             ),
           ),
@@ -450,8 +508,10 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
         children: [
           const CircularProgressIndicator(color: AppColors.primaryContainer),
           const SizedBox(height: 16),
-          Text('Memuat detail tim...',
-              style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted)),
+          Text(
+            'Memuat detail tim...',
+            style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
+          ),
         ],
       ),
     );
@@ -464,11 +524,17 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.wifi_off_rounded, color: AppColors.textMuted, size: 48),
+            const Icon(
+              Icons.wifi_off_rounded,
+              color: AppColors.textMuted,
+              size: 48,
+            ),
             const SizedBox(height: 12),
-            Text(_errorMsg!,
-                style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
-                textAlign: TextAlign.center),
+            Text(
+              _errorMsg!,
+              style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
               onPressed: _loadDetail,

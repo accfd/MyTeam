@@ -4,10 +4,6 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../models/invitation_model.dart';
 import '../../viewmodels/status_viewmodel.dart';
 
-/// Layar Hub Status Terpadu (Tab ke-4: Status) — Arsitektur MVVM
-/// Menggabungkan:
-/// - Sub-Tab 1: Undangan Masuk (Alur D - Fuadi, FR-24 & FR-25)
-/// - Sub-Tab 2: Undangan Terkirim oleh pemilik tim (FR-25)
 class StatusHubScreen extends StatefulWidget {
   final int initialSubTab;
 
@@ -43,7 +39,6 @@ class _StatusHubScreenState extends State<StatusHubScreen>
     super.dispose();
   }
 
-  // ── Dialog Respon Undangan (Alur D - Fuadi) ────────────────────────────────
   Future<void> _handleRespondInvitation(
     InvitationModel invitation,
     String status,
@@ -243,7 +238,6 @@ class _StatusHubScreenState extends State<StatusHubScreen>
       builder: (context, _) {
         return Column(
           children: [
-            // ── Segmented Switcher Pill (Proporsi Presisi ProfileScreen) ────
             Container(
               color: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -275,7 +269,6 @@ class _StatusHubScreenState extends State<StatusHubScreen>
             ),
             const Divider(height: 1, color: AppColors.border),
 
-            // ── Sub-Tab Views ───────────────────────────────────────────────
             Expanded(
               child: TabBarView(
                 controller: _subTabCtrl,
@@ -372,9 +365,6 @@ class _StatusHubScreenState extends State<StatusHubScreen>
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // SUB-TAB 1: UNDANGAN MASUK (ALUR D - FUADI: FR-24 & FR-25)
-  // ═══════════════════════════════════════════════════════════════════════════
   Widget _buildInvitationsTab() {
     if (_viewModel.isLoadingInvitations) {
       return const Center(
@@ -494,7 +484,6 @@ class _StatusHubScreenState extends State<StatusHubScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header Card Undangan
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -543,7 +532,6 @@ class _StatusHubScreenState extends State<StatusHubScreen>
                   const Divider(height: 1, color: AppColors.border),
                   const SizedBox(height: 12),
 
-                  // Detail Posisi & Pengundang
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -610,7 +598,6 @@ class _StatusHubScreenState extends State<StatusHubScreen>
                     ),
                   ),
 
-                  // Pesan Ajakan
                   if (item.pesanAjakan.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Container(
@@ -632,7 +619,6 @@ class _StatusHubScreenState extends State<StatusHubScreen>
                     ),
                   ],
 
-                  // Aksi Terima / Tolak (Hanya jika Menunggu)
                   if (isPending) ...[
                     const SizedBox(height: 14),
                     if (isProcessing)
@@ -709,9 +695,6 @@ class _StatusHubScreenState extends State<StatusHubScreen>
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // SUB-TAB 2: UNDANGAN TERKIRIM OLEH PEMILIK TIM (FR-25)
-  // ═══════════════════════════════════════════════════════════════════════════
   Widget _buildSentInvitationsTab() {
     if (_viewModel.isLoadingSentInvitations) {
       return const Center(

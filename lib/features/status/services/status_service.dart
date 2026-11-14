@@ -1,12 +1,11 @@
 import 'dart:convert';
+import '../../../core/constants/api_endpoints.dart';
 import '../../../core/network/api_client.dart';
 import '../models/invitation_model.dart';
 
-/// Service untuk undangan masuk, undangan terkirim, dan lamaran tim.
 class StatusService {
-  // FR-24: Undangan masuk untuk pengguna saat ini (Alur D — Fuadi)
   static Future<List<InvitationModel>> getReceivedInvitations() async {
-    final resp = await ApiClient.get('/applications/received-invitations');
+    final resp = await ApiClient.get(ApiEndpoints.receivedInvitations);
     final json = jsonDecode(resp.body) as Map<String, dynamic>;
     if (resp.statusCode == 200 && json['success'] == true) {
       final list = json['data'] as List<dynamic>? ?? [];
@@ -17,13 +16,12 @@ class StatusService {
     throw Exception(json['message'] ?? 'Gagal memuat daftar undangan.');
   }
 
-  // FR-24 & FR-25: Aksi Terima / Tolak Undangan (Alur D — Fuadi)
   static Future<Map<String, dynamic>> respondInvitation({
     required String idPengajuanAnggota,
     required String status,
   }) async {
     final resp = await ApiClient.patch(
-      '/applications/received-invitations/$idPengajuanAnggota/status',
+      ApiEndpoints.invitationStatus(idPengajuanAnggota),
       body: {'status_pengajuan': status},
     );
     final json = jsonDecode(resp.body) as Map<String, dynamic>;
@@ -36,9 +34,8 @@ class StatusService {
     };
   }
 
-  // FR-25: Undangan yang dikirim oleh pemilik tim saat ini.
   static Future<List<Map<String, dynamic>>> getSentInvitations() async {
-    final resp = await ApiClient.get('/applications/sent-invitations');
+    final resp = await ApiClient.get(ApiEndpoints.sentInvitations);
     final json = jsonDecode(resp.body) as Map<String, dynamic>;
     if (resp.statusCode == 200 && json['success'] == true) {
       return (json['data'] as List<dynamic>? ?? [])

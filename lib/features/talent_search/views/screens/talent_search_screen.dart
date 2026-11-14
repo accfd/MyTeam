@@ -6,9 +6,6 @@ import '../../models/talent_member_model.dart';
 import '../../viewmodels/talent_search_viewmodel.dart';
 import 'member_detail_screen.dart';
 
-/// Halaman Pencarian Talenta (Tab "Cari" — Bottom Nav Index 1)
-/// FR-21: Pencarian calon anggota berdasarkan nama, keahlian, minat, prodi
-/// Mengadopsi arsitektur MVVM murni dengan TalentSearchViewModel
 class TalentSearchScreen extends StatefulWidget {
   const TalentSearchScreen({super.key});
 
@@ -21,13 +18,11 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
   @override
   bool get wantKeepAlive => true;
 
-  // ── Controllers & ViewModel ──────────────────────────────────────────────
   final _searchCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
   final _focusNode = FocusNode();
   final _viewModel = TalentSearchViewModel();
 
-  // Helper getters dari ViewModel
   List<TalentMemberModel> get _members => _viewModel.members;
   bool get _isLoading => _viewModel.isLoading;
   bool get _hasSearched => _viewModel.hasSearched;
@@ -64,9 +59,6 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
     super.dispose();
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // BUILD
-  // ─────────────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -97,7 +89,6 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
     );
   }
 
-  // ── Header ────────────────────────────────────────────────────────────────
   Widget _buildHeader() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
@@ -137,8 +128,11 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.people_rounded,
-                    color: AppColors.primary, size: 14),
+                const Icon(
+                  Icons.people_rounded,
+                  color: AppColors.primary,
+                  size: 14,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   '${_members.length}',
@@ -155,7 +149,6 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
     );
   }
 
-  // ── Search Bar (DESIGN.md 3.5: 48px, focus border #008000) ───────────────
   Widget _buildSearchBar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
@@ -192,12 +185,18 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
                 decoration: InputDecoration(
                   hintText: 'Cari nama, NIM, atau program studi...',
                   hintStyle: AppTextStyles.bodySm.copyWith(fontSize: 13),
-                  prefixIcon: const Icon(Icons.search_rounded,
-                      color: AppColors.textMuted, size: 20),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: AppColors.textMuted,
+                    size: 20,
+                  ),
                   suffixIcon: _searchCtrl.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded,
-                              color: AppColors.textMuted, size: 18),
+                          icon: const Icon(
+                            Icons.clear_rounded,
+                            color: AppColors.textMuted,
+                            size: 18,
+                          ),
                           onPressed: () {
                             _searchCtrl.clear();
                             setState(() {});
@@ -214,7 +213,6 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
             ),
           ),
           const SizedBox(width: 10),
-          // CTA Search Button
           GestureDetector(
             onTap: _onSearch,
             child: Container(
@@ -224,8 +222,11 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
                 color: AppColors.primaryContainer,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.search_rounded,
-                  color: Colors.white, size: 22),
+              child: const Icon(
+                Icons.search_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
             ),
           ),
         ],
@@ -233,7 +234,6 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
     );
   }
 
-  // ── Filter Keahlian Chips ─────────────────────────────────────────────────
   Widget _buildKeahlianRow() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -242,8 +242,11 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Row(
             children: [
-              const Icon(Icons.auto_awesome_rounded,
-                  size: 13, color: AppColors.primary),
+              const Icon(
+                Icons.auto_awesome_rounded,
+                size: 13,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 5),
               Text(
                 'Filter Keahlian',
@@ -263,19 +266,25 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
             scrollDirection: Axis.horizontal,
             itemCount: _dynamicKeahlian.isEmpty ? 1 : _dynamicKeahlian.length,
             itemBuilder: (_, i) {
-              // Loading state — tampilkan skeleton chips
               if (_dynamicKeahlian.isEmpty) {
                 return Container(
                   margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.background,
                     borderRadius: BorderRadius.circular(9),
                     border: Border.all(color: AppColors.border, width: 0.8),
                   ),
-                  child: Text('Memuat...',
-                      style: AppTextStyles.bodySm.copyWith(
-                          fontSize: 12, color: AppColors.textMuted)),
+                  child: Text(
+                    'Memuat...',
+                    style: AppTextStyles.bodySm.copyWith(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
                 );
               }
               final k = _dynamicKeahlian[i];
@@ -287,8 +296,10 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   margin: const EdgeInsets.only(right: 8),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppColors.primaryContainer
@@ -315,8 +326,9 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
                     style: AppTextStyles.bodySm.copyWith(
                       fontSize: 12,
                       color: isSelected ? Colors.white : AppColors.textMuted,
-                      fontWeight:
-                          isSelected ? FontWeight.w600 : FontWeight.w400,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w400,
                     ),
                   ),
                 ),
@@ -328,7 +340,6 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
     );
   }
 
-  // ── Filter Minat Chips ────────────────────────────────────────────────────
   Widget _buildMinatRow() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,8 +348,11 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
           child: Row(
             children: [
-              const Icon(Icons.interests_rounded,
-                  size: 13, color: AppColors.categoryResearchText),
+              const Icon(
+                Icons.interests_rounded,
+                size: 13,
+                color: AppColors.categoryResearchText,
+              ),
               const SizedBox(width: 5),
               Text(
                 'Filter Minat',
@@ -361,15 +375,22 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
               if (_dynamicMinat.isEmpty) {
                 return Container(
                   margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.background,
                     borderRadius: BorderRadius.circular(9),
                     border: Border.all(color: AppColors.border, width: 0.8),
                   ),
-                  child: Text('Memuat...',
-                      style: AppTextStyles.bodySm.copyWith(
-                          fontSize: 12, color: AppColors.textMuted)),
+                  child: Text(
+                    'Memuat...',
+                    style: AppTextStyles.bodySm.copyWith(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
                 );
               }
               final m = _dynamicMinat[i];
@@ -381,8 +402,10 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   margin: const EdgeInsets.only(right: 8),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppColors.categoryResearchBg
@@ -411,8 +434,9 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
                       color: isSelected
                           ? AppColors.categoryResearchText
                           : AppColors.textMuted,
-                      fontWeight:
-                          isSelected ? FontWeight.w600 : FontWeight.w400,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.w400,
                     ),
                   ),
                 ),
@@ -425,12 +449,8 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
     );
   }
 
-  // ── Active Filter Banner ──────────────────────────────────────────────────
   Widget _buildActiveFilterBanner() {
-    final labels = [
-      ?_activeFilterKeahlian,
-      ?_activeFilterMinat,
-    ];
+    final labels = [?_activeFilterKeahlian, ?_activeFilterMinat];
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
       child: Container(
@@ -442,8 +462,11 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
         ),
         child: Row(
           children: [
-            const Icon(Icons.filter_list_rounded,
-                color: AppColors.primary, size: 16),
+            const Icon(
+              Icons.filter_list_rounded,
+              color: AppColors.primary,
+              size: 16,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -472,14 +495,12 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
     );
   }
 
-  // ── Results Section ───────────────────────────────────────────────────────
   Widget _buildResultsSection() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section header
           Row(
             children: [
               Container(
@@ -514,7 +535,6 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
     );
   }
 
-  // ── Loading Skeleton ──────────────────────────────────────────────────────
   Widget _buildLoadingSkeletons() {
     return Column(children: List.generate(4, (_) => _buildSkeletonCard()));
   }
@@ -548,12 +568,14 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
                 _shimmerBox(100, 11),
                 const SizedBox(height: 8),
                 Row(
-                    children: List.generate(
-                        3,
-                        (_) => Padding(
-                              padding: const EdgeInsets.only(right: 6),
-                              child: _shimmerBox(56, 22, radius: 99),
-                            ))),
+                  children: List.generate(
+                    3,
+                    (_) => Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: _shimmerBox(56, 22, radius: 99),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -573,7 +595,6 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
     );
   }
 
-  // ── Empty State ───────────────────────────────────────────────────────────
   Widget _buildEmptyState() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 40),
@@ -587,17 +608,18 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
                 color: AppColors.primarySoft,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.person_search_rounded,
-                  color: AppColors.primary, size: 40),
+              child: const Icon(
+                Icons.person_search_rounded,
+                color: AppColors.primary,
+                size: 40,
+              ),
             ),
             const SizedBox(height: 16),
-            Text('Tidak ada mahasiswa ditemukan',
-                style: AppTextStyles.titleMd),
+            Text('Tidak ada mahasiswa ditemukan', style: AppTextStyles.titleMd),
             const SizedBox(height: 6),
             Text(
               'Coba ubah kata kunci atau reset filter',
-              style:
-                  AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
+              style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -605,13 +627,17 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
               onTap: _clearFilters,
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 20, vertical: 10),
+                  horizontal: 20,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.primaryContainer,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text('Reset Pencarian',
-                    style: AppTextStyles.labelLg.copyWith(fontSize: 13)),
+                child: Text(
+                  'Reset Pencarian',
+                  style: AppTextStyles.labelLg.copyWith(fontSize: 13),
+                ),
               ),
             ),
           ],
@@ -620,7 +646,6 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
     );
   }
 
-  // ── Error State ───────────────────────────────────────────────────────────
   Widget _buildErrorState() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 20),
@@ -629,24 +654,32 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
         decoration: BoxDecoration(
           color: AppColors.statusDangerBg,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-              color: AppColors.statusDangerText.withAlpha(80)),
+          border: Border.all(color: AppColors.statusDangerText.withAlpha(80)),
         ),
         child: Row(
           children: [
-            const Icon(Icons.wifi_off_rounded,
-                color: AppColors.statusDangerText, size: 20),
+            const Icon(
+              Icons.wifi_off_rounded,
+              color: AppColors.statusDangerText,
+              size: 20,
+            ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(_errorMsg!,
-                  style: AppTextStyles.bodySm.copyWith(
-                      color: AppColors.statusDangerText)),
+              child: Text(
+                _errorMsg!,
+                style: AppTextStyles.bodySm.copyWith(
+                  color: AppColors.statusDangerText,
+                ),
+              ),
             ),
             TextButton(
               onPressed: () => _viewModel.loadMembers(),
-              child: Text('Coba Lagi',
-                  style: AppTextStyles.labelMd.copyWith(
-                      color: AppColors.statusDangerText)),
+              child: Text(
+                'Coba Lagi',
+                style: AppTextStyles.labelMd.copyWith(
+                  color: AppColors.statusDangerText,
+                ),
+              ),
             ),
           ],
         ),
@@ -654,7 +687,6 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
     );
   }
 
-  // ── Candidate Card (DESIGN.md 3.2) ───────────────────────────────────────
   Widget _buildCandidateCard(TalentMemberModel member) {
     return GestureDetector(
       onTap: () => _openDetail(member),
@@ -676,26 +708,30 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Baris Atas: Avatar + Nama + Prodi ────────────────────────
             Row(
               children: [
-                // Avatar 44px (DESIGN.md 3.2)
                 Stack(
                   children: [
                     CircleAvatar(
                       radius: 22,
                       backgroundColor: AppColors.primarySoft,
-                      backgroundImage: (member.fotoProfil != null &&
+                      backgroundImage:
+                          (member.fotoProfil != null &&
                               member.fotoProfil!.isNotEmpty &&
                               member.fotoProfil!.startsWith('http'))
                           ? NetworkImage(member.fotoProfil!) as ImageProvider
                           : null,
-                      child: (member.fotoProfil == null ||
+                      child:
+                          (member.fotoProfil == null ||
                               member.fotoProfil!.isEmpty ||
                               !member.fotoProfil!.startsWith('http'))
-                          ? Text(member.inisial,
+                          ? Text(
+                              member.inisial,
                               style: AppTextStyles.titleMd.copyWith(
-                                  color: AppColors.primary, fontSize: 16))
+                                color: AppColors.primary,
+                                fontSize: 16,
+                              ),
+                            )
                           : null,
                     ),
                     Positioned(
@@ -708,7 +744,8 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
                           color: AppColors.statusSuccessText,
                           shape: BoxShape.circle,
                           border: Border.fromBorderSide(
-                              BorderSide(color: Colors.white, width: 2)),
+                            BorderSide(color: Colors.white, width: 2),
+                          ),
                         ),
                       ),
                     ),
@@ -721,8 +758,7 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
                     children: [
                       Text(
                         member.namaPengguna,
-                        style:
-                            AppTextStyles.titleMd.copyWith(fontSize: 15),
+                        style: AppTextStyles.titleMd.copyWith(fontSize: 15),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -736,11 +772,12 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
                     ],
                   ),
                 ),
-                // IPK badge
                 if (member.ipk != null)
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 4),
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.statusSuccessBg,
                       borderRadius: BorderRadius.circular(6),
@@ -756,7 +793,6 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
               ],
             ),
 
-            // ── Baris Tengah: Deskripsi + Skills ────────────────────────
             if (member.deskripsiSingkat.isNotEmpty) ...[
               const SizedBox(height: 10),
               Text(
@@ -776,10 +812,7 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
-                children: member.keahlian
-                    .take(4)
-                    .map(_buildSkillChip)
-                    .toList(),
+                children: member.keahlian.take(4).map(_buildSkillChip).toList(),
               ),
             ],
 
@@ -787,29 +820,33 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
             const Divider(height: 1, color: AppColors.border),
             const SizedBox(height: 10),
 
-            // ── Baris Bawah: Pengalaman + Lihat Profil ──────────────────
             Row(
               children: [
-                const Icon(Icons.workspace_premium_rounded,
-                    size: 14,
-                    color: AppColors.categoryCompetitionText),
+                const Icon(
+                  Icons.workspace_premium_rounded,
+                  size: 14,
+                  color: AppColors.categoryCompetitionText,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   member.pengalamanLabel,
                   style: AppTextStyles.bodySm.copyWith(
-                      fontSize: 11, color: AppColors.textMuted),
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                  ),
                 ),
                 const Spacer(),
                 GestureDetector(
                   onTap: () => _openDetail(member),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 7),
+                      horizontal: 14,
+                      vertical: 7,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.primarySoft,
                       borderRadius: BorderRadius.circular(8),
-                      border:
-                          Border.all(color: AppColors.primaryOutline),
+                      border: Border.all(color: AppColors.primaryOutline),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -822,8 +859,11 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(Icons.arrow_forward_rounded,
-                            color: AppColors.primary, size: 13),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: AppColors.primary,
+                          size: 13,
+                        ),
                       ],
                     ),
                   ),
@@ -840,10 +880,7 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => MemberDetailScreen(
-          member: member,
-          myUserId: _myUserId,
-        ),
+        builder: (_) => MemberDetailScreen(member: member, myUserId: _myUserId),
       ),
     );
   }

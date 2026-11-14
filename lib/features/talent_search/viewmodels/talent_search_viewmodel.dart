@@ -3,8 +3,6 @@ import '../../../../core/storage/storage_service.dart';
 import '../models/talent_member_model.dart';
 import '../services/talent_search_service.dart';
 
-/// ViewModel untuk Modul Pencarian Talenta & Calon Anggota (FR-21 & FR-22)
-/// Menangani logika bisnis pencarian, filter keahlian & minat, serta ekstraksi opsi dinamis
 class TalentSearchViewModel extends ChangeNotifier {
   List<TalentMemberModel> _members = [];
   bool _isLoading = false;
@@ -18,8 +16,8 @@ class TalentSearchViewModel extends ChangeNotifier {
   List<String> _dynamicMinat = [];
 
   String _myUserId = '';
+  bool _isDisposed = false;
 
-  // ── Getters ────────────────────────────────────────────────────────────────
   List<TalentMemberModel> get members => _members;
   bool get isLoading => _isLoading;
   bool get hasSearched => _hasSearched;
@@ -35,21 +33,18 @@ class TalentSearchViewModel extends ChangeNotifier {
   bool get hasActiveFilter =>
       _activeFilterKeahlian != null || _activeFilterMinat != null;
 
-  // ── Inisialisasi ───────────────────────────────────────────────────────────
   Future<void> init() async {
     _myUserId = await StorageService.getUserId() ?? '';
+    if (_isDisposed) return;
     await loadMembers();
   }
 
-  // ── Muat / Cari Anggota ────────────────────────────────────────────────────
-  Future<void> loadMembers({
-    String? q,
-    String? keahlian,
-    String? minat,
-  }) async {
+  Future<void> loadMembers({String? q, String? keahlian, String? minat}) async {
+    if (_isDisposed) return;
+
     _isLoading = true;
     _errorMessage = null;
-    notifyListeners();
+    _notifyListeners();
 
     try {
       final results = await TalentSearchService.searchMembers(
@@ -58,12 +53,10 @@ class TalentSearchViewModel extends ChangeNotifier {
         minat: minat ?? _activeFilterMinat,
       );
 
-      // Saring agar pengguna tidak melihat profil dirinya sendiri
       _members = _myUserId.isNotEmpty
           ? results.where((m) => m.idPengguna != _myUserId).toList()
           : results;
 
-      // Rebuild opsi filter dinamis jika tidak ada filter aktif
       if (_activeFilterKeahlian == null && _activeFilterMinat == null) {
         _rebuildFilterOptions(_members);
       }
@@ -71,11 +64,20 @@ class TalentSearchViewModel extends ChangeNotifier {
       _errorMessage = e.toString().replaceFirst('Exception: ', '');
     } finally {
       _isLoading = false;
-      notifyListeners();
+      _notifyListeners();
     }
   }
 
-  // ── Cari berdasarkan teks query ───────────────────────────────────────────
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+
+  void _notifyListeners() {
+    if (!_isDisposed) notifyListeners();
+  }
+
   void onSearch(String queryText) {
     final q = queryText.trim();
     _hasSearched = q.isNotEmpty || hasActiveFilter;
@@ -86,7 +88,6 @@ class TalentSearchViewModel extends ChangeNotifier {
     );
   }
 
-  // ── Toggle Filter Keahlian ────────────────────────────────────────────────
   void toggleFilterKeahlian(String keahlian, String queryText) {
     if (_activeFilterKeahlian == keahlian) {
       _activeFilterKeahlian = null;
@@ -96,7 +97,6 @@ class TalentSearchViewModel extends ChangeNotifier {
     onSearch(queryText);
   }
 
-  // ── Toggle Filter Minat ───────────────────────────────────────────────────
   void toggleFilterMinat(String minat, String queryText) {
     if (_activeFilterMinat == minat) {
       _activeFilterMinat = null;
@@ -106,7 +106,6 @@ class TalentSearchViewModel extends ChangeNotifier {
     onSearch(queryText);
   }
 
-  // ── Reset Seluruh Filter ──────────────────────────────────────────────────
   void clearFilters() {
     _activeFilterKeahlian = null;
     _activeFilterMinat = null;
@@ -114,7 +113,6 @@ class TalentSearchViewModel extends ChangeNotifier {
     loadMembers();
   }
 
-  // ── Ekstrak Opsi Filter Dinamis dari Data yang Ada ────────────────────────
   void _rebuildFilterOptions(List<TalentMemberModel> results) {
     final keahlianSet = <String>{};
     final minatSet = <String>{};

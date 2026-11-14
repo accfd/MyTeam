@@ -11,12 +11,6 @@ import '../../../team_management/views/widgets/team_status_badge.dart';
 import 'team_detail_view_screen.dart';
 import '../../../team_feed/views/screens/my_applications_screen.dart';
 
-/// Halaman Notifikasi Undangan (FR-24 + FR-24b + FR-25)
-/// Tab 1 — Undangan Masuk (FR-24): GET /applications/received-invitations
-///          PATCH /applications/received-invitations/{id}/status
-/// Tab 2 — Undangan Terkirim (FR-24b): GET /applications/sent-invitations
-/// FR-25: Notifikasi respon otomatis dari backend (event)
-/// PIC Modul 4: Diva Ramadhani (2411521017)
 class ReceivedInvitationsScreen extends StatefulWidget {
   const ReceivedInvitationsScreen({super.key});
 
@@ -29,13 +23,11 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabCtrl;
 
-  // ── Tab 1: Undangan Masuk ─────────────────────────────────────────────────
   List<Map<String, dynamic>> _received = [];
   bool _loadingReceived = true;
   String? _errorReceived;
   final Set<String> _processingIds = {};
 
-  // ── Tab 2: Undangan Terkirim ──────────────────────────────────────────────
   List<Map<String, dynamic>> _sent = [];
   bool _loadingSent = true;
   String? _errorSent;
@@ -79,7 +71,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     super.dispose();
   }
 
-  // ── Load Received ──────────────────────────────────────────────────────────
   Future<void> _loadReceived() async {
     if (!mounted) return;
     setState(() {
@@ -100,7 +91,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     }
   }
 
-  // ── Load Sent ─────────────────────────────────────────────────────────────
   Future<void> _loadSent() async {
     if (!mounted) return;
     setState(() {
@@ -162,7 +152,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     }
   }
 
-  // ── Respond Invitation (FR-24 + FR-25) ───────────────────────────────────
   Future<void> _respond(String id, String status) async {
     setState(() => _processingIds.add(id));
     try {
@@ -401,9 +390,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     if (confirmed == true) await _respond(id, status);
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // BUILD
-  // ─────────────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     final pendingCount = _received
@@ -577,9 +563,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // TAB 1: UNDANGAN MASUK
-  // ─────────────────────────────────────────────────────────────────────────
   Widget _buildReceivedTab(int pendingTeamAppsCount) {
     if (_loadingReceived) return _buildLoadingList();
     if (_errorReceived != null) {
@@ -698,7 +681,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Left accent bar
               Container(
                 width: 3.5,
                 color: isPending
@@ -711,7 +693,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Header: icon + nama tim + tombol Detail Tim
                       Row(
                         children: [
                           Container(
@@ -760,7 +741,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
                               ],
                             ),
                           ),
-                          // Tombol Lihat Detail Tim
                           if (idTim.isNotEmpty)
                             GestureDetector(
                               onTap: () => Navigator.push(
@@ -807,7 +787,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
                         ],
                       ),
 
-                      // Deskripsi Tim
                       if (deskripsiTim.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         Text(
@@ -844,7 +823,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
                         ),
                       ],
 
-                      // Pesan Undangan
                       if (pesan.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         Container(
@@ -884,7 +862,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
                       const Divider(height: 1, color: AppColors.border),
                       const SizedBox(height: 10),
 
-                      // Waktu + action buttons / status badge
                       Row(
                         children: [
                           const Icon(
@@ -980,9 +957,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     ];
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // TAB 2: UNDANGAN TERKIRIM (FR-24b)
-  // ─────────────────────────────────────────────────────────────────────────
   Widget _buildSentTab() {
     if (_loadingSent) return _buildLoadingList();
     if (_errorSent != null) return _buildErrorState(_errorSent!, _loadSent);
@@ -1011,7 +985,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Summary chips
           _buildSentSummary(menunggu.length, diterima.length, ditolak.length),
           const SizedBox(height: 16),
 
@@ -1150,7 +1123,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Calon anggota
                       Row(
                         children: [
                           CircleAvatar(
@@ -1194,7 +1166,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
 
                       const SizedBox(height: 10),
 
-                      // Nama tim info
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -1320,9 +1291,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     }
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // SHARED WIDGETS
-  // ─────────────────────────────────────────────────────────────────────────
   Widget _buildSectionHeader(String title, int count, Color accentColor) {
     return Row(
       children: [
@@ -1654,7 +1622,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
   // TAB 3: LAMARAN MASUK KE TIM MILIK PENGGUNA (FR-17)
   // ─────────────────────────────────────────────────────────────────────────
   Widget _buildIncomingApplicationsAlertBanner(int count) {

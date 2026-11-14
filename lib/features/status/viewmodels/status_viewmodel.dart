@@ -2,10 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/invitation_model.dart';
 import '../services/status_service.dart';
 
-/// ViewModel untuk Modul Status (MVVM)
-/// Mengelola state undangan masuk dan undangan terkirim.
 class StatusViewModel extends ChangeNotifier {
-  // ── Alur D: Undangan Masuk State ──────────────────────────────────────────
   List<InvitationModel> _invitations = [];
   bool _isLoadingInvitations = true;
   String? _errorInvitations;
@@ -19,11 +16,11 @@ class StatusViewModel extends ChangeNotifier {
   int get pendingInvitationsCount =>
       _invitations.where((i) => i.isMenunggu).length;
 
-  // ── Undangan terkirim oleh pemilik tim ───────────────────────────────────
   List<Map<String, dynamic>> _sentInvitations = [];
   bool _isLoadingSentInvitations = true;
   String? _errorSentInvitations;
   String _activeSentInvitationFilter = 'semua';
+  bool _isDisposed = false;
 
   List<Map<String, dynamic>> get sentInvitations => _sentInvitations;
   bool get isLoadingSentInvitations => _isLoadingSentInvitations;
@@ -51,36 +48,35 @@ class StatusViewModel extends ChangeNotifier {
       )
       .length;
 
-  // ── Inisialisasi & Muat Data ──────────────────────────────────────────────
   Future<void> loadAll() async {
     await Future.wait([loadInvitations(), loadSentInvitations()]);
   }
 
-  // ── 1. Load Undangan Masuk (Alur D — Fuadi) ───────────────────────────────
   Future<void> loadInvitations() async {
+    if (_isDisposed) return;
+
     _isLoadingInvitations = true;
     _errorInvitations = null;
-    notifyListeners();
+    _notifyListeners();
 
     try {
       _invitations = await StatusService.getReceivedInvitations();
       _isLoadingInvitations = false;
-      notifyListeners();
+      _notifyListeners();
     } catch (e) {
       _errorInvitations = e.toString().replaceFirst('Exception: ', '');
       _isLoadingInvitations = false;
-      notifyListeners();
+      _notifyListeners();
     }
   }
 
-  // ── 2. Respon Undangan (Alur D — Fuadi) ───────────────────────────────────
   Future<String> respondInvitation({
     required String idUndangan,
     required String status,
   }) async {
     if (_processingIds.contains(idUndangan)) return '';
     _processingIds.add(idUndangan);
-    notifyListeners();
+    _notifyListeners();
 
     try {
       final res = await StatusService.respondInvitation(
@@ -92,32 +88,42 @@ class StatusViewModel extends ChangeNotifier {
       return res['message']?.toString() ?? 'Berhasil merespons undangan.';
     } catch (e) {
       _processingIds.remove(idUndangan);
-      notifyListeners();
+      _notifyListeners();
       rethrow;
     }
   }
 
-  // ── 3. Load undangan yang dikirim pemilik tim ─────────────────────────────
   Future<void> loadSentInvitations() async {
+    if (_isDisposed) return;
+
     _isLoadingSentInvitations = true;
     _errorSentInvitations = null;
-    notifyListeners();
+    _notifyListeners();
 
     try {
       _sentInvitations = await StatusService.getSentInvitations();
       _isLoadingSentInvitations = false;
-      notifyListeners();
+      _notifyListeners();
     } catch (e) {
       _errorSentInvitations = e.toString().replaceFirst('Exception: ', '');
       _isLoadingSentInvitations = false;
-      notifyListeners();
+      _notifyListeners();
     }
   }
 
-  // ── 4. Set filter undangan terkirim ──────────────────────────────────────
   void setSentInvitationFilter(String filterKey) {
     if (_activeSentInvitationFilter == filterKey) return;
     _activeSentInvitationFilter = filterKey;
-    notifyListeners();
+    _notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+
+  void _notifyListeners() {
+    if (!_isDisposed) notifyListeners();
   }
 }

@@ -21,7 +21,6 @@ import '../../../../core/storage/storage_service.dart';
 
 /// Layar Profil Mahasiswa — MyTeam (Modul 1: FR-01 s/d FR-07)
 /// Mengimplementasikan arsitektur MVVM murni dengan ProfileViewModel
-/// Mendukung mode Profil Pribadi maupun Profil Calon Anggota (Visiting Mode)
 class ProfileScreen extends StatefulWidget {
   final String? idPenggunaOverride;
   final bool showAppBar;
@@ -38,13 +37,16 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProviderStateMixin {
+class _ProfileScreenState extends State<ProfileScreen>
+    with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   final _viewModel = ProfileViewModel();
   String? _sessionUserId;
 
-  bool get _isVisiting => widget.visitingMember != null || widget.idPenggunaOverride != null;
-  String? get _targetUserId => widget.visitingMember?.idPengguna ?? widget.idPenggunaOverride;
+  bool get _isVisiting =>
+      widget.visitingMember != null || widget.idPenggunaOverride != null;
+  String? get _targetUserId =>
+      widget.visitingMember?.idPengguna ?? widget.idPenggunaOverride;
   bool get _isSelf =>
       _sessionUserId != null &&
       _targetUserId != null &&
@@ -76,129 +78,145 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       backgroundColor: AppColors.background,
       appBar: widget.showAppBar
           ? AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        shadowColor: AppColors.border,
-        automaticallyImplyLeading: false,
-        leading: _isVisiting
-            ? Padding(
-                padding: const EdgeInsets.only(left: 14),
-                child: Center(
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: IconButton(
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 16, color: AppColors.text),
-                      onPressed: () => Navigator.pop(context),
-                      tooltip: 'Kembali',
-                    ),
-                  ),
-                ),
-              )
-            : null,
-        titleSpacing: _isVisiting ? 0 : 20,
-        title: _isVisiting
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.visitingMember != null ? 'Profil Calon Anggota' : 'Profil Mahasiswa',
-                    style: AppTextStyles.headlineMd.copyWith(
-                      color: AppColors.text,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                  if (widget.visitingMember != null)
-                    Text(
-                      widget.visitingMember!.namaPengguna,
-                      style: AppTextStyles.labelSm.copyWith(
-                        color: AppColors.textMuted,
-                        fontSize: 11,
+              backgroundColor: Colors.white,
+              elevation: 0,
+              scrolledUnderElevation: 1,
+              shadowColor: AppColors.border,
+              automaticallyImplyLeading: false,
+              leading: _isVisiting
+                  ? Padding(
+                      padding: const EdgeInsets.only(left: 14),
+                      child: Center(
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              size: 16,
+                              color: AppColors.text,
+                            ),
+                            onPressed: () => Navigator.pop(context),
+                            tooltip: 'Kembali',
+                          ),
+                        ),
                       ),
-                    ),
-                ],
-              )
-            : Row(
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.12),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
+                    )
+                  : null,
+              titleSpacing: _isVisiting ? 0 : 20,
+              title: _isVisiting
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.visitingMember != null
+                              ? 'Profil Calon Anggota'
+                              : 'Profil Mahasiswa',
+                          style: AppTextStyles.headlineMd.copyWith(
+                            color: AppColors.text,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        if (widget.visitingMember != null)
+                          Text(
+                            widget.visitingMember!.namaPengguna,
+                            style: AppTextStyles.labelSm.copyWith(
+                              color: AppColors.textMuted,
+                              fontSize: 11,
+                            ),
+                          ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primary.withValues(
+                                  alpha: 0.12,
+                                ),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.asset(
+                              'assets/images/logo-MyTeam.png',
+                              width: 36,
+                              height: 36,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'MyTeam',
+                              style: AppTextStyles.headlineMd.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 20,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            Text(
+                              'Profil & Portofolio Mahasiswa',
+                              style: AppTextStyles.labelSm.copyWith(
+                                color: AppColors.textMuted,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.asset(
-                        'assets/images/logo-MyTeam.png',
-                        width: 36,
-                        height: 36,
-                        fit: BoxFit.cover,
-                      ),
+              centerTitle: false,
+              actions: [
+                Container(
+                  margin: const EdgeInsets.only(right: 16),
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      color: AppColors.primary,
+                      size: 20,
                     ),
+                    onPressed: () => _viewModel.loadProfile(
+                      idPenggunaOverride: _targetUserId,
+                    ),
+                    tooltip: 'Segarkan Profil',
                   ),
-                  const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'MyTeam',
-                        style: AppTextStyles.headlineMd.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 20,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      Text(
-                        'Profil & Portofolio Mahasiswa',
-                        style: AppTextStyles.labelSm.copyWith(
-                          color: AppColors.textMuted,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-        centerTitle: false,
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              icon: const Icon(Icons.refresh_rounded, color: AppColors.primary, size: 20),
-              onPressed: () => _viewModel.loadProfile(idPenggunaOverride: _targetUserId),
-              tooltip: 'Segarkan Profil',
-            ),
-          ),
-        ],
-      )
-    : null,
-      bottomNavigationBar: (widget.visitingMember != null && !_isSelf) ? _buildVisitingBottomBar() : null,
+                ),
+              ],
+            )
+          : null,
+      bottomNavigationBar: (widget.visitingMember != null && !_isSelf)
+          ? _buildVisitingBottomBar()
+          : null,
       body: ListenableBuilder(
         listenable: _viewModel,
         builder: (context, _) {
@@ -221,7 +239,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
 
           // 4. Data siap: Ditampilkan instan tanpa loading berputar!
           return RefreshIndicator(
-            onRefresh: () => _viewModel.loadProfile(idPenggunaOverride: _targetUserId),
+            onRefresh: () =>
+                _viewModel.loadProfile(idPenggunaOverride: _targetUserId),
             color: AppColors.primaryContainer,
             child: NestedScrollView(
               headerSliverBuilder: (context, innerBoxIsScrolled) => [
@@ -271,7 +290,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 context: context,
                 isScrollControlled: true,
                 backgroundColor: Colors.transparent,
-                builder: (ctx) => InviteMemberBottomSheet(member: widget.visitingMember!),
+                builder: (ctx) =>
+                    InviteMemberBottomSheet(member: widget.visitingMember!),
               );
             },
             icon: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
@@ -303,19 +323,33 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline_rounded, color: AppColors.statusDangerText, size: 56),
+            const Icon(
+              Icons.error_outline_rounded,
+              color: AppColors.statusDangerText,
+              size: 56,
+            ),
             const SizedBox(height: 16),
             Text('Gagal Memuat Profil', style: AppTextStyles.titleMd),
             const SizedBox(height: 8),
-            Text(_viewModel.errorMessage ?? 'Terjadi kesalahan.', style: AppTextStyles.bodySm, textAlign: TextAlign.center),
+            Text(
+              _viewModel.errorMessage ?? 'Terjadi kesalahan.',
+              style: AppTextStyles.bodySm,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 20),
             ElevatedButton.icon(
-              onPressed: () => _viewModel.loadProfile(idPenggunaOverride: _targetUserId),
+              onPressed: () =>
+                  _viewModel.loadProfile(idPenggunaOverride: _targetUserId),
               icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-              label: const Text('Coba Lagi', style: TextStyle(color: Colors.white)),
+              label: const Text(
+                'Coba Lagi',
+                style: TextStyle(color: Colors.white),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
           ],
@@ -343,16 +377,28 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                     dataDiri: dataDiri,
                     onSave: _viewModel.updateDataDiri,
                   ),
-                  icon: const Icon(Icons.edit_outlined, size: 16, color: AppColors.primary),
-                  label: Text('Edit', style: AppTextStyles.labelMd.copyWith(color: AppColors.primary)),
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                  label: Text(
+                    'Edit',
+                    style: AppTextStyles.labelMd.copyWith(
+                      color: AppColors.primary,
+                    ),
+                  ),
                 )
               : null,
           child: Text(
-            (dataDiri?.deskripsiSingkat != null && dataDiri!.deskripsiSingkat.trim().isNotEmpty)
+            (dataDiri?.deskripsiSingkat != null &&
+                    dataDiri!.deskripsiSingkat.trim().isNotEmpty)
                 ? dataDiri.deskripsiSingkat
                 : 'Belum ada deskripsi singkat. Tambahkan bio agar calon rekan tim dapat mengenal Anda lebih dekat.',
             style: AppTextStyles.bodyMd.copyWith(
-              color: (dataDiri?.deskripsiSingkat != null && dataDiri!.deskripsiSingkat.trim().isNotEmpty)
+              color:
+                  (dataDiri?.deskripsiSingkat != null &&
+                      dataDiri!.deskripsiSingkat.trim().isNotEmpty)
                   ? AppColors.text
                   : AppColors.textMuted,
               height: 1.5,
@@ -371,7 +417,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(10),
-              onTap: (dataDiri?.kontak != null && dataDiri!.kontak.trim().isNotEmpty)
+              onTap:
+                  (dataDiri?.kontak != null &&
+                      dataDiri!.kontak.trim().isNotEmpty)
                   ? () => _openWhatsApp(dataDiri.kontak)
                   : () {
                       if (!_isVisiting) {
@@ -388,26 +436,45 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                   children: [
                     Container(
                       padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: AppColors.statusSuccessBg, borderRadius: BorderRadius.circular(10)),
-                      child: const Icon(Icons.chat_bubble_outline_rounded, color: AppColors.statusSuccessText, size: 20),
+                      decoration: BoxDecoration(
+                        color: AppColors.statusSuccessBg,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        color: AppColors.statusSuccessText,
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Nomor Kontak / WhatsApp', style: AppTextStyles.labelSm.copyWith(color: AppColors.textMuted)),
+                          Text(
+                            'Nomor Kontak / WhatsApp',
+                            style: AppTextStyles.labelSm.copyWith(
+                              color: AppColors.textMuted,
+                            ),
+                          ),
                           const SizedBox(height: 2),
                           Text(
-                            (dataDiri?.kontak != null && dataDiri!.kontak.isNotEmpty) ? dataDiri.kontak : 'Belum diisi',
+                            (dataDiri?.kontak != null &&
+                                    dataDiri!.kontak.isNotEmpty)
+                                ? dataDiri.kontak
+                                : 'Belum diisi',
                             style: AppTextStyles.titleMd.copyWith(fontSize: 15),
                           ),
                         ],
                       ),
                     ),
-                    if (dataDiri?.kontak != null && dataDiri!.kontak.trim().isNotEmpty) ...[
+                    if (dataDiri?.kontak != null &&
+                        dataDiri!.kontak.trim().isNotEmpty) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.statusSuccessBg,
                           borderRadius: BorderRadius.circular(20),
@@ -416,7 +483,11 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.open_in_new_rounded, size: 12, color: AppColors.statusSuccessText),
+                            const Icon(
+                              Icons.open_in_new_rounded,
+                              size: 12,
+                              color: AppColors.statusSuccessText,
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               'Buka WA',
@@ -443,9 +514,21 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           icon: Icons.link_rounded,
           action: !_isVisiting
               ? TextButton.icon(
-                  onPressed: () => FormMedsosDialog.show(context, onSave: _viewModel.addMediaSosial),
-                  icon: const Icon(Icons.add_rounded, size: 18, color: AppColors.primary),
-                  label: Text('Tambah', style: AppTextStyles.labelMd.copyWith(color: AppColors.primary)),
+                  onPressed: () => FormMedsosDialog.show(
+                    context,
+                    onSave: _viewModel.addMediaSosial,
+                  ),
+                  icon: const Icon(
+                    Icons.add_rounded,
+                    size: 18,
+                    color: AppColors.primary,
+                  ),
+                  label: Text(
+                    'Tambah',
+                    style: AppTextStyles.labelMd.copyWith(
+                      color: AppColors.primary,
+                    ),
+                  ),
                 )
               : null,
           child: medsosList.isEmpty
@@ -466,27 +549,48 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                           borderRadius: BorderRadius.circular(10),
                           onTap: () => _openUrl(m.linkMediaSosial),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             child: Row(
                               children: [
-                                const Icon(Icons.public_rounded, size: 18, color: AppColors.primary),
+                                const Icon(
+                                  Icons.public_rounded,
+                                  size: 18,
+                                  color: AppColors.primary,
+                                ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text(m.namaMediaSosial, style: AppTextStyles.titleMd.copyWith(fontSize: 13)),
+                                      Text(
+                                        m.namaMediaSosial,
+                                        style: AppTextStyles.titleMd.copyWith(
+                                          fontSize: 13,
+                                        ),
+                                      ),
                                       Row(
                                         children: [
                                           Flexible(
                                             child: Text(
                                               m.linkMediaSosial,
-                                              style: AppTextStyles.bodySm.copyWith(color: AppColors.primary, fontSize: 11),
+                                              style: AppTextStyles.bodySm
+                                                  .copyWith(
+                                                    color: AppColors.primary,
+                                                    fontSize: 11,
+                                                  ),
                                               overflow: TextOverflow.ellipsis,
                                             ),
                                           ),
                                           const SizedBox(width: 4),
-                                          const Icon(Icons.open_in_new_rounded, size: 11, color: AppColors.primary),
+                                          const Icon(
+                                            Icons.open_in_new_rounded,
+                                            size: 11,
+                                            color: AppColors.primary,
+                                          ),
                                         ],
                                       ),
                                     ],
@@ -494,19 +598,34 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                                 ),
                                 if (isOwner) ...[
                                   IconButton(
-                                    icon: const Icon(Icons.edit_outlined, size: 16, color: AppColors.textMuted),
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 16,
+                                      color: AppColors.textMuted,
+                                    ),
                                     onPressed: () => FormMedsosDialog.show(
                                       context,
                                       item: m,
-                                      onSave: (nama, link) => _viewModel.updateMediaSosial(m.idMediaSosial, nama, link),
+                                      onSave: (nama, link) =>
+                                          _viewModel.updateMediaSosial(
+                                            m.idMediaSosial,
+                                            nama,
+                                            link,
+                                          ),
                                     ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppColors.statusDangerText),
+                                    icon: const Icon(
+                                      Icons.delete_outline_rounded,
+                                      size: 16,
+                                      color: AppColors.statusDangerText,
+                                    ),
                                     onPressed: () => _konfirmasiHapus(
                                       judul: 'Hapus Media Sosial',
-                                      pesan: 'Apakah Anda yakin ingin menghapus akun "${m.namaMediaSosial}" dari profil?',
-                                      onConfirm: () => _viewModel.deleteMediaSosial(m.idMediaSosial),
+                                      pesan:
+                                          'Apakah Anda yakin ingin menghapus akun "${m.namaMediaSosial}" dari profil?',
+                                      onConfirm: () => _viewModel
+                                          .deleteMediaSosial(m.idMediaSosial),
                                     ),
                                   ),
                                 ],
@@ -545,20 +664,30 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                 color: AppColors.statusDangerBg,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.delete_outline_rounded, color: AppColors.statusDangerText, size: 22),
+              child: const Icon(
+                Icons.delete_outline_rounded,
+                color: AppColors.statusDangerText,
+                size: 22,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 judul,
-                style: AppTextStyles.titleMd.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
+                style: AppTextStyles.titleMd.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
         ),
         content: Text(
           pesan,
-          style: AppTextStyles.bodySm.copyWith(color: AppColors.text, height: 1.45),
+          style: AppTextStyles.bodySm.copyWith(
+            color: AppColors.text,
+            height: 1.45,
+          ),
         ),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         actions: [
@@ -571,7 +700,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                     foregroundColor: AppColors.text,
                     side: const BorderSide(color: AppColors.border, width: 1.2),
                     backgroundColor: const Color(0xFFF9FAFB),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   child: Text(
@@ -591,7 +722,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                     backgroundColor: AppColors.statusDangerText,
                     foregroundColor: Colors.white,
                     elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   child: const Text(
@@ -627,11 +760,15 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   Future<void> _openUrl(String urlString) async {
     try {
       String formattedUrl = urlString.trim();
-      if (!formattedUrl.startsWith('http://') && !formattedUrl.startsWith('https://')) {
+      if (!formattedUrl.startsWith('http://') &&
+          !formattedUrl.startsWith('https://')) {
         formattedUrl = 'https://$formattedUrl';
       }
       final uri = Uri.parse(formattedUrl);
-      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
       if (!launched && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -642,7 +779,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       }
     } catch (e) {
       if (mounted) {
-        final isChannelError = e.toString().contains('channel-error') || e.toString().contains('UrlLauncherApi');
+        final isChannelError =
+            e.toString().contains('channel-error') ||
+            e.toString().contains('UrlLauncherApi');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -693,9 +832,21 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           icon: Icons.interests_rounded,
           action: isOwner
               ? TextButton.icon(
-                  onPressed: () => FormMinatDialog.show(context, onSave: _viewModel.addMinat),
-                  icon: const Icon(Icons.add_rounded, size: 18, color: AppColors.primary),
-                  label: Text('Tambah', style: AppTextStyles.labelMd.copyWith(color: AppColors.primary)),
+                  onPressed: () => FormMinatDialog.show(
+                    context,
+                    onSave: _viewModel.addMinat,
+                  ),
+                  icon: const Icon(
+                    Icons.add_rounded,
+                    size: 18,
+                    color: AppColors.primary,
+                  ),
+                  label: Text(
+                    'Tambah',
+                    style: AppTextStyles.labelMd.copyWith(
+                      color: AppColors.primary,
+                    ),
+                  ),
                 )
               : null,
           child: minatList.isEmpty
@@ -717,29 +868,51 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(m.minat, style: AppTextStyles.titleMd.copyWith(fontSize: 14)),
+                                Text(
+                                  m.minat,
+                                  style: AppTextStyles.titleMd.copyWith(
+                                    fontSize: 14,
+                                  ),
+                                ),
                                 if (m.deskripsiMinat.isNotEmpty) ...[
                                   const SizedBox(height: 3),
-                                  Text(m.deskripsiMinat, style: AppTextStyles.bodySm),
+                                  Text(
+                                    m.deskripsiMinat,
+                                    style: AppTextStyles.bodySm,
+                                  ),
                                 ],
                               ],
                             ),
                           ),
                           if (isOwner) ...[
                             IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 16, color: AppColors.textMuted),
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                size: 16,
+                                color: AppColors.textMuted,
+                              ),
                               onPressed: () => FormMinatDialog.show(
                                 context,
                                 item: m,
-                                onSave: (nama, desc) => _viewModel.updateMinat(m.idMinat, nama, desc),
+                                onSave: (nama, desc) => _viewModel.updateMinat(
+                                  m.idMinat,
+                                  nama,
+                                  desc,
+                                ),
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppColors.statusDangerText),
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                size: 16,
+                                color: AppColors.statusDangerText,
+                              ),
                               onPressed: () => _konfirmasiHapus(
                                 judul: 'Hapus Minat',
-                                pesan: 'Apakah Anda yakin ingin menghapus bidang minat "${m.minat}"?',
-                                onConfirm: () => _viewModel.deleteMinat(m.idMinat),
+                                pesan:
+                                    'Apakah Anda yakin ingin menghapus bidang minat "${m.minat}"?',
+                                onConfirm: () =>
+                                    _viewModel.deleteMinat(m.idMinat),
                               ),
                             ),
                           ],
@@ -767,9 +940,21 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           icon: Icons.auto_awesome_rounded,
           action: isOwner
               ? TextButton.icon(
-                  onPressed: () => FormKeahlianDialog.show(context, onSave: _viewModel.addKeahlian),
-                  icon: const Icon(Icons.add_rounded, size: 18, color: AppColors.primary),
-                  label: Text('Tambah', style: AppTextStyles.labelMd.copyWith(color: AppColors.primary)),
+                  onPressed: () => FormKeahlianDialog.show(
+                    context,
+                    onSave: _viewModel.addKeahlian,
+                  ),
+                  icon: const Icon(
+                    Icons.add_rounded,
+                    size: 18,
+                    color: AppColors.primary,
+                  ),
+                  label: Text(
+                    'Tambah',
+                    style: AppTextStyles.labelMd.copyWith(
+                      color: AppColors.primary,
+                    ),
+                  ),
                 )
               : null,
           child: keahlianList.isEmpty
@@ -791,29 +976,48 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(k.keahlian, style: AppTextStyles.titleMd.copyWith(fontSize: 14)),
+                                Text(
+                                  k.keahlian,
+                                  style: AppTextStyles.titleMd.copyWith(
+                                    fontSize: 14,
+                                  ),
+                                ),
                                 if (k.deskripsiKeahlian.isNotEmpty) ...[
                                   const SizedBox(height: 3),
-                                  Text(k.deskripsiKeahlian, style: AppTextStyles.bodySm),
+                                  Text(
+                                    k.deskripsiKeahlian,
+                                    style: AppTextStyles.bodySm,
+                                  ),
                                 ],
                               ],
                             ),
                           ),
                           if (isOwner) ...[
                             IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 16, color: AppColors.textMuted),
+                              icon: const Icon(
+                                Icons.edit_outlined,
+                                size: 16,
+                                color: AppColors.textMuted,
+                              ),
                               onPressed: () => FormKeahlianDialog.show(
                                 context,
                                 item: k,
-                                onSave: (nama, desc) => _viewModel.updateKeahlian(k.idKeahlian, nama, desc),
+                                onSave: (nama, desc) => _viewModel
+                                    .updateKeahlian(k.idKeahlian, nama, desc),
                               ),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppColors.statusDangerText),
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                size: 16,
+                                color: AppColors.statusDangerText,
+                              ),
                               onPressed: () => _konfirmasiHapus(
                                 judul: 'Hapus Keahlian',
-                                pesan: 'Apakah Anda yakin ingin menghapus keahlian "${k.keahlian}"?',
-                                onConfirm: () => _viewModel.deleteKeahlian(k.idKeahlian),
+                                pesan:
+                                    'Apakah Anda yakin ingin menghapus keahlian "${k.keahlian}"?',
+                                onConfirm: () =>
+                                    _viewModel.deleteKeahlian(k.idKeahlian),
                               ),
                             ),
                           ],
@@ -842,11 +1046,30 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               ? TextButton.icon(
                   onPressed: () => FormPengalamanDialog.show(
                     context,
-                    onSave: ({required namaKegiatan, required peran, required tahun, required deskripsi}) =>
-                        _viewModel.addPengalaman(namaKegiatan, peran, tahun, deskripsi),
+                    onSave:
+                        ({
+                          required namaKegiatan,
+                          required peran,
+                          required tahun,
+                          required deskripsi,
+                        }) => _viewModel.addPengalaman(
+                          namaKegiatan,
+                          peran,
+                          tahun,
+                          deskripsi,
+                        ),
                   ),
-                  icon: const Icon(Icons.add_rounded, size: 18, color: AppColors.primary),
-                  label: Text('Tambah', style: AppTextStyles.labelMd.copyWith(color: AppColors.primary)),
+                  icon: const Icon(
+                    Icons.add_rounded,
+                    size: 18,
+                    color: AppColors.primary,
+                  ),
+                  label: Text(
+                    'Tambah',
+                    style: AppTextStyles.labelMd.copyWith(
+                      color: AppColors.primary,
+                    ),
+                  ),
                 )
               : null,
           child: pengalamanList.isEmpty
@@ -873,7 +1096,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                                   children: [
                                     Text(
                                       p.namaKegiatan,
-                                      style: AppTextStyles.titleMd.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+                                      style: AppTextStyles.titleMd.copyWith(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
@@ -887,11 +1113,18 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                                     const SizedBox(height: 4),
                                     Row(
                                       children: [
-                                        const Icon(Icons.calendar_today_outlined, size: 12, color: AppColors.textMuted),
+                                        const Icon(
+                                          Icons.calendar_today_outlined,
+                                          size: 12,
+                                          color: AppColors.textMuted,
+                                        ),
                                         const SizedBox(width: 4),
                                         Text(
                                           'Tahun ${p.tahun}',
-                                          style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted, fontSize: 12),
+                                          style: AppTextStyles.bodySm.copyWith(
+                                            color: AppColors.textMuted,
+                                            fontSize: 12,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -900,20 +1133,41 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                               ),
                               if (isOwner) ...[
                                 IconButton(
-                                  icon: const Icon(Icons.edit_outlined, size: 16, color: AppColors.textMuted),
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 16,
+                                    color: AppColors.textMuted,
+                                  ),
                                   onPressed: () => FormPengalamanDialog.show(
                                     context,
                                     item: p,
-                                    onSave: ({required namaKegiatan, required peran, required tahun, required deskripsi}) =>
-                                        _viewModel.updatePengalaman(p.idPengalaman, namaKegiatan, peran, tahun, deskripsi),
+                                    onSave:
+                                        ({
+                                          required namaKegiatan,
+                                          required peran,
+                                          required tahun,
+                                          required deskripsi,
+                                        }) => _viewModel.updatePengalaman(
+                                          p.idPengalaman,
+                                          namaKegiatan,
+                                          peran,
+                                          tahun,
+                                          deskripsi,
+                                        ),
                                   ),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppColors.statusDangerText),
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 16,
+                                    color: AppColors.statusDangerText,
+                                  ),
                                   onPressed: () => _konfirmasiHapus(
                                     judul: 'Hapus Pengalaman',
-                                    pesan: 'Apakah Anda yakin ingin menghapus kegiatan "${p.namaKegiatan}"?',
-                                    onConfirm: () => _viewModel.deletePengalaman(p.idPengalaman),
+                                    pesan:
+                                        'Apakah Anda yakin ingin menghapus kegiatan "${p.namaKegiatan}"?',
+                                    onConfirm: () => _viewModel
+                                        .deletePengalaman(p.idPengalaman),
                                   ),
                                 ),
                               ],
@@ -922,7 +1176,13 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                           const SizedBox(height: 8),
                           const Divider(height: 1, color: AppColors.border),
                           const SizedBox(height: 8),
-                          Text(p.deskripsiPengalaman, style: AppTextStyles.bodySm.copyWith(color: AppColors.text, height: 1.45)),
+                          Text(
+                            p.deskripsiPengalaman,
+                            style: AppTextStyles.bodySm.copyWith(
+                              color: AppColors.text,
+                              height: 1.45,
+                            ),
+                          ),
                         ],
                       ),
                     );
@@ -954,8 +1214,15 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                     children: [
                       Container(
                         padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(color: AppColors.primarySoft, borderRadius: BorderRadius.circular(10)),
-                        child: const Icon(Icons.group_work_rounded, color: AppColors.primary, size: 24),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(
+                          Icons.group_work_rounded,
+                          color: AppColors.primary,
+                          size: 24,
+                        ),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -965,10 +1232,18 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                             Row(
                               children: [
                                 Expanded(
-                                  child: Text(t.namaTim, style: AppTextStyles.titleMd.copyWith(fontWeight: FontWeight.w700)),
+                                  child: Text(
+                                    t.namaTim,
+                                    style: AppTextStyles.titleMd.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: AppColors.categoryCompetitionBg,
                                     borderRadius: BorderRadius.circular(20),
@@ -984,9 +1259,20 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Text('Kegiatan: ${t.namaKegiatan}', style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted)),
+                            Text(
+                              'Kegiatan: ${t.namaKegiatan}',
+                              style: AppTextStyles.bodySm.copyWith(
+                                color: AppColors.textMuted,
+                              ),
+                            ),
                             const SizedBox(height: 2),
-                            Text('Posisi: ${t.posisi}', style: AppTextStyles.labelMd.copyWith(color: AppColors.primary, fontSize: 12)),
+                            Text(
+                              'Posisi: ${t.posisi}',
+                              style: AppTextStyles.labelMd.copyWith(
+                                color: AppColors.primary,
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -1041,7 +1327,11 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                             color: AppColors.surfaceContainerLow,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.settings_outlined, color: AppColors.primary, size: 22),
+                          child: const Icon(
+                            Icons.settings_outlined,
+                            color: AppColors.primary,
+                            size: 22,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Column(
@@ -1049,18 +1339,27 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                           children: [
                             Text(
                               'Pengaturan & Kelola Profil',
-                              style: AppTextStyles.titleMd.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
+                              style: AppTextStyles.titleMd.copyWith(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             const Text(
                               'Pusat kendali akun & modul portofolio',
-                              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                              style: TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 12,
+                              ),
                             ),
                           ],
                         ),
                         const Spacer(),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: AppColors.textMuted,
+                          ),
                           onPressed: () => Navigator.pop(ctx),
                           splashRadius: 20,
                         ),
@@ -1074,7 +1373,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               // Scrollable List
               Flexible(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1096,7 +1398,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                         iconColor: const Color(0xFF00796B),
                         iconBg: const Color(0xFFE0F2F1),
                         title: 'Edit Biodata & Kontak',
-                        subtitle: 'Perbarui data akademik, bio, dan nomor WhatsApp',
+                        subtitle:
+                            'Perbarui data akademik, bio, dan nomor WhatsApp',
                         onTap: () {
                           Navigator.pop(ctx);
                           EditDataDiriDialog.show(
@@ -1111,7 +1414,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                         iconColor: const Color(0xFF7B1FA2),
                         iconBg: const Color(0xFFF3E5F5),
                         title: 'Kelola Media Sosial',
-                        subtitle: 'Tautkan LinkedIn, GitHub, Instagram, & portofolio',
+                        subtitle:
+                            'Tautkan LinkedIn, GitHub, Instagram, & portofolio',
                         onTap: () {
                           Navigator.pop(ctx);
                           _tabController.animateTo(0);
@@ -1130,7 +1434,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                         iconColor: const Color(0xFFE65100),
                         iconBg: const Color(0xFFFFF3E0),
                         title: 'Kelola Minat Bidang',
-                        subtitle: 'Buka tab minat untuk kelola topik ketertarikan',
+                        subtitle:
+                            'Buka tab minat untuk kelola topik ketertarikan',
                         trailingBadge: 'Tab Minat',
                         onTap: () {
                           Navigator.pop(ctx);
@@ -1142,7 +1447,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                         iconColor: const Color(0xFF1565C0),
                         iconBg: const Color(0xFFE3F2FD),
                         title: 'Kelola Keahlian Teknis',
-                        subtitle: 'Buka tab keahlian untuk kelola skill & level kemahiran',
+                        subtitle:
+                            'Buka tab keahlian untuk kelola skill & level kemahiran',
                         trailingBadge: 'Tab Keahlian',
                         onTap: () {
                           Navigator.pop(ctx);
@@ -1154,7 +1460,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                         iconColor: const Color(0xFF2E7D32),
                         iconBg: const Color(0xFFE8F5E9),
                         title: 'Kelola Riwayat Pengalaman',
-                        subtitle: 'Buka tab pengalaman untuk kelola organisasi & lomba',
+                        subtitle:
+                            'Buka tab pengalaman untuk kelola organisasi & lomba',
                         trailingBadge: 'Tab Pengalaman',
                         onTap: () {
                           Navigator.pop(ctx);
@@ -1198,7 +1505,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                         iconColor: AppColors.statusDangerText,
                         iconBg: AppColors.statusDangerBg,
                         title: 'Keluar dari Akun',
-                        subtitle: 'Akhiri sesi aplikasi MyTeam pada perangkat ini',
+                        subtitle:
+                            'Akhiri sesi aplikasi MyTeam pada perangkat ini',
                         isDestructive: true,
                         onTap: () {
                           Navigator.pop(ctx);
@@ -1249,7 +1557,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     return Container(
       margin: const EdgeInsets.only(bottom: 4),
       decoration: BoxDecoration(
-        color: isDestructive ? AppColors.statusDangerBg.withValues(alpha: 0.3) : Colors.transparent,
+        color: isDestructive
+            ? AppColors.statusDangerBg.withValues(alpha: 0.3)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
       ),
       child: ListTile(
@@ -1297,11 +1607,19 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppColors.textMuted),
+                    const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 10,
+                      color: AppColors.textMuted,
+                    ),
                   ],
                 ),
               )
-            : const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textMuted),
+            : const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: AppColors.textMuted,
+              ),
         onTap: onTap,
       ),
     );
@@ -1322,7 +1640,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               decoration: BoxDecoration(
                 color: AppColors.primarySoft,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.2),
+                ),
               ),
               child: const Icon(
                 Icons.groups_rounded,
@@ -1371,7 +1691,11 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: const [
-                Icon(Icons.school_outlined, size: 16, color: AppColors.textMuted),
+                Icon(
+                  Icons.school_outlined,
+                  size: 16,
+                  color: AppColors.textMuted,
+                ),
                 SizedBox(width: 6),
                 Text(
                   'Universitas Andalas • Padang',
@@ -1393,7 +1717,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 elevation: 0,
               ),
@@ -1444,11 +1770,20 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Perbarui Foto Profil', style: AppTextStyles.titleMd.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
+                        Text(
+                          'Perbarui Foto Profil',
+                          style: AppTextStyles.titleMd.copyWith(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           'Pilih berkas foto atau gunakan avatar mahasiswa',
-                          style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted, fontSize: 12),
+                          style: AppTextStyles.bodySm.copyWith(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1456,7 +1791,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textMuted,
+                    ),
                     onPressed: () => Navigator.pop(ctx),
                     splashRadius: 20,
                   ),
@@ -1465,7 +1803,12 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               const SizedBox(height: 18),
 
               // Opsi Unggah Berkas Baru (Galeri & Kamera)
-              Text('Unggah dari Perangkat', style: AppTextStyles.labelMd.copyWith(fontWeight: FontWeight.w700)),
+              Text(
+                'Unggah dari Perangkat',
+                style: AppTextStyles.labelMd.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -1475,7 +1818,8 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                       icon: Icons.photo_library_outlined,
                       label: 'Buka Galeri',
                       subtitle: 'JPG / PNG / WebP',
-                      onTap: () => _pickAndUploadPhoto(ctx, ImageSource.gallery),
+                      onTap: () =>
+                          _pickAndUploadPhoto(ctx, ImageSource.gallery),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -1497,7 +1841,14 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                   const Expanded(child: Divider(color: AppColors.border)),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text('ATAU PILIH AVATAR MAHASISWA', style: AppTextStyles.labelSm.copyWith(color: AppColors.textMuted, fontSize: 10, letterSpacing: 0.5)),
+                    child: Text(
+                      'ATAU PILIH AVATAR MAHASISWA',
+                      style: AppTextStyles.labelSm.copyWith(
+                        color: AppColors.textMuted,
+                        fontSize: 10,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
                   ),
                   const Expanded(child: Divider(color: AppColors.border)),
                 ],
@@ -1534,7 +1885,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     );
   }
 
-  Future<void> _pickAndUploadPhoto(BuildContext modalCtx, ImageSource source) async {
+  Future<void> _pickAndUploadPhoto(
+    BuildContext modalCtx,
+    ImageSource source,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(modalCtx);
     try {
@@ -1554,7 +1908,14 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
         const SnackBar(
           content: Row(
             children: [
-              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              ),
               SizedBox(width: 12),
               Text('Mengunggah foto profil...'),
             ],
@@ -1577,7 +1938,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       } else {
         messenger.showSnackBar(
           SnackBar(
-            content: Text(_viewModel.errorMessage ?? 'Gagal mengunggah foto profil.'),
+            content: Text(
+              _viewModel.errorMessage ?? 'Gagal mengunggah foto profil.',
+            ),
             backgroundColor: AppColors.statusDangerText,
             behavior: SnackBarBehavior.floating,
           ),
@@ -1587,7 +1950,9 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Akses berkas ditolak atau terjadi kendala: ${e.toString()}'),
+          content: Text(
+            'Akses berkas ditolak atau terjadi kendala: ${e.toString()}',
+          ),
           backgroundColor: AppColors.statusDangerText,
           behavior: SnackBarBehavior.floating,
         ),
@@ -1623,9 +1988,21 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
               child: Icon(icon, color: AppColors.primary, size: 22),
             ),
             const SizedBox(height: 10),
-            Text(label, style: AppTextStyles.titleMd.copyWith(fontSize: 14, fontWeight: FontWeight.w700)),
+            Text(
+              label,
+              style: AppTextStyles.titleMd.copyWith(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             const SizedBox(height: 2),
-            Text(subtitle, style: AppTextStyles.labelSm.copyWith(color: AppColors.textMuted, fontSize: 11)),
+            Text(
+              subtitle,
+              style: AppTextStyles.labelSm.copyWith(
+                color: AppColors.textMuted,
+                fontSize: 11,
+              ),
+            ),
           ],
         ),
       ),
@@ -1667,7 +2044,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
             Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.25), width: 2),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.25),
+                  width: 2,
+                ),
               ),
               child: CircleAvatar(
                 radius: 28,
@@ -1678,7 +2058,10 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
             const SizedBox(height: 8),
             Text(
               nama,
-              style: AppTextStyles.titleMd.copyWith(fontSize: 14, fontWeight: FontWeight.w700),
+              style: AppTextStyles.titleMd.copyWith(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
@@ -1708,10 +2091,12 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
   }
 
   Widget _buildAkademikCard(DataDiriModel? dataDiri) {
-    final prodi = (dataDiri?.programStudi != null && dataDiri!.programStudi.isNotEmpty)
+    final prodi =
+        (dataDiri?.programStudi != null && dataDiri!.programStudi.isNotEmpty)
         ? dataDiri.programStudi
         : 'Sistem Informasi';
-    final fakultas = (dataDiri?.fakultas != null && dataDiri!.fakultas.isNotEmpty)
+    final fakultas =
+        (dataDiri?.fakultas != null && dataDiri!.fakultas.isNotEmpty)
         ? dataDiri.fakultas
         : 'Teknologi Informasi';
     final ipk = (dataDiri?.ipk ?? 0.00).toStringAsFixed(2);
@@ -1723,7 +2108,11 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
         children: [
           _buildAkademikRow(Icons.school_outlined, 'Program Studi', prodi),
           const Divider(height: 16, color: AppColors.border),
-          _buildAkademikRow(Icons.account_balance_outlined, 'Fakultas', fakultas),
+          _buildAkademikRow(
+            Icons.account_balance_outlined,
+            'Fakultas',
+            fakultas,
+          ),
           const Divider(height: 16, color: AppColors.border),
           Row(
             children: [
@@ -1733,16 +2122,31 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
                   color: AppColors.categoryCompetitionBg,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.stars_rounded, color: AppColors.categoryCompetitionText, size: 18),
+                child: const Icon(
+                  Icons.stars_rounded,
+                  color: AppColors.categoryCompetitionText,
+                  size: 18,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Indeks Prestasi Kumulatif', style: AppTextStyles.labelSm.copyWith(color: AppColors.textMuted)),
+                    Text(
+                      'Indeks Prestasi Kumulatif',
+                      style: AppTextStyles.labelSm.copyWith(
+                        color: AppColors.textMuted,
+                      ),
+                    ),
                     const SizedBox(height: 1),
-                    Text('IPK: $ipk', style: AppTextStyles.titleMd.copyWith(fontSize: 14, fontWeight: FontWeight.w700)),
+                    Text(
+                      'IPK: $ipk',
+                      style: AppTextStyles.titleMd.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1769,9 +2173,20 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: AppTextStyles.labelSm.copyWith(color: AppColors.textMuted)),
+              Text(
+                label,
+                style: AppTextStyles.labelSm.copyWith(
+                  color: AppColors.textMuted,
+                ),
+              ),
               const SizedBox(height: 1),
-              Text(value, style: AppTextStyles.titleMd.copyWith(fontSize: 14, fontWeight: FontWeight.w700)),
+              Text(
+                value,
+                style: AppTextStyles.titleMd.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
         ),
@@ -1779,7 +2194,12 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     );
   }
 
-  Widget _buildSectionCard({required String title, required IconData icon, Widget? action, required Widget child}) {
+  Widget _buildSectionCard({
+    required String title,
+    required IconData icon,
+    Widget? action,
+    required Widget child,
+  }) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -1791,7 +2211,7 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
             color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 2),
-          )
+          ),
         ],
       ),
       child: Column(
@@ -1801,7 +2221,15 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
             children: [
               Icon(icon, size: 20, color: AppColors.primary),
               const SizedBox(width: 8),
-              Expanded(child: Text(title, style: AppTextStyles.titleMd.copyWith(fontSize: 16, fontWeight: FontWeight.w700))),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTextStyles.titleMd.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
               ?action,
             ],
           ),
@@ -1816,7 +2244,13 @@ class _ProfileScreenState extends State<ProfileScreen> with SingleTickerProvider
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: Center(
-        child: Text(msg, style: AppTextStyles.bodySm.copyWith(fontStyle: FontStyle.italic, color: AppColors.textMuted)),
+        child: Text(
+          msg,
+          style: AppTextStyles.bodySm.copyWith(
+            fontStyle: FontStyle.italic,
+            color: AppColors.textMuted,
+          ),
+        ),
       ),
     );
   }
@@ -1834,7 +2268,11 @@ class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
   double get maxExtent => 56;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),

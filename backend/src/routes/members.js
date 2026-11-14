@@ -3,7 +3,6 @@ const router = express.Router();
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 
-// Helper: Ekstraksi ID Pengguna dari Header Authorization / Query / Header
 const getAuthUserId = (req) => {
   try {
     const authHeader = req.headers.authorization;
@@ -18,7 +17,6 @@ const getAuthUserId = (req) => {
   return req.query?.id_pengguna || req.headers['x-user-id'] || null;
 };
 
-// GET /api/v1/members/search (FR-21: Pencarian Calon Anggota)
 router.get('/search', async (req, res) => {
   try {
     const { q, keahlian, minat, page = 1, limit = 20 } = req.query;
@@ -46,7 +44,6 @@ router.get('/search', async (req, res) => {
 
     const [members] = await db.query(query, params);
 
-    // Ambil keahlian, minat & total_pengalaman per anggota (filter di app level)
     const filtered = [];
     for (const member of members) {
       const [khl] = await db.query('SELECT keahlian FROM Data_Keahlian WHERE id_pengguna = ?', [member.id_pengguna]);
@@ -56,11 +53,9 @@ router.get('/search', async (req, res) => {
       const memberKeahlian = khl.map(k => k.keahlian);
       const memberMinat = mnt.map(m => m.minat);
 
-      // Filter keahlian jika ada parameter
       if (keahlian && !memberKeahlian.some(k => k.toLowerCase().includes(keahlian.toLowerCase()))) {
         continue;
       }
-      // Filter minat jika ada parameter
       if (minat && !memberMinat.some(m => m.toLowerCase().includes(minat.toLowerCase()))) {
         continue;
       }
@@ -71,7 +66,6 @@ router.get('/search', async (req, res) => {
       filtered.push(member);
     }
 
-    // Pagination manual setelah filter keahlian/minat (karena filter di app-level)
     const totalRecords = filtered.length;
     const totalPages = Math.ceil(totalRecords / parseInt(limit));
     const results = filtered.slice(offset, offset + parseInt(limit));

@@ -566,7 +566,25 @@ router.post('/invite-member', requireAuth, async (req, res) => {
       });
     }
 
-    const pesan = (pesan_pengajuan && typeof pesan_pengajuan === 'string') ? pesan_pengajuan.trim() : '';
+    const pesan = typeof pesan_pengajuan === 'string' ? pesan_pengajuan.trim() : '';
+    if (!pesan) {
+      return res.status(422).json({
+        success: false,
+        message: 'Pesan ajakan wajib diisi.'
+      });
+    }
+    if (pesan.length < 20) {
+      return res.status(422).json({
+        success: false,
+        message: 'Pesan ajakan minimal 20 karakter.'
+      });
+    }
+    if (/^\d+$/.test(pesan.replace(/\s/g, ''))) {
+      return res.status(422).json({
+        success: false,
+        message: 'Pesan ajakan tidak boleh hanya berisi angka.'
+      });
+    }
 
     connection = await db.getConnection();
     await connection.beginTransaction();
@@ -620,7 +638,6 @@ router.post('/invite-member', requireAuth, async (req, res) => {
       });
     }
 
-    // Cek apakah sudah pernah dikirim undangan dan statusnya masih menunggu (Cegah spam!)
     const [pendingInvites] = await connection.query(
       "SELECT id_pengajuan_anggota FROM Pengajuan_Anggota WHERE id_tim = ? AND id_pengguna = ? AND status_pengajuan = 'menunggu'",
       [id_tim, id_pengguna]
@@ -651,7 +668,6 @@ router.post('/invite-member', requireAuth, async (req, res) => {
       [id_pga, id_tim, id_pengguna, posisi, pesan, 'menunggu']
     );
 
-    // Notifikasi undangan ke calon anggota
     await connection.query(
       'INSERT INTO Notifikasi (id_notifikasi, id_pengguna, id_pengajuan_anggota, jenis_notifikasi, pesan_notifikasi) VALUES (?, ?, ?, ?, ?)',
       [`notif_${Date.now()}`, id_pengguna, id_pga, 'undangan_masuk', `Anda menerima undangan untuk bergabung ke "${team.nama_tim}" sebagai ${posisi}.`]
@@ -673,7 +689,6 @@ router.post('/invite-member', requireAuth, async (req, res) => {
   }
 });
 
-// GET /api/v1/applications/received-invitations (FR-24: Undangan yang Diterima Calon Anggota)
 router.get('/received-invitations', requireAuth, async (req, res) => {
   try {
     const id_pengguna = req.user.id_pengguna;
@@ -691,13 +706,12 @@ router.get('/received-invitations', requireAuth, async (req, res) => {
   }
 });
 
-// PATCH /api/v1/applications/received-invitations/:id/status (FR-24, FR-25: Respon Undangan)
 router.patch('/received-invitations/:id/status', requireAuth, async (req, res) => {
   let connection;
   let transactionStarted = false;
   try {
     const { id } = req.params;
-    const { status_pengajuan } = req.body; // 'diterima' | 'ditolak'
+    const { status_pengajuan } = req.body;
 
     if (!['diterima', 'ditolak'].includes(status_pengajuan)) {
       return res.status(400).json({ success: false, message: 'Status undangan harus "diterima" atau "ditolak".' });
@@ -773,7 +787,6 @@ router.patch('/received-invitations/:id/status', requireAuth, async (req, res) =
       [finalStatus, id]
     );
 
-    // Kirim notifikasi respon ke ketua tim (FR-25 - Modul 4 Diva)
     const [team] = await connection.query('SELECT id_pengguna, nama_tim FROM Data_Tim WHERE id_tim = ?', [inv.id_tim]);
     if (team.length > 0) {
       const [calon] = await connection.query('SELECT nama_pengguna FROM Pengguna WHERE id_pengguna = ?', [inv.id_pengguna]);
@@ -801,13 +814,10 @@ router.patch('/received-invitations/:id/status', requireAuth, async (req, res) =
   }
 });
 
-// GET /api/v1/applications/sent-invitations (FR-25: Status Undangan Terkirim)
-// Digunakan oleh ketua tim untuk melihat status semua undangan yang pernah dikirim
 router.get('/sent-invitations', requireAuth, async (req, res) => {
   try {
     const id_pengguna = req.user.id_pengguna;
 
-    // Ambil semua undangan dari tim yang dimiliki user
     const [rows] = await db.query(`
       SELECT
         pa.id_pengajuan_anggota,

@@ -1,4 +1,3 @@
-/// Model anggota/talenta mahasiswa dari GET /api/v1/members/search (FR-21)
 class TalentMemberModel {
   final String idPengguna;
   final String nim;
@@ -41,17 +40,20 @@ class TalentMemberModel {
       keahlian: keahlianRaw is List
           ? keahlianRaw.map((e) => e.toString()).toList()
           : [],
-      minat: minatRaw is List
-          ? minatRaw.map((e) => e.toString()).toList()
-          : [],
-      totalPengalaman: int.tryParse(j['total_pengalaman']?.toString() ?? '0') ?? 0,
+      minat: minatRaw is List ? minatRaw.map((e) => e.toString()).toList() : [],
+      totalPengalaman:
+          int.tryParse(j['total_pengalaman']?.toString() ?? '0') ?? 0,
     );
   }
 
   String get inisial {
     final parts = namaPengguna.trim().split(' ');
-    if (parts.length >= 2) return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-    if (parts.isNotEmpty && parts[0].isNotEmpty) return parts[0][0].toUpperCase();
+    if (parts.length >= 2) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
+    if (parts.isNotEmpty && parts[0].isNotEmpty) {
+      return parts[0][0].toUpperCase();
+    }
     return 'M';
   }
 
@@ -60,7 +62,6 @@ class TalentMemberModel {
     return '';
   }
 
-  /// Label ringkas total pengalaman untuk Candidate Card (DESIGN.md 3.2)
   String get pengalamanLabel {
     if (totalPengalaman == 0) return 'Belum ada pengalaman';
     return '$totalPengalaman Kegiatan';

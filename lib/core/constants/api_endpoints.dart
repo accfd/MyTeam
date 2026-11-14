@@ -26,11 +26,14 @@ class ApiEndpoints {
   static String joinTeamDetail(String idPengajuan) =>
       '/applications/join-team/$idPengajuan';
 
-  // Talent Search & Invitation (Modul 4 - Diva)
   static const String searchMembers = '/members/search';
   static const String inviteMember = '/applications/invite-member';
   static const String receivedInvitations =
       '/applications/received-invitations';
+  static const String sentInvitations = '/applications/sent-invitations';
+  static String invitationStatus(String id) =>
+      '$receivedInvitations/$id/status';
+  static String teamFeedDetail(String idTim) => '$feed/$idTim';
 
   // Notifications
   static const String notifications = '/notifications';
