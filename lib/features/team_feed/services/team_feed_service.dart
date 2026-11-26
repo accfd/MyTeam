@@ -273,6 +273,16 @@ class TeamFeedService {
       throw Exception(json['message'] ?? 'Gagal menandai notifikasi dibaca.');
     }
   }
+
+  static Future<void> markNotificationRead(String idNotifikasi) async {
+    final response = await ApiClient.patch(
+      ApiEndpoints.markNotificationRead(idNotifikasi),
+    );
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode != 200 || json['success'] != true) {
+      throw Exception(json['message'] ?? 'Gagal menandai notifikasi dibaca.');
+    }
+  }
 }
 
 // Alias untuk kompatibilitas

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../../features/team_feed/services/team_feed_service.dart';
+import '../../features/team_feed/views/screens/team_applications_screen.dart';
 
 /// Modal Bottom Sheet Notifikasi Sistem MyTeam (Universal Inbox)
 class NotificationsModal extends StatefulWidget {
@@ -58,23 +59,80 @@ class _NotificationsModalState extends State<NotificationsModal> {
 
   IconData _iconForType(String? type) {
     return switch (type) {
+      'pengajuan_masuk' => Icons.person_add_alt_1_rounded,
       'undangan_tim' || 'undangan_masuk' => Icons.mail_outline_rounded,
       'lamaran_diterima' ||
       'pengajuan_diterima' => Icons.check_circle_outline_rounded,
       'lamaran_ditolak' || 'pengajuan_ditolak' => Icons.highlight_off_rounded,
       'anggota_baru' || 'respon_undangan' => Icons.group_add_outlined,
+      'riwayat_diri_diperbarui' => Icons.manage_accounts_outlined,
       _ => Icons.notifications_none_rounded,
     };
   }
 
   Color _colorForType(String? type) {
     return switch (type) {
+      'pengajuan_masuk' => const Color(0xFFD97706),
       'undangan_tim' || 'undangan_masuk' => AppColors.primary,
       'lamaran_diterima' || 'pengajuan_diterima' => AppColors.statusSuccessText,
       'lamaran_ditolak' || 'pengajuan_ditolak' => AppColors.statusDangerText,
       'anggota_baru' || 'respon_undangan' => AppColors.primaryContainer,
+      'riwayat_diri_diperbarui' => AppColors.primary,
       _ => AppColors.textMuted,
     };
+  }
+
+  String _titleForType(String? type, String? namaTim) {
+    return switch (type) {
+      'pengajuan_masuk' =>
+        namaTim != null && namaTim.isNotEmpty
+            ? 'Lamaran Masuk • $namaTim'
+            : 'Pengajuan Bergabung Baru',
+      'undangan_tim' || 'undangan_masuk' =>
+        namaTim != null && namaTim.isNotEmpty
+            ? 'Undangan Tim • $namaTim'
+            : 'Undangan Tim',
+      'lamaran_diterima' || 'pengajuan_diterima' => 'Pengajuan Diterima',
+      'lamaran_ditolak' || 'pengajuan_ditolak' => 'Pengajuan Ditolak',
+      'anggota_baru' || 'respon_undangan' => 'Respon Undangan Tim',
+      'riwayat_diri_diperbarui' => 'Pembaruan Riwayat Diri',
+      _ => 'Pemberitahuan',
+    };
+  }
+
+  Future<void> _onTapNotification(
+    Map<String, dynamic> notif,
+    bool isRead,
+  ) async {
+    final idNotif = notif['id_notifikasi']?.toString();
+    if (!isRead && idNotif != null && idNotif.isNotEmpty) {
+      setState(() {
+        notif['status_dibaca'] = true;
+      });
+      try {
+        await TeamFeedService.markNotificationRead(idNotif);
+      } catch (_) {}
+    }
+
+    final type = (notif['tipe'] ?? notif['jenis_notifikasi'])?.toString();
+    final idTim = notif['id_tim']?.toString();
+    final namaTim = notif['nama_tim']?.toString();
+
+    if (type == 'pengajuan_masuk' &&
+        idTim != null &&
+        idTim.isNotEmpty &&
+        mounted) {
+      final navigator = Navigator.of(context);
+      navigator.pop();
+      navigator.push(
+        MaterialPageRoute(
+          builder: (_) => TeamApplicationsScreen(
+            idTim: idTim,
+            teamName: namaTim,
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _markAllAsRead() async {
@@ -306,98 +364,125 @@ class _NotificationsModalState extends State<NotificationsModal> {
           final type = (notif['tipe'] ?? notif['jenis_notifikasi'])?.toString();
           final readValue = notif['status_dibaca'] ?? notif['dibaca'];
           final isRead = readValue == true || readValue == 1;
+          final namaTim = notif['nama_tim']?.toString();
+          final idTim = notif['id_tim']?.toString();
           final title =
-              notif['judul']?.toString() ??
-              (type == 'undangan_masuk' ? 'Undangan Tim' : 'Pemberitahuan');
+              notif['judul']?.toString() ?? _titleForType(type, namaTim);
           final message =
               (notif['pesan'] ?? notif['pesan_notifikasi'])?.toString() ?? '';
           final createdAt =
               (notif['created_at'] ?? notif['waktu_notifikasi'])?.toString() ??
               '';
+          final canOpenApplications =
+              type == 'pengajuan_masuk' && idTim != null && idTim.isNotEmpty;
 
-          return Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: isRead
-                  ? Colors.white
-                  : AppColors.primarySoft.withValues(alpha: 0.35),
+          return Material(
+            color: isRead
+                ? Colors.white
+                : AppColors.primarySoft.withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isRead ? AppColors.border : AppColors.primaryOutline,
-                width: isRead ? 1 : 1.2,
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: _colorForType(type).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    _iconForType(type),
-                    color: _colorForType(type),
-                    size: 20,
+              onTap: () => _onTapNotification(notif, isRead),
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isRead ? AppColors.border : AppColors.primaryOutline,
+                    width: isRead ? 1 : 1.2,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: _colorForType(type).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        _iconForType(type),
+                        color: _colorForType(type),
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              style: AppTextStyles.titleMd.copyWith(
-                                fontSize: 13.5,
-                                fontWeight: isRead
-                                    ? FontWeight.w600
-                                    : FontWeight.w700,
-                                color: AppColors.text,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  title,
+                                  style: AppTextStyles.titleMd.copyWith(
+                                    fontSize: 13.5,
+                                    fontWeight: isRead
+                                        ? FontWeight.w600
+                                        : FontWeight.w700,
+                                    color: AppColors.text,
+                                  ),
+                                ),
                               ),
+                              if (!isRead)
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            message,
+                            style: AppTextStyles.bodySm.copyWith(
+                              fontSize: 12,
+                              color: isRead
+                                  ? AppColors.textMuted
+                                  : AppColors.text,
+                              height: 1.35,
                             ),
                           ),
-                          if (!isRead)
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: AppColors.primary,
-                                shape: BoxShape.circle,
-                              ),
+                          if (createdAt.isNotEmpty || canOpenApplications) ...[
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                if (createdAt.isNotEmpty)
+                                  Text(
+                                    createdAt.length >= 16
+                                        ? createdAt.substring(0, 16)
+                                        : createdAt,
+                                    style: AppTextStyles.labelSm.copyWith(
+                                      fontSize: 10,
+                                      color: AppColors.textMuted,
+                                    ),
+                                  ),
+                                const Spacer(),
+                                if (canOpenApplications)
+                                  Text(
+                                    'Tinjau Lamaran →',
+                                    style: AppTextStyles.labelSm.copyWith(
+                                      fontSize: 10.5,
+                                      color: const Color(0xFFD97706),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                              ],
                             ),
+                          ],
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        message,
-                        style: AppTextStyles.bodySm.copyWith(
-                          fontSize: 12,
-                          color: isRead ? AppColors.textMuted : AppColors.text,
-                          height: 1.35,
-                        ),
-                      ),
-                      if (createdAt.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          createdAt.length >= 16
-                              ? createdAt.substring(0, 16)
-                              : createdAt,
-                          style: AppTextStyles.labelSm.copyWith(
-                            fontSize: 10,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           );
         },

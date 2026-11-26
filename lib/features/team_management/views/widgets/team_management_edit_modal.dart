@@ -9,6 +9,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../models/platform_upload_file.dart';
 import '../../models/team_model.dart';
+import '../../utils/media_permission_helper.dart';
 import '../../viewmodels/team_management_viewmodel.dart';
 import 'kebutuhan_tim_tile.dart';
 
@@ -83,6 +84,18 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
   }
 
   Future<void> _pickDocument() async {
+    final source = await MediaPermissionHelper.showUploadSourceSheet(context);
+    if (source == null || !mounted) return;
+
+    if (source == 'camera') {
+      await _pickFromCamera();
+      return;
+    }
+
+    final hasPermission =
+        await MediaPermissionHelper.ensureStoragePermission(context);
+    if (!hasPermission || !mounted) return;
+
     try {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
@@ -206,6 +219,69 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
             content: Text(
               'Gagal memilih dokumen: $e',
             ),
+            backgroundColor: AppColors.statusDangerText,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _pickFromCamera() async {
+    final hasPermission =
+        await MediaPermissionHelper.ensureCameraPermission(context);
+    if (!hasPermission || !mounted) return;
+
+    try {
+      final picker = ImagePicker();
+      final photo = await picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 85,
+      );
+      if (photo == null || !mounted) return;
+
+      final bytes = await photo.readAsBytes();
+      if (bytes.isEmpty) return;
+
+      if (bytes.length > 10 * 1024 * 1024) {
+        if (mounted) {
+          final sizeInMb = (bytes.length / (1024 * 1024)).toStringAsFixed(1);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Foto "${photo.name}" ($sizeInMb MB) melebihi batas maksimal 10 MB.',
+              ),
+              backgroundColor: const Color(0xFFD32F2F),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return;
+      }
+
+      if (mounted) {
+        final confirmed = await _showFilePreviewDialog(
+          fileName: photo.name,
+          bytes: bytes,
+          isPdf: false,
+          sizeBytes: bytes.length,
+        );
+        if (confirmed == true && mounted) {
+          setState(() {
+            _newDokumenFiles.add(PlatformUploadFile(
+              name: photo.name,
+              bytes: bytes,
+              path: kIsWeb ? null : photo.path,
+              jenis: 'poster',
+            ));
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal mengambil foto dari kamera: $e'),
             backgroundColor: AppColors.statusDangerText,
             behavior: SnackBarBehavior.floating,
           ),

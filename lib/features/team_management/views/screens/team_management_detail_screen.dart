@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/config/app_config.dart';
@@ -522,48 +523,147 @@ class _TeamManagementDetailScreenState
     final bool isPoster = d.jenisDokumen == 'poster';
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              isPoster ? Icons.image_outlined : Icons.description_outlined,
-              color: AppColors.primary,
-              size: 18,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => _openDokumen(d),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+            child: Row(
               children: [
-                Text(
-                  d.namaFile,
-                  style: AppTextStyles.bodyMd,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  d.jenisDokumen.toUpperCase(),
-                  style: AppTextStyles.labelSm.copyWith(
-                    color: AppColors.textMuted,
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(8),
                   ),
+                  child: Icon(
+                    isPoster ? Icons.image_outlined : Icons.description_outlined,
+                    color: AppColors.primary,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        d.namaFile,
+                        style: AppTextStyles.bodyMd,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        d.jenisDokumen.toUpperCase(),
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.open_in_new_rounded,
+                  size: 16,
+                  color: AppColors.textMuted,
                 ),
               ],
             ),
           ),
-          const Icon(
-            Icons.open_in_new_rounded,
-            size: 16,
-            color: AppColors.textMuted,
-          ),
-        ],
+        ),
       ),
     );
+  }
+
+  String _resolveDocumentUrl(String pathFile) {
+    if (pathFile.startsWith('http://') || pathFile.startsWith('https://')) {
+      return pathFile;
+    }
+    final rootUrl = AppConfig.baseUrl.replaceAll('/api/v1', '');
+    var cleaned = pathFile.replaceAll(r'\', '/');
+    if (cleaned.startsWith('/')) cleaned = cleaned.substring(1);
+    if (!cleaned.startsWith('storage/')) cleaned = 'storage/$cleaned';
+    return '$rootUrl/$cleaned';
+  }
+
+  Future<void> _openDokumen(DokumenPendukungModel d) async {
+    final url = _resolveDocumentUrl(d.pathFile);
+    final lower = '${d.namaFile} ${d.pathFile}'.toLowerCase();
+    final isImage = d.jenisDokumen == 'poster' ||
+        lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.png') ||
+        lower.endsWith('.webp');
+
+    if (isImage) {
+      await showDialog(
+        context: context,
+        builder: (ctx) => Dialog(
+          backgroundColor: Colors.black,
+          insetPadding: const EdgeInsets.all(16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        d.namaFile,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, color: Colors.white),
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: InteractiveViewer(
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Padding(
+                      padding: EdgeInsets.all(32),
+                      child: Text(
+                        'Gagal memuat gambar dokumen.',
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        ),
+      );
+      return;
+    }
+
+    final uri = Uri.tryParse(url);
+    if (uri != null && await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Tidak dapat membuka dokumen "${d.namaFile}".'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _navigateToEdit(TeamModel team) async {

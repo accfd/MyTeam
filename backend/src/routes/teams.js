@@ -6,28 +6,36 @@ const multer = require('multer');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 
-// Konfigurasi Multer untuk Upload Dokumen Pendukung (Poster / Panduan)
+// Konfigurasi Multer MemoryStorage agar aman di Vercel Serverless dan tetap bisa disimpan ke DB & disk lokal
 const isVercel = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME;
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const dir = isVercel
-      ? path.join(require('os').tmpdir(), 'storage', 'teams')
-      : path.join(__dirname, '../../storage/teams');
-    try {
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      cb(null, dir);
-    } catch (err) {
-      cb(err);
+const storage = multer.memoryStorage();
+
+const DOKUMEN_COLS = 'id_dokumen, id_tim, jenis_dokumen, nama_file, path_file, urutan, uploaded_at';
+
+let hasEnsuredFileDataColumn = false;
+async function ensureFileDataColumn() {
+  if (hasEnsuredFileDataColumn) return;
+  try {
+    await db.query('ALTER TABLE Dokumen_Pendukung ADD COLUMN file_data LONGBLOB NULL');
+  } catch (err) {
+    // 1060 = ER_DUP_FIELDNAME (kolom sudah ada)
+    if (err.errno !== 1060 && !String(err.message || '').includes('Duplicate column')) {
+      console.error('Gagal memastikan kolom file_data:', err.message);
     }
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const unique = `${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
-    cb(null, `doc_${unique}${ext}`);
   }
-});
+  hasEnsuredFileDataColumn = true;
+}
+
+function saveTeamFileLocallyIfDev(filename, buffer) {
+  if (isVercel || !buffer) return;
+  try {
+    const dir = path.join(__dirname, '../../storage/teams');
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, filename), buffer);
+  } catch (err) {
+    console.error('Gagal menyimpan salinan file lokal:', err.message);
+  }
+}
 
 const upload = multer({
   storage,
@@ -129,7 +137,7 @@ router.get('/feed', async (req, res) => {
         [team.id_tim]
       );
       const [dokumen] = await db.query(
-        'SELECT * FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC',
+        `SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC`,
         [team.id_tim]
       );
       const [[anggotaCount]] = await db.query(
@@ -180,7 +188,7 @@ router.get('/feed/:id_tim', async (req, res) => {
 
     const team = teams[0];
     const [kebutuhan] = await db.query('SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim = ?', [id_tim]);
-    const [dokumen] = await db.query('SELECT * FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC', [id_tim]);
+    const [dokumen] = await db.query(`SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC`, [id_tim]);
     const [anggota] = await db.query(`
       SELECT at.*, 
              p.nama_pengguna, p.foto_profil, p.nim,
@@ -257,7 +265,7 @@ router.get('/my-teams', async (req, res) => {
 
     for (const team of rows) {
       const [kebutuhan] = await db.query('SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim = ?', [team.id_tim]);
-      const [dokumen] = await db.query('SELECT * FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC', [team.id_tim]);
+      const [dokumen] = await db.query(`SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC`, [team.id_tim]);
       const [anggota] = await db.query(`
         SELECT at.*, p.nama_pengguna, p.foto_profil, dd.program_studi
         FROM Anggota_Tim at
@@ -282,6 +290,17 @@ router.post('/', handleUpload, async (req, res) => {
   try {
     const id_pengguna = getAuthUserId(req);
     const { nama_tim, nama_kegiatan, kategori_kegiatan, deskripsi } = req.body;
+    if (
+      !nama_tim?.toString().trim() ||
+      !nama_kegiatan?.toString().trim() ||
+      !kategori_kegiatan?.toString().trim() ||
+      !deskripsi?.toString().trim()
+    ) {
+      return res.status(422).json({
+        success: false,
+        message: 'Nama tim, nama kegiatan, kategori kegiatan, dan deskripsi wajib diisi.'
+      });
+    }
     let kebutuhan = req.body.kebutuhan;
     if (typeof kebutuhan === 'string') {
       try {
@@ -308,15 +327,20 @@ router.post('/', handleUpload, async (req, res) => {
 
     // Dokumen pendukung yang diunggah
     if (req.files && req.files.length > 0) {
+      await ensureFileDataColumn();
       for (let i = 0; i < req.files.length; i++) {
         const file = req.files[i];
         const jenis = req.body[`jenis_dokumen[${i}]`] || (path.extname(file.originalname).toLowerCase() === '.pdf' ? 'panduan' : 'poster');
         const id_dok = `dok_${Date.now()}_${i}`;
-        const relativePath = `teams/${file.filename}`;
+        const ext = path.extname(file.originalname) || (jenis === 'panduan' ? '.pdf' : '.jpg');
+        const filename = `doc_${Date.now()}_${Math.random().toString(36).substr(2, 6)}${ext}`;
+        const relativePath = `teams/${filename}`;
+
+        saveTeamFileLocallyIfDev(filename, file.buffer);
 
         await db.query(
-          'INSERT INTO Dokumen_Pendukung (id_dokumen, id_tim, jenis_dokumen, nama_file, path_file, urutan) VALUES (?, ?, ?, ?, ?, ?)',
-          [id_dok, id_tim, jenis, file.originalname, relativePath, i + 1]
+          'INSERT INTO Dokumen_Pendukung (id_dokumen, id_tim, jenis_dokumen, nama_file, path_file, urutan, file_data) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [id_dok, id_tim, jenis, file.originalname, relativePath, i + 1, file.buffer]
         );
       }
     }
@@ -325,7 +349,7 @@ router.post('/', handleUpload, async (req, res) => {
     const [createdRows] = await db.query('SELECT * FROM Data_Tim WHERE id_tim = ?', [id_tim]);
     const createdTeam = createdRows[0];
     const [kebutuhanList] = await db.query('SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim = ?', [id_tim]);
-    const [dokumenList] = await db.query('SELECT * FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC', [id_tim]);
+    const [dokumenList] = await db.query(`SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC`, [id_tim]);
     createdTeam.kebutuhan_tim = kebutuhanList;
     createdTeam.dokumen_pendukung = dokumenList;
     createdTeam.anggota_tim = [];
@@ -468,7 +492,7 @@ router.get('/:id_tim', async (req, res) => {
     }
 
     const [kebutuhan] = await db.query('SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim = ?', [id_tim]);
-    const [dokumen] = await db.query('SELECT * FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC', [id_tim]);
+    const [dokumen] = await db.query(`SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC`, [id_tim]);
     const [anggota] = await db.query(`
       SELECT at.*, p.nama_pengguna, p.foto_profil, dd.program_studi
       FROM Anggota_Tim at
@@ -505,18 +529,10 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
     }
     const authUserId = getAuthUserId(req);
     if (existing[0].id_pengguna !== authUserId) {
-      const [members] = await db.query(
-        'SELECT 1 FROM Anggota_Tim WHERE id_tim = ? AND id_pengguna = ?',
-        [id_tim, authUserId]
-      );
-      if (members.length === 0) {
-        // Jika data tim seed lama dan diedit di aplikasi, sinkronkan pemilik ke pengguna aktif
-        if (id_tim.startsWith('tim_') && (req.headers['x-user-id'] || req.body.id_pengguna)) {
-          await db.query('UPDATE Data_Tim SET id_pengguna = ? WHERE id_tim = ?', [authUserId, id_tim]);
-        } else {
-          return res.status(403).json({ success: false, message: 'Hanya pemilik tim yang dapat mengubah tim ini.' });
-        }
-      }
+      return res.status(403).json({
+        success: false,
+        message: 'Hanya pemilik tim yang dapat mengubah tim ini.'
+      });
     }
 
     // Aturan Bisnis FR-10: kategori_kegiatan dikunci / tidak boleh diubah
@@ -543,20 +559,25 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
     }
 
     if (req.files && req.files.length > 0) {
+      await ensureFileDataColumn();
       for (let i = 0; i < req.files.length; i++) {
         const file = req.files[i];
         const jenis = req.body[`jenis_dokumen[${i}]`] || (path.extname(file.originalname).toLowerCase() === '.pdf' ? 'panduan' : 'poster');
         const id_dok = `dok_${Date.now()}_${i}`;
-        const relativePath = `teams/${file.filename}`;
+        const ext = path.extname(file.originalname) || (jenis === 'panduan' ? '.pdf' : '.jpg');
+        const filename = `doc_${Date.now()}_${Math.random().toString(36).substr(2, 6)}${ext}`;
+        const relativePath = `teams/${filename}`;
 
         // Jika mengunggah poster baru, hapus poster lama tim agar tidak menumpuk dan poster baru aktif tampil di kartu
         if (jenis === 'poster') {
           await db.query('DELETE FROM Dokumen_Pendukung WHERE id_tim = ? AND jenis_dokumen = ?', [id_tim, 'poster']);
         }
 
+        saveTeamFileLocallyIfDev(filename, file.buffer);
+
         await db.query(
-          'INSERT INTO Dokumen_Pendukung (id_dokumen, id_tim, jenis_dokumen, nama_file, path_file, urutan) VALUES (?, ?, ?, ?, ?, ?)',
-          [id_dok, id_tim, jenis, file.originalname, relativePath, i + 1]
+          'INSERT INTO Dokumen_Pendukung (id_dokumen, id_tim, jenis_dokumen, nama_file, path_file, urutan, file_data) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [id_dok, id_tim, jenis, file.originalname, relativePath, i + 1, file.buffer]
         );
       }
     }
@@ -566,7 +587,7 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
     const team = teams[0] || {};
     team.peran = 'pemilik';
     const [kebutuhanList] = await db.query('SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim = ?', [id_tim]);
-    const [dokumenList] = await db.query('SELECT * FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC', [id_tim]);
+    const [dokumenList] = await db.query(`SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC`, [id_tim]);
     const [anggotaList] = await db.query(`
       SELECT at.*, p.nama_pengguna, p.foto_profil, dd.program_studi
       FROM Anggota_Tim at

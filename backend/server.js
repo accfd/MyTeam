@@ -19,6 +19,35 @@ if (isVercel) {
 }
 app.use('/storage', express.static(path.join(__dirname, 'storage')));
 
+// Fallback penyajian dokumen tim dari database (penting untuk Vercel Serverless yang bersifat stateless)
+app.get('/storage/teams/:filename', async (req, res) => {
+  try {
+    const db = require('./src/config/db');
+    const filename = req.params.filename;
+    const [rows] = await db.query(
+      'SELECT nama_file, file_data FROM Dokumen_Pendukung WHERE path_file = ? OR path_file = ? LIMIT 1',
+      [`teams/${filename}`, `storage/teams/${filename}`]
+    );
+    if (!rows.length || !rows[0].file_data) {
+      return res.status(404).json({ success: false, message: 'Dokumen tim tidak ditemukan.' });
+    }
+    const ext = path.extname(filename || rows[0].nama_file || '').toLowerCase();
+    const mimeMap = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+      '.pdf': 'application/pdf'
+    };
+    res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.send(rows[0].file_data);
+  } catch (err) {
+    console.error('Error serving team document from DB:', err.message);
+    return res.status(500).json({ success: false, message: 'Gagal memuat dokumen tim.' });
+  }
+});
+
 // Rute Pengujian Status Server (Health Check)
 app.get('/', (req, res) => {
   res.json({
