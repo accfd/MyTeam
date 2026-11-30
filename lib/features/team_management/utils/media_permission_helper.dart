@@ -60,7 +60,11 @@ class MediaPermissionHelper {
     if (storageStatus.isGranted) return true;
 
     if (!context.mounted) return false;
-    if (photosStatus.isPermanentlyDenied || storageStatus.isPermanentlyDenied) {
+    final isPermanent = Platform.isAndroid
+        ? (photosStatus.isPermanentlyDenied &&
+            storageStatus.isPermanentlyDenied)
+        : photosStatus.isPermanentlyDenied;
+    if (isPermanent) {
       await _showSettingsDialog(
         context,
         title: 'Izin Penyimpanan Diperlukan',
@@ -76,7 +80,7 @@ class MediaPermissionHelper {
     return false;
   }
 
-  /// Menampilkan bottom sheet pilihan sumber unggahan: Kamera atau File/Galeri.
+  /// Menampilkan bottom sheet pilihan sumber unggahan: Kamera, Galeri, atau Dokumen PDF.
   static Future<String?> showUploadSourceSheet(BuildContext context) {
     return showModalBottomSheet<String>(
       context: context,
@@ -112,22 +116,29 @@ class MediaPermissionHelper {
               ),
               const SizedBox(height: 4),
               Text(
-                'Ambil foto poster langsung atau pilih berkas dari penyimpanan HP.',
+                'Ambil foto poster, pilih gambar dari galeri, atau unggah dokumen PDF panduan.',
                 style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
               ),
               const SizedBox(height: 14),
               _SourceOptionTile(
                 icon: Icons.camera_alt_rounded,
                 title: 'Ambil Foto (Kamera)',
-                subtitle: 'Foto poster atau dokumen langsung dari kamera',
+                subtitle: 'Foto poster langsung menggunakan kamera',
                 onTap: () => Navigator.pop(ctx, 'camera'),
               ),
               const SizedBox(height: 10),
               _SourceOptionTile(
-                icon: Icons.folder_open_rounded,
-                title: 'Pilih dari Penyimpanan / Galeri',
-                subtitle: 'Format PDF, JPG, atau PNG (Maks. 10 MB)',
-                onTap: () => Navigator.pop(ctx, 'file'),
+                icon: Icons.photo_library_rounded,
+                title: 'Pilih Gambar / Poster (Galeri)',
+                subtitle: 'Format JPG atau PNG (Maks. 10 MB)',
+                onTap: () => Navigator.pop(ctx, 'gallery'),
+              ),
+              const SizedBox(height: 10),
+              _SourceOptionTile(
+                icon: Icons.picture_as_pdf_rounded,
+                title: 'Pilih Dokumen PDF (Panduan)',
+                subtitle: 'Format PDF dari penyimpanan HP (Maks. 10 MB)',
+                onTap: () => Navigator.pop(ctx, 'pdf'),
               ),
             ],
           ),
@@ -136,7 +147,7 @@ class MediaPermissionHelper {
     );
   }
 
-  /// Memilih dokumen via kamera atau penyimpanan/galeri dengan pengecekan izin OS,
+  /// Memilih dokumen via kamera, galeri gambar, atau file PDF dengan pengecekan izin OS,
   /// validasi batas 10 MB, dan dialog pratinjau konfirmasi.
   static Future<List<PlatformUploadFile>> pickDocuments(
     BuildContext context,
@@ -147,6 +158,9 @@ class MediaPermissionHelper {
     if (source == 'camera') {
       final photo = await _pickFromCamera(context);
       return photo != null ? [photo] : const [];
+    }
+    if (source == 'pdf') {
+      return _pickPdfFromStorage(context);
     }
 
     return _pickFromStorage(context);
@@ -191,6 +205,87 @@ class MediaPermissionHelper {
       }
       return null;
     }
+  }
+
+  static Future<List<PlatformUploadFile>> _pickPdfFromStorage(
+    BuildContext context,
+  ) async {
+    final hasPermission = await ensureStoragePermission(context);
+    if (!hasPermission || !context.mounted) return const [];
+
+    final pickedFiles = <PlatformUploadFile>[];
+    try {
+      FilePickerResult? result;
+      try {
+        result = await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: ['pdf'],
+          allowMultiple: true,
+          withData: true,
+        );
+      } catch (_) {
+        // Beberapa file manager Android lama menolak filter MIME custom; fallback ke FileType.any
+        result = await FilePicker.platform.pickFiles(
+          type: FileType.any,
+          allowMultiple: true,
+          withData: true,
+        );
+      }
+      if (result == null || result.files.isEmpty) return const [];
+
+      for (final f in result.files) {
+        final isPdf = f.name.toLowerCase().endsWith('.pdf') ||
+            (f.extension ?? '').toLowerCase() == 'pdf';
+        if (!isPdf) {
+          if (context.mounted) {
+            _showDeniedSnackBar(
+              context,
+              'Berkas "${f.name}" bukan file PDF.',
+            );
+          }
+          continue;
+        }
+
+        Uint8List? bytes = f.bytes;
+        String? filePath;
+        if (!kIsWeb) {
+          try {
+            filePath = f.path;
+            if (bytes == null && filePath != null) {
+              final ioFile = File(filePath);
+              if (await ioFile.exists()) bytes = await ioFile.readAsBytes();
+            }
+          } catch (e) {
+            debugPrint('Error membaca file PDF path: $e');
+          }
+        }
+
+        if (bytes == null || bytes.isEmpty) continue;
+        if (!context.mounted) break;
+        if (!_validateMaxSize(context, f.name, bytes.length)) continue;
+
+        final confirmed = await showFilePreviewDialog(
+          context,
+          fileName: f.name,
+          bytes: bytes,
+          isPdf: true,
+          sizeBytes: bytes.length,
+        );
+        if (confirmed == true) {
+          pickedFiles.add(PlatformUploadFile(
+            name: f.name,
+            bytes: bytes,
+            path: kIsWeb ? null : filePath,
+            jenis: 'panduan',
+          ));
+        }
+      }
+    } catch (e) {
+      if (context.mounted) {
+        _showDeniedSnackBar(context, 'Gagal memilih file PDF: $e');
+      }
+    }
+    return pickedFiles;
   }
 
   static Future<List<PlatformUploadFile>> _pickFromStorage(
