@@ -1,9 +1,13 @@
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../models/platform_upload_file.dart';
 
 /// Helper pengecekan izin OS (Kamera & Penyimpanan) serta pemilih sumber unggahan
 class MediaPermissionHelper {
@@ -127,6 +131,387 @@ class MediaPermissionHelper {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Memilih dokumen via kamera atau penyimpanan/galeri dengan pengecekan izin OS,
+  /// validasi batas 10 MB, dan dialog pratinjau konfirmasi.
+  static Future<List<PlatformUploadFile>> pickDocuments(
+    BuildContext context,
+  ) async {
+    final source = await showUploadSourceSheet(context);
+    if (source == null || !context.mounted) return const [];
+
+    if (source == 'camera') {
+      final photo = await _pickFromCamera(context);
+      return photo != null ? [photo] : const [];
+    }
+
+    return _pickFromStorage(context);
+  }
+
+  static Future<PlatformUploadFile?> _pickFromCamera(
+    BuildContext context,
+  ) async {
+    final hasPermission = await ensureCameraPermission(context);
+    if (!hasPermission || !context.mounted) return null;
+
+    try {
+      final picker = ImagePicker();
+      final photo = await picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 85,
+      );
+      if (photo == null || !context.mounted) return null;
+
+      final bytes = await photo.readAsBytes();
+      if (bytes.isEmpty || !context.mounted) return null;
+      if (!_validateMaxSize(context, photo.name, bytes.length)) return null;
+
+      final confirmed = await showFilePreviewDialog(
+        context,
+        fileName: photo.name,
+        bytes: bytes,
+        isPdf: false,
+        sizeBytes: bytes.length,
+      );
+      if (confirmed != true) return null;
+
+      return PlatformUploadFile(
+        name: photo.name,
+        bytes: bytes,
+        path: kIsWeb ? null : photo.path,
+        jenis: 'poster',
+      );
+    } catch (e) {
+      if (context.mounted) {
+        _showDeniedSnackBar(context, 'Gagal mengambil foto dari kamera: $e');
+      }
+      return null;
+    }
+  }
+
+  static Future<List<PlatformUploadFile>> _pickFromStorage(
+    BuildContext context,
+  ) async {
+    final hasPermission = await ensureStoragePermission(context);
+    if (!hasPermission || !context.mounted) return const [];
+
+    final pickedFiles = <PlatformUploadFile>[];
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+        allowMultiple: true,
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return const [];
+
+      for (final f in result.files) {
+        Uint8List? bytes = f.bytes;
+        String? filePath;
+
+        if (!kIsWeb) {
+          try {
+            filePath = f.path;
+            if (bytes == null && filePath != null) {
+              final ioFile = File(filePath);
+              if (await ioFile.exists()) bytes = await ioFile.readAsBytes();
+            }
+          } catch (e) {
+            debugPrint('Error membaca file native path: $e');
+          }
+        }
+
+        if (bytes == null || bytes.isEmpty) continue;
+        if (!context.mounted) break;
+        if (!_validateMaxSize(context, f.name, bytes.length)) continue;
+
+        final ext = (f.extension ?? '').toLowerCase();
+        final jenis = ext == 'pdf' ? 'panduan' : 'poster';
+        final confirmed = await showFilePreviewDialog(
+          context,
+          fileName: f.name,
+          bytes: bytes,
+          isPdf: ext == 'pdf',
+          sizeBytes: bytes.length,
+        );
+        if (confirmed == true) {
+          pickedFiles.add(PlatformUploadFile(
+            name: f.name,
+            bytes: bytes,
+            path: kIsWeb ? null : filePath,
+            jenis: jenis,
+          ));
+        }
+      }
+      return pickedFiles;
+    } catch (e) {
+      debugPrint('Error FilePicker: $e');
+      // Fallback: gunakan ImagePicker
+      try {
+        final picker = ImagePicker();
+        final images = await picker.pickMultiImage();
+        for (final img in images) {
+          final bytes = await img.readAsBytes();
+          if (!context.mounted) break;
+          if (!_validateMaxSize(context, img.name, bytes.length)) continue;
+
+          final confirmed = await showFilePreviewDialog(
+            context,
+            fileName: img.name,
+            bytes: bytes,
+            isPdf: false,
+            sizeBytes: bytes.length,
+          );
+          if (confirmed == true) {
+            pickedFiles.add(PlatformUploadFile(
+              name: img.name,
+              bytes: bytes,
+              path: kIsWeb ? null : img.path,
+              jenis: 'poster',
+            ));
+          }
+        }
+        return pickedFiles;
+      } catch (_) {}
+
+      if (context.mounted) {
+        _showDeniedSnackBar(context, 'Gagal memilih dokumen: $e');
+      }
+      return pickedFiles;
+    }
+  }
+
+  static bool _validateMaxSize(
+    BuildContext context,
+    String fileName,
+    int sizeBytes,
+  ) {
+    const maxBytes = 10 * 1024 * 1024;
+    if (sizeBytes <= maxBytes) return true;
+    if (context.mounted) {
+      final sizeInMb = (sizeBytes / (1024 * 1024)).toStringAsFixed(1);
+      _showDeniedSnackBar(
+        context,
+        'Berkas "$fileName" ($sizeInMb MB) melebihi batas maksimal 10 MB.',
+      );
+    }
+    return false;
+  }
+
+  /// Dialog pratinjau file sebelum ditambahkan ke daftar unggahan.
+  static Future<bool?> showFilePreviewDialog(
+    BuildContext context, {
+    required String fileName,
+    required Uint8List bytes,
+    required bool isPdf,
+    required int sizeBytes,
+  }) {
+    final sizeLabel = sizeBytes < 1024 * 1024
+        ? '${(sizeBytes / 1024).toStringAsFixed(1)} KB'
+        : '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF0FDF4),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                border: Border(bottom: BorderSide(color: Color(0xFFBBF7D0))),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: isPdf
+                          ? const Color(0xFFFEE2E2)
+                          : const Color(0xFFE0F2FE),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      isPdf ? Icons.picture_as_pdf_rounded : Icons.image_rounded,
+                      size: 20,
+                      color: isPdf
+                          ? const Color(0xFFDC2626)
+                          : const Color(0xFF0284C7),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Preview Berkas',
+                          style: GoogleFonts.inter(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF14532D),
+                          ),
+                        ),
+                        Text(
+                          isPdf ? 'Dokumen PDF' : 'Gambar Poster',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            color: const Color(0xFF166534),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(maxHeight: 280),
+              color: const Color(0xFFF8FAFC),
+              child: isPdf
+                  ? Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEE2E2),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: const Icon(
+                              Icons.picture_as_pdf_rounded,
+                              size: 48,
+                              color: Color(0xFFDC2626),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            'Berkas PDF tidak dapat dipratinjau.',
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              color: const Color(0xFF64748B),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Berkas akan ditambahkan sebagai panduan tim.',
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              color: const Color(0xFF94A3B8),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Image.memory(
+                      bytes,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.broken_image_rounded,
+                        size: 48,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+            ),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              color: const Color(0xFFF1F5F9),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.insert_drive_file_outlined,
+                    size: 14,
+                    color: AppColors.textMuted,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      fileName,
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF334155),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    sizeLabel,
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      color: AppColors.textMuted,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        side: const BorderSide(color: AppColors.border),
+                      ),
+                      child: Text(
+                        'Batal',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF008744),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: Text(
+                        'Tambahkan',
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

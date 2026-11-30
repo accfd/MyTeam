@@ -22,6 +22,7 @@ class TeamManagementScreen extends StatefulWidget {
 class _TeamManagementScreenState extends State<TeamManagementScreen> {
   final _vm = TeamManagementViewModel();
   List<TeamDraftModel> _savedDrafts = [];
+  String _selectedRoleFilter = 'Semua'; // 'Semua' | 'Dibuat' | 'Diikuti'
 
   @override
   void initState() {
@@ -140,6 +141,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
           return Column(
             children: [
               _buildDraftBannerCard(),
+              if (_vm.myTeams.isNotEmpty) _buildRoleFilterBar(),
               Expanded(
                 child: _vm.myTeams.isEmpty ? _buildEmpty() : _buildTeamList(),
               ),
@@ -414,7 +416,96 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
     );
   }
 
+  List<TeamModel> get _filteredTeams {
+    return switch (_selectedRoleFilter) {
+      'Dibuat' => _vm.myTeams.where((t) => t.isOwner).toList(),
+      'Diikuti' => _vm.myTeams.where((t) => !t.isOwner).toList(),
+      _ => _vm.myTeams,
+    };
+  }
+
+  Widget _buildRoleFilterBar() {
+    final totalAll = _vm.myTeams.length;
+    final totalOwned = _vm.myTeams.where((t) => t.isOwner).length;
+    final totalJoined = totalAll - totalOwned;
+    final options = [
+      ('Semua', 'Semua ($totalAll)'),
+      ('Dibuat', 'Tim Saya Buat ($totalOwned)'),
+      ('Diikuti', 'Tim Diikuti ($totalJoined)'),
+    ];
+
+    return SizedBox(
+      height: 48,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+        itemCount: options.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final (key, label) = options[index];
+          final selected = _selectedRoleFilter == key;
+          return ChoiceChip(
+            label: Text(
+              label,
+              style: AppTextStyles.labelSm.copyWith(
+                color: selected ? Colors.white : AppColors.text,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+              ),
+            ),
+            selected: selected,
+            onSelected: (_) => setState(() => _selectedRoleFilter = key),
+            selectedColor: AppColors.primary,
+            backgroundColor: AppColors.surface,
+            side: BorderSide(
+              color: selected ? AppColors.primary : AppColors.border,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(99),
+            ),
+            showCheckmark: false,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildTeamList() {
+    final teams = _filteredTeams;
+    if (teams.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.groups_outlined,
+                size: 56,
+                color: AppColors.textMuted,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _selectedRoleFilter == 'Dibuat'
+                    ? 'Anda belum membuat tim'
+                    : 'Anda belum tergabung di tim lain',
+                style: AppTextStyles.titleMd,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _selectedRoleFilter == 'Dibuat'
+                    ? 'Tekan tombol "+ Buat Tim" untuk membentuk tim baru.'
+                    : 'Ajukan bergabung pada tim di Feed Beranda atau terima undangan masuk.',
+                style: AppTextStyles.bodySm,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return RefreshIndicator(
       color: AppColors.primary,
       onRefresh: _vm.loadMyTeams,
@@ -434,9 +525,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
               mainAxisSpacing: 12,
               mainAxisExtent: 248,
             ),
-            itemCount: _vm.myTeams.length,
+            itemCount: teams.length,
             itemBuilder: (_, i) {
-              final team = _vm.myTeams[i];
+              final team = teams[i];
               return TeamCard(
                 team: team,
                 onTap: () => _navigateToDetail(team.idTim),

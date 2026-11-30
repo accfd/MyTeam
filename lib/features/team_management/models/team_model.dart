@@ -8,6 +8,7 @@ class TeamModel {
   final String deskripsi;
   final String statusTim;
   final bool isOwner;
+  final int pendingApplicationsCount;
   final String? createdAt;
   final List<KebutuhanTimModel> kebutuhanTim;
   final List<DokumenPendukungModel> dokumenPendukung;
@@ -22,6 +23,7 @@ class TeamModel {
     required this.deskripsi,
     required this.statusTim,
     this.isOwner = false,
+    this.pendingApplicationsCount = 0,
     this.createdAt,
     this.kebutuhanTim = const [],
     this.dokumenPendukung = const [],
@@ -38,6 +40,8 @@ class TeamModel {
       deskripsi: json['deskripsi']?.toString() ?? '',
       statusTim: json['status_tim']?.toString() ?? 'terbuka',
       isOwner: json['peran']?.toString() == 'pemilik',
+      pendingApplicationsCount:
+          (json['pending_applications_count'] as num?)?.toInt() ?? 0,
       createdAt: json['created_at']?.toString(),
       kebutuhanTim: (json['kebutuhan_tim'] as List<dynamic>? ?? [])
           .map((e) => KebutuhanTimModel.fromJson(e as Map<String, dynamic>))
@@ -60,6 +64,7 @@ class TeamModel {
     'deskripsi': deskripsi,
     'status_tim': statusTim,
     'peran': isOwner ? 'pemilik' : 'anggota',
+    'pending_applications_count': pendingApplicationsCount,
     'kebutuhan_tim': kebutuhanTim.map((e) => e.toJson()).toList(),
     'dokumen_pendukung': dokumenPendukung.map((e) => e.toJson()).toList(),
     'anggota_tim': anggotaTim.map((e) => e.toJson()).toList(),
@@ -74,6 +79,7 @@ class TeamModel {
     String? deskripsi,
     String? statusTim,
     bool? isOwner,
+    int? pendingApplicationsCount,
     String? createdAt,
     List<KebutuhanTimModel>? kebutuhanTim,
     List<DokumenPendukungModel>? dokumenPendukung,
@@ -88,6 +94,8 @@ class TeamModel {
       deskripsi: deskripsi ?? this.deskripsi,
       statusTim: statusTim ?? this.statusTim,
       isOwner: isOwner ?? this.isOwner,
+      pendingApplicationsCount:
+          pendingApplicationsCount ?? this.pendingApplicationsCount,
       createdAt: createdAt ?? this.createdAt,
       kebutuhanTim: kebutuhanTim ?? this.kebutuhanTim,
       dokumenPendukung: dokumenPendukung ?? this.dokumenPendukung,

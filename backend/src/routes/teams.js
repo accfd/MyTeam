@@ -277,6 +277,15 @@ router.get('/my-teams', async (req, res) => {
       team.kebutuhan_tim = kebutuhan;
       team.dokumen_pendukung = dokumen;
       team.anggota_tim = anggota;
+      if (team.peran === 'pemilik') {
+        const [[pendingRow]] = await db.query(
+          "SELECT COUNT(*) AS total FROM Pengajuan_Bergabung_Tim WHERE id_tim = ? AND status_pengajuan = 'menunggu'",
+          [team.id_tim]
+        );
+        team.pending_applications_count = Number(pendingRow?.total) || 0;
+      } else {
+        team.pending_applications_count = 0;
+      }
     }
 
     return res.json({ success: true, data: rows });
@@ -554,6 +563,26 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
         await db.query(
           'INSERT INTO Kebutuhan_Anggota_Tim (id_kebutuhan, id_tim, posisi_dibutuhkan, keahlian_dibutuhkan, jumlah_anggota_dibutuhkan) VALUES (?, ?, ?, ?, ?)',
           [`keb_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`, id_tim, item.posisi_dibutuhkan, item.keahlian_dibutuhkan, item.jumlah_anggota_dibutuhkan || 1]
+        );
+      }
+    }
+
+    // Hapus dokumen pendukung lama yang ditandai dihapus oleh pemilik tim
+    let deletedDokumenIds = req.body.deleted_dokumen_ids;
+    if (typeof deletedDokumenIds === 'string') {
+      try {
+        deletedDokumenIds = JSON.parse(deletedDokumenIds);
+      } catch (_) {
+        deletedDokumenIds = [];
+      }
+    }
+    if (Array.isArray(deletedDokumenIds) && deletedDokumenIds.length > 0) {
+      const cleanIds = deletedDokumenIds.map(id => String(id).trim()).filter(Boolean);
+      if (cleanIds.length > 0) {
+        const placeholders = cleanIds.map(() => '?').join(', ');
+        await db.query(
+          `DELETE FROM Dokumen_Pendukung WHERE id_tim = ? AND id_dokumen IN (${placeholders})`,
+          [id_tim, ...cleanIds]
         );
       }
     }

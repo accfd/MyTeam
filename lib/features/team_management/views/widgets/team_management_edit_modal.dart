@@ -1,9 +1,5 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -56,6 +52,8 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
   late String _statusTim;
 
   final List<PlatformUploadFile> _newDokumenFiles = [];
+  late List<DokumenPendukungModel> _existingDokumen;
+  final List<String> _deletedDokumenIds = [];
   final _formKey = GlobalKey<FormState>();
   String? _errorMessage;
 
@@ -73,6 +71,7 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
                 posisiDibutuhkan: '', keahlianDibutuhkan: '')
           ]);
     _statusTim = t.statusTim;
+    _existingDokumen = List.from(t.dokumenPendukung);
   }
 
   @override
@@ -84,420 +83,10 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
   }
 
   Future<void> _pickDocument() async {
-    final source = await MediaPermissionHelper.showUploadSourceSheet(context);
-    if (source == null || !mounted) return;
-
-    if (source == 'camera') {
-      await _pickFromCamera();
-      return;
+    final files = await MediaPermissionHelper.pickDocuments(context);
+    if (files.isNotEmpty && mounted) {
+      setState(() => _newDokumenFiles.addAll(files));
     }
-
-    final hasPermission =
-        await MediaPermissionHelper.ensureStoragePermission(context);
-    if (!hasPermission || !mounted) return;
-
-    try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
-        allowMultiple: true,
-        withData: true, // Wajib: memuat bytes file langsung di Web & Desktop/Mobile
-      );
-      if (result == null || result.files.isEmpty) return;
-
-      for (final f in result.files) {
-        Uint8List? bytes = f.bytes;
-        String? filePath;
-
-        // DI WEB: Jangan pernah akses f.path karena akan melempar exception
-        if (!kIsWeb) {
-          try {
-            filePath = f.path;
-            if (bytes == null && filePath != null) {
-              final ioFile = File(filePath);
-              if (await ioFile.exists()) {
-                bytes = await ioFile.readAsBytes();
-              }
-            }
-          } catch (e) {
-            debugPrint('Error membaca file native path: $e');
-          }
-        }
-
-        if (bytes == null || bytes.isEmpty) continue;
-
-        // Validasi ukuran berkas maksimal 10 MB (10 * 1024 * 1024 bytes)
-        const maxBytes = 10 * 1024 * 1024;
-        if (bytes.length > maxBytes) {
-          if (mounted) {
-            final sizeInMb = (bytes.length / (1024 * 1024)).toStringAsFixed(1);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Berkas "${f.name}" ($sizeInMb MB) melebihi batas maksimal 10 MB.',
-                ),
-                backgroundColor: const Color(0xFFD32F2F),
-                behavior: SnackBarBehavior.floating,
-                duration: const Duration(seconds: 4),
-              ),
-            );
-          }
-          continue;
-        }
-
-        final ext = (f.extension ?? '').toLowerCase();
-        final jenis = ext == 'pdf' ? 'panduan' : 'poster';
-        if (mounted) {
-          final confirmed = await _showFilePreviewDialog(
-            fileName: f.name,
-            bytes: bytes,
-            isPdf: ext == 'pdf',
-            sizeBytes: bytes.length,
-          );
-          if (confirmed == true && mounted) {
-            setState(() {
-              _newDokumenFiles.add(PlatformUploadFile(
-                name: f.name,
-                bytes: bytes!,
-                path: kIsWeb ? null : filePath,
-                jenis: jenis,
-              ));
-            });
-          }
-        }
-      }
-    } catch (e) {
-      debugPrint('Error FilePicker in modal: $e');
-      try {
-        final picker = ImagePicker();
-        final images = await picker.pickMultiImage();
-        if (images.isNotEmpty) {
-          for (final img in images) {
-            final bytes = await img.readAsBytes();
-            if (bytes.length > 10 * 1024 * 1024) {
-              if (mounted) {
-                final sizeInMb =
-                    (bytes.length / (1024 * 1024)).toStringAsFixed(1);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Foto "${img.name}" ($sizeInMb MB) melebihi batas 10 MB.',
-                    ),
-                    backgroundColor: const Color(0xFFD32F2F),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              }
-              continue;
-            }
-            if (mounted) {
-              final confirmed = await _showFilePreviewDialog(
-                fileName: img.name,
-                bytes: bytes,
-                isPdf: false,
-                sizeBytes: bytes.length,
-              );
-              if (confirmed == true && mounted) {
-                setState(() {
-                  _newDokumenFiles.add(PlatformUploadFile(
-                    name: img.name,
-                    bytes: bytes,
-                    path: kIsWeb ? null : img.path,
-                    jenis: 'poster',
-                  ));
-                });
-              }
-            }
-          }
-          return;
-        }
-      } catch (_) {}
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Gagal memilih dokumen: $e',
-            ),
-            backgroundColor: AppColors.statusDangerText,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    }
-  }
-
-  Future<void> _pickFromCamera() async {
-    final hasPermission =
-        await MediaPermissionHelper.ensureCameraPermission(context);
-    if (!hasPermission || !mounted) return;
-
-    try {
-      final picker = ImagePicker();
-      final photo = await picker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 85,
-      );
-      if (photo == null || !mounted) return;
-
-      final bytes = await photo.readAsBytes();
-      if (bytes.isEmpty) return;
-
-      if (bytes.length > 10 * 1024 * 1024) {
-        if (mounted) {
-          final sizeInMb = (bytes.length / (1024 * 1024)).toStringAsFixed(1);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Foto "${photo.name}" ($sizeInMb MB) melebihi batas maksimal 10 MB.',
-              ),
-              backgroundColor: const Color(0xFFD32F2F),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-        return;
-      }
-
-      if (mounted) {
-        final confirmed = await _showFilePreviewDialog(
-          fileName: photo.name,
-          bytes: bytes,
-          isPdf: false,
-          sizeBytes: bytes.length,
-        );
-        if (confirmed == true && mounted) {
-          setState(() {
-            _newDokumenFiles.add(PlatformUploadFile(
-              name: photo.name,
-              bytes: bytes,
-              path: kIsWeb ? null : photo.path,
-              jenis: 'poster',
-            ));
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal mengambil foto dari kamera: $e'),
-            backgroundColor: AppColors.statusDangerText,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    }
-  }
-
-  // ── Dialog Preview File Sebelum Upload di Modal Edit
-  Future<bool?> _showFilePreviewDialog({
-    required String fileName,
-    required Uint8List bytes,
-    required bool isPdf,
-    required int sizeBytes,
-  }) {
-    final sizeLabel = sizeBytes < 1024 * 1024
-        ? '${(sizeBytes / 1024).toStringAsFixed(1)} KB'
-        : '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-
-    return showDialog<bool>(
-      context: context,
-      barrierDismissible: true,
-      builder: (ctx) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
-              decoration: const BoxDecoration(
-                color: Color(0xFFF0FDF4),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                border: Border(bottom: BorderSide(color: Color(0xFFBBF7D0))),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: isPdf ? const Color(0xFFFEE2E2) : const Color(0xFFE0F2FE),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      isPdf ? Icons.picture_as_pdf_rounded : Icons.image_rounded,
-                      size: 20,
-                      color: isPdf ? const Color(0xFFDC2626) : const Color(0xFF0284C7),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Preview Berkas',
-                          style: GoogleFonts.inter(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF14532D),
-                          ),
-                        ),
-                        Text(
-                          isPdf ? 'Dokumen PDF' : 'Gambar Poster',
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            color: const Color(0xFF166534),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              width: double.infinity,
-              constraints: const BoxConstraints(maxHeight: 280),
-              color: const Color(0xFFF8FAFC),
-              child: isPdf
-                  ? Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFEE2E2),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: const Icon(
-                              Icons.picture_as_pdf_rounded,
-                              size: 48,
-                              color: Color(0xFFDC2626),
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            'Berkas PDF tidak dapat dipratinjau.',
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              color: const Color(0xFF64748B),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Berkas akan ditambahkan sebagai panduan tim.',
-                            style: GoogleFonts.inter(
-                              fontSize: 11,
-                              color: const Color(0xFF94A3B8),
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : Image.memory(
-                      bytes,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.broken_image_rounded,
-                        size: 48,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-            ),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              color: const Color(0xFFF1F5F9),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.insert_drive_file_outlined,
-                    size: 14,
-                    color: AppColors.textMuted,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      fileName,
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF334155),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    sizeLabel,
-                    style: GoogleFonts.inter(
-                      fontSize: 11,
-                      color: AppColors.textMuted,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(ctx, false),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        side: const BorderSide(color: AppColors.border),
-                      ),
-                      child: Text(
-                        'Batal',
-                        style: GoogleFonts.inter(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.pop(ctx, true),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF008744),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                        'Tambahkan',
-                        style: GoogleFonts.inter(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   Future<void> _handleUpdate() async {
@@ -512,6 +101,8 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
       statusTim: _statusTim,
       kebutuhan: _kebutuhan,
       dokumenFiles: _newDokumenFiles.isNotEmpty ? _newDokumenFiles : null,
+      deletedDokumenIds:
+          _deletedDokumenIds.isNotEmpty ? _deletedDokumenIds : null,
     );
 
     if (mounted) {
@@ -930,9 +521,9 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
                     ),
                     const SizedBox(height: 10),
 
-                    // Dokumen yang sudah ada (preview ringkas)
-                    if (widget.team.dokumenPendukung.isNotEmpty) ...[
-                      ...widget.team.dokumenPendukung.map((doc) => Container(
+                    // Dokumen yang sudah ada (dapat dihapus oleh pemilik tim)
+                    if (_existingDokumen.isNotEmpty) ...[
+                      ..._existingDokumen.map((doc) => Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 10),
@@ -972,6 +563,26 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
                                       fontSize: 9,
                                     ),
                                   ),
+                                ),
+                                const SizedBox(width: 6),
+                                IconButton(
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 18,
+                                    color: AppColors.statusDangerText,
+                                  ),
+                                  tooltip: 'Hapus Dokumen',
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                  onPressed: () {
+                                    setState(() {
+                                      if (doc.idDokumen != null &&
+                                          doc.idDokumen!.isNotEmpty) {
+                                        _deletedDokumenIds.add(doc.idDokumen!);
+                                      }
+                                      _existingDokumen.remove(doc);
+                                    });
+                                  },
                                 ),
                               ],
                             ),

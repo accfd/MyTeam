@@ -134,12 +134,21 @@ class _TeamManagementDetailScreenState
             ),
           ),
           actions: [
-            if (team.isOwner)
+            if (team.isOwner) ...[
               IconButton(
                 icon: const Icon(Icons.edit_outlined, color: Colors.white),
                 onPressed: () => _navigateToEdit(team),
                 tooltip: 'Edit Tim',
               ),
+              IconButton(
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: Colors.white,
+                ),
+                onPressed: () => _confirmDeleteTeam(team),
+                tooltip: 'Hapus Tim',
+              ),
+            ],
           ],
         ),
 
@@ -674,6 +683,59 @@ class _TeamManagementDetailScreenState
     );
     if (result == true) {
       widget.viewModel.loadTeamDetail(widget.idTim);
+    }
+  }
+
+  Future<void> _confirmDeleteTeam(TeamModel team) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('Hapus Tim?', style: AppTextStyles.headlineMd),
+        content: Text(
+          'Tim "${team.namaTim}" beserta seluruh data terkaitnya akan dihapus secara permanen.',
+          style: AppTextStyles.bodyMd,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.statusDangerText,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    final success = await widget.viewModel.deleteTeam(team.idTim);
+    if (!mounted) return;
+
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tim berhasil dihapus.'),
+          backgroundColor: AppColors.statusSuccessText,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.pop(context, true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.viewModel.saveError ?? 'Gagal menghapus tim.',
+          ),
+          backgroundColor: AppColors.statusDangerText,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 

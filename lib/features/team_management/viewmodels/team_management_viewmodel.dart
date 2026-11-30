@@ -92,6 +92,7 @@ class TeamManagementViewModel extends ChangeNotifier {
     required String statusTim,
     required List<KebutuhanTimModel> kebutuhan,
     List<PlatformUploadFile>? dokumenFiles,
+    List<String>? deletedDokumenIds,
   }) async {
     _setSaving(true);
     try {
@@ -103,6 +104,7 @@ class TeamManagementViewModel extends ChangeNotifier {
         statusTim: statusTim,
         kebutuhan: kebutuhan,
         dokumenFiles: dokumenFiles,
+        deletedDokumenIds: deletedDokumenIds,
       );
       _selectedTeam = updated;
       final idx = _myTeams.indexWhere((t) => t.idTim == idTim);

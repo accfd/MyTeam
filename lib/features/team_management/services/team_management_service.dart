@@ -104,6 +104,7 @@ class TeamManagementService {
     required String statusTim,
     required List<KebutuhanTimModel> kebutuhan,
     List<PlatformUploadFile>? dokumenFiles,
+    List<String>? deletedDokumenIds,
   }) async {
     final request = await _buildMultipartRequest(
       method: 'POST',
@@ -117,6 +118,9 @@ class TeamManagementService {
     request.fields['status_tim'] = statusTim;
     request.fields['kebutuhan'] =
         jsonEncode(kebutuhan.map((e) => e.toJson()).toList());
+    if (deletedDokumenIds != null && deletedDokumenIds.isNotEmpty) {
+      request.fields['deleted_dokumen_ids'] = jsonEncode(deletedDokumenIds);
+    }
 
     _attachDocuments(request, dokumenFiles);
 
