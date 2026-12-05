@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:myteam/features/talent_search/utils/invitation_message_validator.dart';
+import 'package:myteam/ui/talent_search/utils/invitation_message_validator.dart';
 
 void main() {
   test('requires a non-empty invitation message with 20 characters', () {

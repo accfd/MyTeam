@@ -19,13 +19,14 @@ dependencies:
 
   # Penyimpanan lokal untuk JWT token & sesi pengguna
   shared_preferences: ^2.3.2
+  provider: ^6.1.2
 
   # Google Fonts — Inter (sesuai Design System "Academic Emerald Synergy")
   google_fonts: ^6.2.1
-  google_sign_in: ^6.2.2
   image_picker: ^1.2.3
   file_picker: ^8.1.2
   permission_handler: ^11.3.1
+  flutter_local_notifications: ^17.2.4
   url_launcher: ^6.3.2
 
 dev_dependencies:
