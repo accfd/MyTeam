@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../../../data/services/fcm_notification_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../../data/services/team_feed_service.dart';
@@ -265,9 +268,111 @@ class _NotificationsModalState extends State<NotificationsModal> {
           ),
           const Divider(height: 1, color: AppColors.border),
 
+          // Info FCM Installation ID (FID) untuk pengujian Firebase Console
+          _buildFcmFidBanner(context),
+
           // Content
           Expanded(child: _buildBody()),
         ],
+      ),
+    );
+  }
+
+  Widget _buildFcmFidBanner(BuildContext context) {
+    FcmNotificationService? fcmService;
+    try {
+      fcmService = context.read<FcmNotificationService?>();
+    } catch (_) {
+      fcmService = null;
+    }
+    if (fcmService == null) return const SizedBox.shrink();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: ValueListenableBuilder<String?>(
+        valueListenable: fcmService.installationId,
+        builder: (context, fid, _) {
+          return ValueListenableBuilder(
+            valueListenable: fcmService!.authorizationStatus,
+            builder: (context, authStatus, _) {
+              final statusLabel = authStatus?.name ?? 'memeriksa...';
+              final hasFid = fid != null && fid.isNotEmpty;
+              return Row(
+                children: [
+                  const Icon(
+                    Icons.key_rounded,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'FCM Installation ID ($statusLabel)',
+                          style: AppTextStyles.labelSm.copyWith(
+                            fontSize: 10,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                        Text(
+                          hasFid ? fid : 'Menunggu registrasi FID...',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.bodySm.copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.text,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: hasFid
+                        ? () async {
+                            await Clipboard.setData(ClipboardData(text: fid));
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Installation ID (FID) berhasil disalin.',
+                                  ),
+                                  behavior: SnackBarBehavior.floating,
+                                  duration: Duration(seconds: 2),
+                                ),
+                              );
+                            }
+                          }
+                        : null,
+                    icon: const Icon(Icons.copy_rounded, size: 14),
+                    label: const Text('Salin FID'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
       ),
     );
   }

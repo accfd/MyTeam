@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../data/services/local_notification_service.dart';
+import 'package:provider/provider.dart';
+import '../../../data/services/fcm_notification_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../../../data/services/team_feed_service.dart';
@@ -29,19 +30,24 @@ class MainHeaderAppBar extends StatefulWidget implements PreferredSizeWidget {
 
 class _MainHeaderAppBarState extends State<MainHeaderAppBar> {
   int _unreadCount = 0;
+  FcmNotificationService? _fcmService;
 
   @override
   void initState() {
     super.initState();
     _loadUnreadCount();
-    LocalNotificationService.startPolling(
-      onNewNotification: _loadUnreadCount,
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        _fcmService = context.read<FcmNotificationService?>();
+        _fcmService?.incomingMessageSignal.addListener(_loadUnreadCount);
+      } catch (_) {}
+    });
   }
 
   @override
   void dispose() {
-    LocalNotificationService.stopPolling();
+    _fcmService?.incomingMessageSignal.removeListener(_loadUnreadCount);
     super.dispose();
   }
 

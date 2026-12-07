@@ -99,14 +99,14 @@ Sistem memberikan notifikasi terkait:
 
 ## 🔄 Alur Utama (User Flow Ber-kode)
 
-Aplikasi memiliki **4 Alur Pengguna Utama (2 Peran × 2 Arah Alur: Inbound & Outbound)**:
+Aplikasi memiliki **4 Alur Pengguna Utama (2 Peran × 2 Arah Alur)** sesuai [PRD_MyTeam.md](docs/PRD_MyTeam.md):
 
 | Kode Alur | Nama Alur | Peran Aktor | Modul Penanggung Jawab | Deskripsi Singkat |
 | :---: | :--- | :---: | :---: | :--- |
-| **`UF-01`** | **Menerima Pengajuan Masuk** (*Inbound Application*) | Pembuat Tim | Modul 2, 3, 1 | Buat tim → pelamar melamar → ketua merekrut/menolak pelamar. |
-| **`UF-02`** | **Mencari & Mengundang Calon Anggota** (*Outbound Invitation*) | Pembuat Tim | Modul 4, 2, 1 | Talent scouting mahasiswa → pilih tim & posisi → kirim undangan. |
-| **`UF-03`** | **Mencari & Melamar ke Tim** (*Outbound Application*) | Pencari Tim | Modul 3, 2, 1 | Eksplorasi Feed tim → filter kategori/posisi → ajukan bergabung. |
-| **`UF-04`** | **Menerima & Merespons Undangan** (*Inbound Invitation*) | Calon Anggota | Modul 4, 2, 1 | Notifikasi ajakan masuk → tinjau tim & posisi → terima/tolak undangan. |
+| **`Alur A`** | **Pencari Tim Mengajukan ke Tim** (*Outbound Application*) | Pencari Tim | Modul 3, 2, 1 | Eksplorasi Feed tim → filter kategori/keahlian → ajukan bergabung & pantau status. |
+| **`Alur B`** | **Pembuat Tim Menerima Pengajuan** (*Inbound Application*) | Pembuat Tim | Modul 2, 3, 1 | Kelola Tim Saya → tinjau pengajuan masuk & profil pelamar → terima/tolak (kuota ter-update). |
+| **`Alur C`** | **Pembuat Tim Mengundang Calon Anggota** (*Outbound Invitation*) | Pembuat Tim | Modul 4, 2, 1 | Talent scouting mahasiswa → pilih tim & posisi berkuota → kirim undangan. |
+| **`Alur D`** | **Calon Anggota Merespons Undangan** (*Inbound Invitation*) | Calon Anggota | Modul 4, 2, 1 | Notifikasi/Tab Status → tinjau undangan tim → terima/tolak dengan validasi kuota atomik. |
 
 ```text
                                ┌──────────────┐
@@ -114,7 +114,7 @@ Aplikasi memiliki **4 Alur Pengguna Utama (2 Peran × 2 Arah Alur: Inbound & Out
                                └──────┬───────┘
                                       │
                                ┌──────▼───────┐
-                               │  Daftar/Login│ (Modul 1 - Fuadi)
+                               │  Daftar/Login│ (NIM & Kata Sandi)
                                └──────┬───────┘
                                       │
                                ┌──────▼───────┐
@@ -127,16 +127,16 @@ Aplikasi memiliki **4 Alur Pengguna Utama (2 Peran × 2 Arah Alur: Inbound & Out
        │ PENCARI TIM │                                 │ PEMBUAT TIM │
        └──────┬──────┘                                 └──────┬──────┘
               │                                               │
-     [UF-03] Melamar ke Tim                          [UF-01] Menerima Lamaran
+    [Alur A] Melamar ke Tim                         [Alur B] Kelola Lamaran
    (Feed -> Filter -> Apply Posisi)               (Review Profil -> Terima/Tolak)
               │                                               │
-     [UF-04] Merespons Undangan                      [UF-02] Mengundang Kandidat
+    [Alur D] Merespons Undangan                     [Alur C] Mengundang Kandidat
     (Tinjau Tim -> Validasi Kuota)               (Talent Scouting -> Kirim Undangan)
               │                                               │
               └───────────────────────┬───────────────────────┘
                                       │
                                ┌──────▼───────┐
-                               │  Notifikasi  │ (Pusat Pembaruan Multi-Modul)
+                               │  Notifikasi  │ (In-App Inbox & FCM Push)
                                └──────────────┘
 ```
 
@@ -148,8 +148,10 @@ Seluruh dokumen perancangan dan spesifikasi teknis dikelompokkan rapi di dalam f
 
 | Dokumen | Berkas | Deskripsi |
 | :--- | :--- | :--- |
-| **Product Requirements Document (PRD)** | [`docs/PRD_MyTeam.md`](docs/PRD_MyTeam.md) | Spesifikasi kebutuhan fungsional (FR-01 s.d FR-25), non-fungsional, kodifikasi User Flow (UF-01 s.d UF-04), dan matriks keberhubungan antar modul. |
-| **Design System Specification** | [`docs/DESIGN.md`](docs/DESIGN.md) | Panduan sistem desain *Academic Emerald Synergy*, token warna Unand Emerald, tipografi Inter, komponen UI, dan pemetaan layar antarmuka. |
+| **Product Requirements Document (PRD)** | [`docs/PRD_MyTeam.md`](docs/PRD_MyTeam.md) | Spesifikasi kebutuhan fungsional (FR-01 s.d FR-25), non-functional, kodifikasi User Flow (Alur A–D), dan matriks antar modul. |
+| **Rencana Refactoring Arsitektur** | [`docs/refactoring_plan_myteam.md`](docs/refactoring_plan_myteam.md) | Panduan migrasi ke Layered MVVM + Repository, `Result<T>`, `Command`, `MultiProvider` DI, dan piramida testing. |
+| **Materi Arsitektur Flutter (PAM)** | [`docs/materi_arsitektur_aplikasi_flutter.md`](docs/materi_arsitektur_aplikasi_flutter.md) | Referensi perkuliahan PAM oleh Husnil Kamil (Layered MVVM, SSOT, UDF, Command Pattern). |
+| **Design System Specification** | [`docs/DESIGN.md`](docs/DESIGN.md) | Panduan sistem desain *Academic Emerald Synergy*, token warna Unand Emerald, tipografi Inter, dan komponen UI. |
 | **API Specification Contract** | [`docs/api_specification_contract.md`](docs/api_specification_contract.md) | Kontrak endpoint RESTful JSON, header autentikasi JWT, payload form-data, dan traceability matriks FR ke endpoint. |
 | **Database ERD & DBML** | [`docs/erd_myteam.dbml`](docs/erd_myteam.dbml) | Relasi 13 tabel basis data MySQL, spesifikasi constraint relasional cascading, dan kamus data. |
 | **Skema SQL Database** | [`docs/schema_myteam.sql`](docs/schema_myteam.sql) | DDL migrasi 13 tabel database MySQL pendukung sistem. |
@@ -161,11 +163,11 @@ Seluruh dokumen perancangan dan spesifikasi teknis dikelompokkan rapi di dalam f
 
 | Teknologi | Keterangan |
 |---|---|
-| Flutter | Framework pengembangan aplikasi mobile lintas platform |
-| Dart | Bahasa pemrograman aplikasi mobile |
-| Android | Platform target utama (Minimum SDK 26 / Android 8.0 Oreo) |
-| Node.js & Express | Backend RESTful API server |
-| MySQL | Basis data relasional (13 tabel relasional) |
+| Flutter & Dart | Framework aplikasi mobile berbasis Layered MVVM + Repository (`Provider`, `Result`, `Command`) |
+| Android | Platform target utama (Minimum SDK 24 / Android 7.0+) |
+| Firebase Cloud Messaging (FCM) | Push notification Android berbasis Installation ID (FID) pada *foreground*, *background*, dan *terminated* |
+| Node.js & Express | Backend RESTful API server (deployed di Vercel Serverless) |
+| TiDB Cloud (MySQL) | Basis data relasional cloud (13 tabel + penyimpanan `LONGBLOB` dokumen tim) |
 | Git & GitHub | Version control dan kolaborasi repository |
 | Figma | Perancangan UI/UX berbasis Academic Emerald Synergy |
 
@@ -174,37 +176,53 @@ Seluruh dokumen perancangan dan spesifikasi teknis dikelompokkan rapi di dalam f
 ## 📱 Platform
 
 - Android
-- Minimum Android 8.0 (Oreo, API Level 26)
+- Minimum Android 7.0 (Nougat, API Level 24 — `minSdk = 24`)
 
 ---
 
 ## 📂 Struktur Project
 
-Struktur project mengikuti kaidah Clean Architecture modular Flutter:
+Struktur project mengikuti arsitektur **Layered MVVM + Repository** (UI dikelompokkan *per fitur*, Data dikelompokkan *per tipe*):
 
 ```text
 MyTeam/
-├── android/             # Konfigurasi native Android
-├── assets/              # Aset gambar & logo resmi (assets/images/logo-MyTeam.png)
-├── backend/             # Server Node.js & Express RESTful API
+├── android/                   # Konfigurasi native Android (minSdk 24, FCM metadata, izin kamera/penyimpanan)
+├── assets/                    # Aset gambar & logo resmi (assets/images/logo-MyTeam.png)
+├── backend/                   # Server Node.js & Express RESTful API (Vercel + TiDB Cloud)
 │   ├── src/
-│   │   ├── config/      # Konfigurasi DB & setupDb seeder
-│   │   ├── middleware/  # JWT auth & error handling
-│   │   └── routes/      # Endpoint per modul (auth, profile, teams, applications, members)
+│   │   ├── config/            # Konfigurasi DB & setupDb seeder
+│   │   ├── middleware/        # JWT auth & error handling
+│   │   ├── routes/            # Endpoint per modul (auth, profile, teams, applications, members, notifications)
+│   │   └── utils/             # Utilitas validasi kuota posisi
 │   └── server.js
-├── docs/                # Seluruh berkas spesifikasi, PRD, Desain, API, ERD, & laporan
-│   ├── PRD_MyTeam.md
-│   ├── DESIGN.md
-│   ├── api_specification_contract.md
-│   ├── erd_myteam.dbml
-│   ├── schema_myteam.sql
-│   └── dummy_seed_myteam.sql
-├── lib/                 # Source code Flutter
-│   ├── core/            # Theme (AppColors, AppTextStyles), network API client
-│   └── features/        # Modul fitur (auth, profile, team_management, team_feed, talent_search)
-├── test/                # Unit & widget testing
-├── pubspec.yaml         # Dependensi Flutter
-└── README.md            # Dokumentasi utama repositori
+├── docs/                      # Dokumen spesifikasi, PRD, Desain, API, ERD, & rencana refactoring
+├── lib/                       # Source code Flutter (Layered MVVM + Repository)
+│   ├── config/                # app_config, api_endpoints, app_constants, storage_keys
+│   ├── routing/               # app_router.dart (navigasi terpusat)
+│   ├── utils/                 # result.dart, command.dart, app_logger.dart, date_formatter.dart, validators.dart
+│   ├── data/                  # DATA LAYER (per tipe)
+│   │   ├── model/             # Immutable models + factory fromJson/toJson
+│   │   ├── services/          # api_client, local_storage_service, fcm_notification_service, & service modul
+│   │   └── repositories/      # Interface + *Remote Repository (SSOT & in-memory cache)
+│   ├── ui/                    # UI LAYER (per fitur)
+│   │   ├── core/              # Tema (app_colors, app_text_styles, app_theme) & MainHeaderAppBar
+│   │   ├── auth/              # Splash, Login, Register (view_models & widgets)
+│   │   ├── profile/           # Profil & riwayat diri (Modul 1)
+│   │   ├── team_management/   # Buat, kelola, edit, hapus tim & upload kamera/galeri/PDF (Modul 2)
+│   │   ├── team_feed/         # Feed tim, filter, detail & pengajuan bergabung (Modul 3)
+│   │   ├── talent_search/     # Pencarian calon anggota & kirim undangan (Modul 4)
+│   │   ├── status/            # Status Hub (Lamaran Saya & Undangan Masuk)
+│   │   └── notifications/     # Pusat Notifikasi & banner FCM Installation ID (FID)
+│   ├── firebase_options.dart  # Konfigurasi Firebase (generated via flutterfire configure)
+│   └── main.dart              # Entry point, Firebase init, background handler, & MultiProvider DI
+├── testing/                   # Fakes repository untuk unit/widget testing terisolasi
+│   └── fakes/
+├── test/                      # Unit test, widget test, & lifecycle test
+│   ├── unit/
+│   ├── widget/
+│   └── features/
+├── pubspec.yaml               # Dependensi Flutter
+└── README.md                  # Dokumentasi utama repositori
 ```
 
 ---
@@ -239,35 +257,29 @@ Untuk menjalankan project, pastikan telah tersedia:
 
 ## 🚀 Cara Menjalankan Project
 
-Clone repository:
-
-```bash
-git clone https://github.com/RafaGian3/MyTeam.git
-```
-
-Masuk ke folder project:
-
-```bash
-cd MyTeam
-```
-
-Install dependencies:
-
-```bash
-flutter pub get
-```
-
-Jalankan aplikasi:
-
-```bash
-flutter run
-```
-
-Untuk memeriksa kode:
-
-```bash
-flutter analyze
-```
+1. Clone repository & masuk ke folder project:
+   ```bash
+   git clone https://github.com/accfd/MyTeam.git
+   cd MyTeam
+   ```
+2. Install dependencies:
+   ```bash
+   flutter pub get
+   ```
+3. Konfigurasi Firebase untuk Push Notification (Android):
+   ```bash
+   dart pub global activate flutterfire_cli
+   flutterfire configure --platforms=android
+   ```
+4. Jalankan aplikasi (wajib full restart/build setelah konfigurasi Firebase):
+   ```bash
+   flutter run
+   ```
+5. Analisis kode & jalankan seluruh automated test:
+   ```bash
+   flutter analyze
+   flutter test
+   ```
 
 ---
 

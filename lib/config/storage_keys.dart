@@ -8,5 +8,4 @@ class StorageKeys {
   static const String userName = 'myteam_nama';
   static const String userPhoto = 'myteam_foto';
   static const String teamDrafts = 'myteam_team_drafts_v2';
-  static const String shownNotifIds = 'shown_os_notification_ids';
 }

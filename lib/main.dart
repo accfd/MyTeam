@@ -1,9 +1,9 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'ui/core/theme/app_theme.dart';
-import 'data/services/local_notification_service.dart';
-import 'data/services/storage_service.dart';
 import 'data/repositories/application_repository.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/notification_repository.dart';
@@ -12,14 +12,41 @@ import 'data/repositories/talent_repository.dart';
 import 'data/repositories/team_repository.dart';
 import 'data/services/api_client.dart';
 import 'data/services/auth_service.dart';
+import 'data/services/fcm_notification_service.dart';
 import 'data/services/local_storage_service.dart';
 import 'data/services/notification_service.dart';
+import 'data/services/storage_service.dart';
 import 'data/services/team_service.dart';
+import 'firebase_options.dart';
 import 'routing/app_router.dart';
+import 'ui/core/theme/app_theme.dart';
+import 'utils/app_logger.dart';
+
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await LocalNotificationService.init();
+
+  FcmNotificationService? fcmService;
+  if (!kIsWeb) {
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      // Wajib didaftarkan SETELAH Firebase.initializeApp() dan SEBELUM runApp()
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
+      fcmService = FcmNotificationService(navigatorKey: appNavigatorKey);
+      await fcmService.init();
+    } catch (e, st) {
+      AppLogger.log(
+        'Firebase belum siap (jalankan flutterfire configure --platforms=android)',
+        module: 'fcm',
+        error: e,
+        stackTrace: st,
+      );
+    }
+  }
 
   // Lock orientasi ke portrait
   await SystemChrome.setPreferredOrientations([
@@ -33,7 +60,8 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
-        // 1. Services (stateless)
+        // 1. Services (stateless / platform)
+        Provider<FcmNotificationService?>.value(value: fcmService),
         Provider<LocalStorageService>(
           create: (_) => const LocalStorageService(),
         ),
@@ -87,20 +115,29 @@ void main() async {
           ),
         ),
       ],
-      child: MyTeamApp(isLoggedIn: isLoggedIn),
+      child: MyTeamApp(
+        isLoggedIn: isLoggedIn,
+        navigatorKey: appNavigatorKey,
+      ),
     ),
   );
 }
 
 class MyTeamApp extends StatelessWidget {
   final bool isLoggedIn;
+  final GlobalKey<NavigatorState>? navigatorKey;
 
-  const MyTeamApp({super.key, required this.isLoggedIn});
+  const MyTeamApp({
+    super.key,
+    required this.isLoggedIn,
+    this.navigatorKey,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'MyTeam',
+      navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       initialRoute: AppRouter.splash,
