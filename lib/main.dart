@@ -61,7 +61,10 @@ void main() async {
     MultiProvider(
       providers: [
         // 1. Services (stateless / platform)
-        Provider<FcmNotificationService?>.value(value: fcmService),
+        Provider<FcmNotificationService?>(
+          create: (_) => fcmService,
+          dispose: (_, service) => service?.dispose(),
+        ),
         Provider<LocalStorageService>(
           create: (_) => const LocalStorageService(),
         ),

@@ -3,9 +3,7 @@ import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
-/// PLACEHOLDER — Jalankan `flutterfire configure --platforms=android`
-/// untuk menimpa file ini dengan kredensial Firebase project MyTeam Anda
-/// sekaligus menghasilkan `android/app/google-services.json`.
+/// Konfigurasi FirebaseOptions untuk Android (project: notifikasi-2411521007).
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
@@ -24,10 +22,10 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'REPLACE_WITH_FLUTTERFIRE_CONFIGURE',
-    appId: '1:000000000000:android:0000000000000000000000',
-    messagingSenderId: '000000000000',
-    projectId: 'myteam-placeholder',
-    storageBucket: 'myteam-placeholder.firebasestorage.app',
+    apiKey: 'AIzaSyBCS51jsppjxDXCb_2cjbYunqmvey_EDIA',
+    appId: '1:857948397939:android:a57001e97779b363f16506',
+    messagingSenderId: '857948397939',
+    projectId: 'notifikasi-2411521007',
+    storageBucket: 'notifikasi-2411521007.firebasestorage.app',
   );
 }
