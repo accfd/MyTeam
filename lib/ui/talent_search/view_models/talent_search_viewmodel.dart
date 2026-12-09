@@ -12,6 +12,7 @@ class TalentSearchViewModel extends ChangeNotifier {
   String? _activeFilterKeahlian;
   String? _activeFilterMinat;
 
+  List<String> _dynamicProdi = [];
   List<String> _dynamicKeahlian = [];
   List<String> _dynamicMinat = [];
 
@@ -26,6 +27,7 @@ class TalentSearchViewModel extends ChangeNotifier {
   String? get activeFilterKeahlian => _activeFilterKeahlian;
   String? get activeFilterMinat => _activeFilterMinat;
 
+  List<String> get dynamicProdi => _dynamicProdi;
   List<String> get dynamicKeahlian => _dynamicKeahlian;
   List<String> get dynamicMinat => _dynamicMinat;
 
@@ -47,17 +49,21 @@ class TalentSearchViewModel extends ChangeNotifier {
     _notifyListeners();
 
     try {
+      final effectiveKeahlian = keahlian ?? _activeFilterKeahlian;
+      final effectiveMinat = minat ?? _activeFilterMinat;
       final results = await TalentSearchService.searchMembers(
         q: q,
-        keahlian: keahlian ?? _activeFilterKeahlian,
-        minat: minat ?? _activeFilterMinat,
+        keahlian: effectiveKeahlian,
+        minat: effectiveMinat,
       );
 
       _members = _myUserId.isNotEmpty
           ? results.where((m) => m.idPengguna != _myUserId).toList()
           : results;
 
-      if (_activeFilterKeahlian == null && _activeFilterMinat == null) {
+      if ((q == null || q.trim().isEmpty) &&
+          effectiveKeahlian == null &&
+          effectiveMinat == null) {
         _rebuildFilterOptions(_members);
       }
     } catch (e) {
@@ -106,6 +112,22 @@ class TalentSearchViewModel extends ChangeNotifier {
     onSearch(queryText);
   }
 
+  void applyFilters({
+    String? keahlian,
+    String? minat,
+    String queryText = '',
+  }) {
+    _activeFilterKeahlian = keahlian;
+    _activeFilterMinat = minat;
+    final q = queryText.trim();
+    _hasSearched = q.isNotEmpty || hasActiveFilter;
+    loadMembers(
+      q: q.isNotEmpty ? q : null,
+      keahlian: _activeFilterKeahlian,
+      minat: _activeFilterMinat,
+    );
+  }
+
   void clearFilters() {
     _activeFilterKeahlian = null;
     _activeFilterMinat = null;
@@ -114,15 +136,38 @@ class TalentSearchViewModel extends ChangeNotifier {
   }
 
   void _rebuildFilterOptions(List<TalentMemberModel> results) {
-    final keahlianSet = <String>{};
-    final minatSet = <String>{};
+    final prodiCounts = <String, int>{};
+    final keahlianCounts = <String, int>{};
+    final minatCounts = <String, int>{};
 
-    for (final m in results) {
-      keahlianSet.addAll(m.keahlian);
-      minatSet.addAll(m.minat);
+    void countValue(Map<String, int> target, String raw) {
+      final clean = raw.trim();
+      if (clean.isEmpty || clean == '-') return;
+      target[clean] = (target[clean] ?? 0) + 1;
     }
 
-    _dynamicKeahlian = keahlianSet.toList()..sort();
-    _dynamicMinat = minatSet.toList()..sort();
+    for (final m in results) {
+      countValue(prodiCounts, m.programStudi);
+      for (final k in m.keahlian) {
+        countValue(keahlianCounts, k);
+      }
+      for (final mi in m.minat) {
+        countValue(minatCounts, mi);
+      }
+    }
+
+    List<String> sortByFrequency(Map<String, int> counts) {
+      final entries = counts.entries.toList()
+        ..sort((a, b) {
+          final freqCompare = b.value.compareTo(a.value);
+          if (freqCompare != 0) return freqCompare;
+          return a.key.toLowerCase().compareTo(b.key.toLowerCase());
+        });
+      return entries.map((e) => e.key).toList();
+    }
+
+    _dynamicProdi = sortByFrequency(prodiCounts);
+    _dynamicKeahlian = sortByFrequency(keahlianCounts);
+    _dynamicMinat = sortByFrequency(minatCounts);
   }
 }
