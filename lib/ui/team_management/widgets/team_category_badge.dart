@@ -2,59 +2,65 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 
-/// Badge kategori kegiatan tim (DESIGN.md §2.1.C — Pill)
+/// Badge kategori kegiatan (Lomba, Penelitian, Proyek, Lainnya) — MyTeam Claymorphism
 class TeamCategoryBadge extends StatelessWidget {
   final String kategori;
-  const TeamCategoryBadge({super.key, required this.kategori});
+  final bool compact;
+
+  const TeamCategoryBadge({
+    super.key,
+    required this.kategori,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final normalized = kategori.trim();
     final Color bg;
-    final Color text;
-    final IconData icon;
+    final Color fg;
 
-    switch (kategori) {
-      case 'Lomba':
-        bg = AppColors.categoryCompetitionBg;
-        text = AppColors.categoryCompetitionText;
-        icon = Icons.emoji_events_rounded;
+    switch (normalized.toLowerCase()) {
+      case 'lomba':
+        bg = AppColors.tertiaryContainer;
+        fg = AppColors.onTertiaryContainer;
         break;
-      case 'Penelitian':
-        bg = AppColors.categoryResearchBg;
-        text = AppColors.categoryResearchText;
-        icon = Icons.science_outlined;
+      case 'penelitian':
+      case 'riset':
+        bg = AppColors.primaryContainer;
+        fg = AppColors.primary;
         break;
-      case 'Proyek':
-        bg = const Color(0xFFEDE9FE);
-        text = const Color(0xFF7C3AED);
-        icon = Icons.rocket_launch_outlined;
+      case 'proyek':
+        bg = AppColors.secondaryContainer;
+        fg = AppColors.onSecondaryContainer;
         break;
       default:
-        bg = const Color(0xFFF3F4F6);
-        text = AppColors.textMuted;
-        icon = Icons.category_outlined;
+        bg = AppColors.surfaceVariant;
+        fg = AppColors.onSurfaceVariant;
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 11,
+        vertical: compact ? 3 : 4,
+      ),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 10.5, color: text),
-          const SizedBox(width: 3),
-          Text(
-            kategori,
-            style: AppTextStyles.labelSm.copyWith(
-              color: text,
-              fontWeight: FontWeight.w600,
-              fontSize: 9.5,
-            ),
+        borderRadius: BorderRadius.circular(9999),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.06),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
           ),
         ],
+      ),
+      child: Text(
+        normalized.isEmpty ? 'Lainnya' : normalized,
+        style: AppTextStyles.labelSm.copyWith(
+          color: fg,
+          fontSize: compact ? 10 : 11,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
