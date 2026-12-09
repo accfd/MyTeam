@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/clay_widgets.dart';
 import '../../../utils/validators.dart';
 import '../../../data/model/data_diri_model.dart';
 
-/// Modal Bottom Sheet untuk Edit Biodata & Akademik (FR-01)
+/// Modal Bottom Sheet Edit Tentang Saya, Akademik & Kontak — Stitch "MyTeam — Edit Tentang Saya" (FR-01)
 class EditDataDiriDialog extends StatefulWidget {
   final DataDiriModel? dataDiri;
   final Future<bool> Function({
@@ -36,6 +37,7 @@ class EditDataDiriDialog extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: AppColors.onSurface.withValues(alpha: 0.5),
       builder: (ctx) => EditDataDiriDialog(dataDiri: dataDiri, onSave: onSave),
     );
   }
@@ -56,11 +58,22 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
   @override
   void initState() {
     super.initState();
-    _bioCtrl = TextEditingController(text: widget.dataDiri?.deskripsiSingkat ?? '');
+    _bioCtrl = TextEditingController(
+      text: widget.dataDiri?.deskripsiSingkat ?? '',
+    );
     _kontakCtrl = TextEditingController(text: widget.dataDiri?.kontak ?? '');
-    _prodiCtrl = TextEditingController(text: widget.dataDiri?.programStudi ?? 'Sistem Informasi');
-    _fakultasCtrl = TextEditingController(text: widget.dataDiri?.fakultas ?? 'Teknologi Informasi');
-    _ipkCtrl = TextEditingController(text: (widget.dataDiri?.ipk ?? 3.88).toStringAsFixed(2));
+    _prodiCtrl = TextEditingController(
+      text: widget.dataDiri?.programStudi ?? 'Sistem Informasi',
+    );
+    _fakultasCtrl = TextEditingController(
+      text: widget.dataDiri?.fakultas ?? 'Teknologi Informasi',
+    );
+    _ipkCtrl = TextEditingController(
+      text: (widget.dataDiri?.ipk ?? 3.88).toStringAsFixed(2),
+    );
+    _bioCtrl.addListener(() {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -86,7 +99,7 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
       fakultas: _fakultasCtrl.text.trim(),
       ipk: parsedIpk,
     );
-    setState(() => _isSaving = false);
+    if (mounted) setState(() => _isSaving = false);
 
     if (mounted) {
       if (ok) {
@@ -94,7 +107,7 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Biodata & data akademik berhasil diperbarui!'),
-            backgroundColor: AppColors.primaryContainer,
+            backgroundColor: AppColors.primary,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -112,175 +125,158 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 14,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Drag Handle
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Title
-              Row(
+    final maxH = MediaQuery.of(context).size.height * 0.9;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxH),
+        child: ClayBottomSheetContainer(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            MediaQuery.of(context).padding.bottom + 20,
+          ),
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.badge_outlined, color: AppColors.primary, size: 22),
+                  // Header
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primaryContainer,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.person_rounded,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Edit Tentang Saya',
+                              style: AppTextStyles.headlineMd,
+                            ),
+                            Text(
+                              'Ceritakan fokus keahlian, info akademik, dan kontak Anda',
+                              style: AppTextStyles.bodyMd.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ClayIconButton(
+                        icon: Icons.close_rounded,
+                        size: 36,
+                        iconSize: 18,
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Edit Biodata & Akademik', style: AppTextStyles.titleMd.copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
-                        Text('Perbarui data profil dan IPK terbaru Anda', style: AppTextStyles.bodySm),
-                      ],
-                    ),
+                  const SizedBox(height: 18),
+
+                  // Deskripsi Singkat + counter
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Deskripsi Singkat', style: AppTextStyles.labelMd),
+                      Text(
+                        '${_bioCtrl.text.length} / 250',
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
-                    onPressed: () => Navigator.pop(context),
+                  const SizedBox(height: 6),
+                  ClayTextField(
+                    controller: _bioCtrl,
+                    hint:
+                        'Ceritakan latar belakang, fokus studi, atau minat kolaborasi...',
+                    prefixIcon: Icons.notes_rounded,
+                    maxLines: 3,
+                    validator: (v) =>
+                        Validators.validateMinLength(v, 'Bio', 5),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Program Studi
+                  Text('Program Studi', style: AppTextStyles.labelMd),
+                  const SizedBox(height: 6),
+                  ClayTextField(
+                    controller: _prodiCtrl,
+                    hint: 'Contoh: Sistem Informasi',
+                    prefixIcon: Icons.school_rounded,
+                    validator: (v) =>
+                        Validators.validateRequired(v, 'Program studi'),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Fakultas
+                  Text('Fakultas', style: AppTextStyles.labelMd),
+                  const SizedBox(height: 6),
+                  ClayTextField(
+                    controller: _fakultasCtrl,
+                    hint: 'Contoh: Teknologi Informasi',
+                    prefixIcon: Icons.account_balance_rounded,
+                    validator: (v) =>
+                        Validators.validateRequired(v, 'Fakultas'),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // IPK
+                  Text('IPK', style: AppTextStyles.labelMd),
+                  const SizedBox(height: 6),
+                  ClayTextField(
+                    controller: _ipkCtrl,
+                    hint: 'Rentang 0.00 s/d 4.00 (contoh: 3.88)',
+                    prefixIcon: Icons.grade_rounded,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    validator: Validators.validateIpk,
+                  ),
+                  const SizedBox(height: 14),
+
+                  // WhatsApp
+                  Text('WhatsApp', style: AppTextStyles.labelMd),
+                  const SizedBox(height: 6),
+                  ClayTextField(
+                    controller: _kontakCtrl,
+                    hint: 'Contoh: 081267891011',
+                    prefixIcon: Icons.chat_rounded,
+                    keyboardType: TextInputType.phone,
+                    validator: Validators.validatePhone,
+                  ),
+                  const SizedBox(height: 20),
+
+                  ClayButton(
+                    label: 'Simpan Perubahan',
+                    icon: Icons.check_circle_rounded,
+                    isLoading: _isSaving,
+                    onPressed: _isSaving ? null : _submit,
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-              const Divider(height: 1, color: AppColors.border),
-              const SizedBox(height: 16),
-
-              // Bio
-              _buildTextFormField(
-                label: 'Deskripsi Singkat (Bio)',
-                hint: 'Ceritakan latar belakang, fokus studi, atau minat Anda...',
-                controller: _bioCtrl,
-                maxLines: 3,
-                validator: (v) => Validators.validateMinLength(v, 'Bio', 5),
-              ),
-              const SizedBox(height: 14),
-
-              // Kontak
-              _buildTextFormField(
-                label: 'Nomor Kontak / WhatsApp',
-                hint: 'Contoh: 081267891011',
-                controller: _kontakCtrl,
-                keyboardType: TextInputType.phone,
-                prefixIcon: Icons.phone_outlined,
-                validator: Validators.validatePhone,
-              ),
-              const SizedBox(height: 14),
-
-              // Fakultas & Program Studi (2 Baris Terpisah)
-              _buildTextFormField(
-                label: 'Fakultas',
-                hint: 'Contoh: Teknologi Informasi',
-                controller: _fakultasCtrl,
-                prefixIcon: Icons.account_balance_outlined,
-                validator: (v) => Validators.validateRequired(v, 'Fakultas'),
-              ),
-              const SizedBox(height: 14),
-
-              _buildTextFormField(
-                label: 'Program Studi',
-                hint: 'Contoh: Sistem Informasi',
-                controller: _prodiCtrl,
-                prefixIcon: Icons.school_outlined,
-                validator: (v) => Validators.validateRequired(v, 'Program studi'),
-              ),
-              const SizedBox(height: 14),
-
-              // IPK
-              _buildTextFormField(
-                label: 'Indeks Prestasi Kumulatif (IPK)',
-                hint: 'Rentang 0.00 s/d 4.00 (contoh: 3.88)',
-                controller: _ipkCtrl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                prefixIcon: Icons.stars_rounded,
-                validator: Validators.validateIpk,
-              ),
-              const SizedBox(height: 24),
-
-              // Submit Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isSaving ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: _isSaving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : const Text('Simpan Perubahan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildTextFormField({
-    required String label,
-    required String hint,
-    required TextEditingController controller,
-    int maxLines = 1,
-    TextInputType keyboardType = TextInputType.text,
-    IconData? prefixIcon,
-    String? Function(String?)? validator,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: AppTextStyles.labelMd.copyWith(color: AppColors.text, fontSize: 13)),
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: controller,
-          maxLines: maxLines,
-          keyboardType: keyboardType,
-          style: AppTextStyles.bodyMd,
-          validator: validator,
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
-            prefixIcon: prefixIcon != null ? Icon(prefixIcon, color: AppColors.textMuted, size: 20) : null,
-            filled: true,
-            fillColor: AppColors.background,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.border)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.primary, width: 1.5)),
-            errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.statusDangerText)),
-            focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.statusDangerText, width: 1.5)),
-          ),
-        ),
-      ],
     );
   }
 }
