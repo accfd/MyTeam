@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/clay_widgets.dart';
 import '../../../utils/validators.dart';
 import '../../../data/model/keahlian_model.dart';
 
-/// Modal Bottom Sheet Tambah / Edit Keahlian (FR-04)
+/// Modal Bottom Sheet Tambah / Edit Keahlian — Stitch "MyTeam — Tambah Keahlian" (FR-04)
 class FormKeahlianDialog extends StatefulWidget {
   final KeahlianModel? item;
   final Future<bool> Function(String keahlian, String desc) onSave;
@@ -24,6 +25,7 @@ class FormKeahlianDialog extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: AppColors.onSurface.withValues(alpha: 0.5),
       builder: (ctx) => FormKeahlianDialog(item: item, onSave: onSave),
     );
   }
@@ -53,7 +55,8 @@ class _FormKeahlianDialogState extends State<FormKeahlianDialog> {
   void initState() {
     super.initState();
     _keahlianCtrl = TextEditingController(text: widget.item?.keahlian ?? '');
-    _descCtrl = TextEditingController(text: widget.item?.deskripsiKeahlian ?? '');
+    _descCtrl =
+        TextEditingController(text: widget.item?.deskripsiKeahlian ?? '');
   }
 
   @override
@@ -71,7 +74,7 @@ class _FormKeahlianDialogState extends State<FormKeahlianDialog> {
       _keahlianCtrl.text.trim(),
       _descCtrl.text.trim(),
     );
-    setState(() => _isSaving = false);
+    if (mounted) setState(() => _isSaving = false);
 
     if (mounted) {
       if (ok) {
@@ -79,7 +82,7 @@ class _FormKeahlianDialogState extends State<FormKeahlianDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Keahlian berhasil disimpan!'),
-            backgroundColor: AppColors.primaryContainer,
+            backgroundColor: AppColors.primary,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -97,140 +100,143 @@ class _FormKeahlianDialogState extends State<FormKeahlianDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 14,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Drag Handle
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Title Header
-              Row(
+    final maxH = MediaQuery.of(context).size.height * 0.9;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxH),
+        child: ClayBottomSheetContainer(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            MediaQuery.of(context).padding.bottom + 20,
+          ),
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.psychology_outlined, color: AppColors.primary, size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.item == null ? 'Tambah Keahlian' : 'Edit Keahlian',
-                          style: AppTextStyles.titleMd.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
+                  // Header
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          color: AppColors.tertiaryContainer,
+                          shape: BoxShape.circle,
                         ),
-                        Text('Tampilkan kompetensi teknis atau non-teknis Anda', style: AppTextStyles.bodySm),
-                      ],
+                        child: const Icon(
+                          Icons.auto_awesome_rounded,
+                          color: AppColors.onTertiaryContainer,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.item == null
+                                  ? 'Tambah Keahlian'
+                                  : 'Edit Keahlian',
+                              style: AppTextStyles.headlineMd,
+                            ),
+                            Text(
+                              'Tampilkan kompetensi teknis atau non-teknis Anda',
+                              style: AppTextStyles.bodyMd.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ClayIconButton(
+                        icon: Icons.close_rounded,
+                        size: 36,
+                        iconSize: 18,
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  Text(
+                    'Rekomendasi Keahlian Populer',
+                    style: AppTextStyles.labelMd,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _saranKeahlian.map((saran) {
+                      return GestureDetector(
+                        onTap: () => setState(() => _keahlianCtrl.text = saran),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryContainer,
+                            borderRadius: BorderRadius.circular(9999),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primary.withValues(alpha: 0.06),
+                                blurRadius: 6,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            saran,
+                            style: AppTextStyles.labelSm.copyWith(
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 16),
+
+                  ClayTextField(
+                    controller: _keahlianCtrl,
+                    hint: 'Nama Keahlian (Skill)',
+                    prefixIcon: Icons.code_rounded,
+                    validator: (v) =>
+                        Validators.validateMinLength(v, 'Nama keahlian', 2),
+                  ),
+                  const SizedBox(height: 12),
+
+                  ClayTextField(
+                    controller: _descCtrl,
+                    hint: 'Deskripsi Keahlian',
+                    prefixIcon: Icons.notes_rounded,
+                    maxLines: 3,
+                    validator: (v) => Validators.validateMinLength(
+                      v,
+                      'Deskripsi keahlian',
+                      5,
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
-                    onPressed: () => Navigator.pop(context),
+                  const SizedBox(height: 20),
+
+                  ClayButton(
+                    label: 'Simpan Keahlian',
+                    icon: Icons.check_circle_rounded,
+                    isLoading: _isSaving,
+                    onPressed: _isSaving ? null : _submit,
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              const Divider(height: 1, color: AppColors.border),
-              const SizedBox(height: 16),
-
-              // Saran Keahlian Cepat
-              Text('Rekomendasi Keahlian Populer', style: AppTextStyles.labelMd.copyWith(fontSize: 13)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _saranKeahlian.map((saran) {
-                  return ActionChip(
-                    label: Text(saran),
-                    labelStyle: AppTextStyles.labelSm.copyWith(color: AppColors.primary, fontSize: 11),
-                    backgroundColor: AppColors.primarySoft,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.primaryOutline)),
-                    onPressed: () => setState(() => _keahlianCtrl.text = saran),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 14),
-
-              // Nama Keahlian
-              TextFormField(
-                controller: _keahlianCtrl,
-                style: AppTextStyles.bodyMd,
-                validator: (v) => Validators.validateMinLength(v, 'Nama keahlian', 2),
-                decoration: InputDecoration(
-                  labelText: 'Nama Keahlian (Skill)',
-                  hintText: 'Contoh: Flutter & Dart',
-                  prefixIcon: const Icon(Icons.code_rounded, color: AppColors.textMuted, size: 20),
-                  filled: true,
-                  fillColor: AppColors.background,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Deskripsi Keahlian
-              TextFormField(
-                controller: _descCtrl,
-                style: AppTextStyles.bodyMd,
-                maxLines: 2,
-                validator: (v) => Validators.validateMinLength(v, 'Deskripsi keahlian', 5),
-                decoration: InputDecoration(
-                  labelText: 'Deskripsi Keahlian',
-                  hintText: 'Jelaskan tingkat penguasaan atau studi kasus proyek...',
-                  prefixIcon: const Icon(Icons.description_outlined, color: AppColors.textMuted, size: 20),
-                  filled: true,
-                  fillColor: AppColors.background,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Submit Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isSaving ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: _isSaving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : const Text('Simpan Keahlian', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
