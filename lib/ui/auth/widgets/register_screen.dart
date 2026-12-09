@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../../routing/app_router.dart';
+import '../../../utils/validators.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../../../utils/validators.dart';
+import '../../core/widgets/clay_widgets.dart';
 import '../view_models/auth_viewmodel.dart';
 import 'auth_text_field.dart';
 
-/// Halaman Registrasi Akun Mahasiswa Khusus Universitas Andalas
+/// Halaman Registrasi Akun Mahasiswa Khusus UNAND — mengikuti desain Stitch ("MyTeam — Register")
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -28,14 +30,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void initState() {
     super.initState();
-    // Auto-ekstrak NIM otomatis jika mahasiswa mengetik format email kampus
-    // Contoh: 2411522001_fuadi@student.unand.ac.id -> NIM terisi 2411522001
     _emailCtrl.addListener(_extractNimFromEmail);
   }
 
   void _extractNimFromEmail() {
     final text = _emailCtrl.text.trim();
-    // Tangkap 10 digit angka di posisi awal maupun tengah email (misal: 2411522001_fuadi atau fuadi_2411522001)
     final match = RegExp(r'(\d{10})').firstMatch(text);
     if (match != null) {
       final extractedNim = match.group(1)!;
@@ -69,7 +68,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Konfirmasi kata sandi tidak cocok!'),
-          backgroundColor: AppColors.statusDangerText,
+          backgroundColor: AppColors.dangerEnd,
         ),
       );
       return;
@@ -83,189 +82,183 @@ class _RegisterScreenState extends State<RegisterScreen> {
       kataSandiKonfirmasi: _confirmPassCtrl.text,
     );
 
-    if (mounted) {
-      if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Registrasi berhasil! Selamat datang di MyTeam.'),
-            backgroundColor: AppColors.primaryContainer,
-          ),
-        );
-        Navigator.pushReplacementNamed(context, '/home');
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_viewModel.errorMessage ?? 'Registrasi gagal'),
-            backgroundColor: AppColors.statusDangerText,
-          ),
-        );
-      }
+    if (!mounted) return;
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Registrasi berhasil! Selamat datang di MyTeam.'),
+        ),
+      );
+      Navigator.pushNamedAndRemoveUntil(context, AppRouter.home, (_) => false);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_viewModel.errorMessage ?? 'Registrasi gagal'),
+          backgroundColor: AppColors.dangerEnd,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Daftar Akun Baru'),
-        backgroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: AppColors.surface,
+      body: ClayBackground(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    Text('Bergabung dengan MyTeam', style: AppTextStyles.headlineMd),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Khusus Mahasiswa Aktif Universitas Andalas (@student.unand.ac.id)',
-                      style: AppTextStyles.bodySm.copyWith(color: AppColors.primaryDark),
+                    // 3D decorative clay spheres behind the card
+                    const Positioned(
+                      top: -32,
+                      left: -24,
+                      child: ClayOrb(size: 96),
                     ),
-                    const SizedBox(height: 16),
-
-                    // Kotak Info Kampus
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySoft,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.primaryOutline),
+                    const Positioned(
+                      top: -20,
+                      right: 8,
+                      child: ClayOrb(size: 64, isGold: true),
+                    ),
+                    const Positioned(
+                      bottom: -28,
+                      left: -16,
+                      child: ClayOrb(size: 80, isGold: true),
+                    ),
+                    const Positioned(
+                      bottom: -20,
+                      right: -12,
+                      child: ClayOrb(
+                        size: 56,
+                        borderRadius: 20,
+                        rotationAngle: 0.21,
                       ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.school_outlined, color: AppColors.primary, size: 24),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Hanya menerima email resmi kampus UNAND. NIM akan otomatis terisi dari format email.',
-                              style: AppTextStyles.bodySm.copyWith(
-                                color: AppColors.primaryDark,
-                                fontSize: 12.5,
+                    ),
+
+                    ClayCard(
+                      borderRadius: 28,
+                      padding: const EdgeInsets.all(24),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Buat Akun',
+                              style: AppTextStyles.headlineLg,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Daftar dengan NIM mahasiswa Unand',
+                              style: AppTextStyles.bodyMd.copyWith(
+                                color: AppColors.onSurfaceVariant,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
+                            const SizedBox(height: 18),
 
-                    // Input Email Kampus UNAND
-                    AuthTextField(
-                      label: 'Email Resmi UNAND',
-                      hint: 'Contoh: 2411522001_fuadi@student.unand.ac.id',
-                      controller: _emailCtrl,
-                      prefixIcon: Icons.email_outlined,
-                      validator: Validators.validateUnandEmail,
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Input NIM Mahasiswa (Terkunci & Otomatis)
-                    AuthTextField(
-                      label: 'NIM Mahasiswa',
-                      hint: 'Otomatis terisi setelah memasukkan email kampus',
-                      controller: _nimCtrl,
-                      prefixIcon: Icons.badge_outlined,
-                      readOnly: true,
-                      validator: Validators.validateNim,
-                      keyboardType: TextInputType.number,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Input Nama Lengkap
-                    AuthTextField(
-                      label: 'Nama Lengkap',
-                      hint: 'Nama lengkap Anda',
-                      controller: _namaCtrl,
-                      prefixIcon: Icons.person_outline,
-                      validator: (v) => Validators.validateRequired(v, 'Nama lengkap'),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Input Kata Sandi
-                    AuthTextField(
-                      label: 'Kata Sandi',
-                      hint: 'Minimal 6 karakter',
-                      controller: _passCtrl,
-                      prefixIcon: Icons.lock_outline,
-                      isPassword: true,
-                      obscureText: _obscurePass,
-                      onToggleVisibility: () => setState(() => _obscurePass = !_obscurePass),
-                      validator: (v) => (v == null || v.length < 6) ? 'Kata sandi minimal 6 karakter' : null,
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Konfirmasi Kata Sandi
-                    AuthTextField(
-                      label: 'Konfirmasi Kata Sandi',
-                      hint: 'Ulangi kata sandi Anda',
-                      controller: _confirmPassCtrl,
-                      prefixIcon: Icons.lock_clock_outlined,
-                      isPassword: true,
-                      obscureText: _obscureConfirm,
-                      onToggleVisibility: () => setState(() => _obscureConfirm = !_obscureConfirm),
-                      validator: (v) => (v == null || v.isEmpty) ? 'Konfirmasi kata sandi wajib diisi' : null,
-                    ),
-                    const SizedBox(height: 28),
-
-                    // Tombol Submit Register
-                    ListenableBuilder(
-                      listenable: _viewModel,
-                      builder: (context, _) {
-                        return SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: _viewModel.isLoading ? null : _handleRegister,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            // 1. Email Resmi UNAND
+                            AuthTextField(
+                              hint: 'Email Resmi UNAND',
+                              controller: _emailCtrl,
+                              prefixIcon: Icons.mail_outline_rounded,
+                              validator: Validators.validateUnandEmail,
+                              keyboardType: TextInputType.emailAddress,
                             ),
-                            child: _viewModel.isLoading
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                  )
-                                : const Text(
-                                    'Daftar Sekarang',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 15,
+                            const SizedBox(height: 12),
+
+                            // 2. Nama Lengkap
+                            AuthTextField(
+                              hint: 'Nama Lengkap',
+                              controller: _namaCtrl,
+                              prefixIcon: Icons.person_outline_rounded,
+                              validator: (v) =>
+                                  Validators.validateRequired(v, 'Nama lengkap'),
+                            ),
+                            const SizedBox(height: 12),
+
+                            // 3. NIM (otomatis terisi dari email)
+                            AuthTextField(
+                              hint: 'NIM',
+                              controller: _nimCtrl,
+                              prefixIcon: Icons.badge_outlined,
+                              readOnly: true,
+                              validator: Validators.validateNim,
+                              keyboardType: TextInputType.number,
+                            ),
+                            const SizedBox(height: 12),
+
+                            // 4. Kata Sandi
+                            AuthTextField(
+                              hint: 'Kata Sandi',
+                              controller: _passCtrl,
+                              prefixIcon: Icons.lock_outline_rounded,
+                              isPassword: true,
+                              obscureText: _obscurePass,
+                              onToggleVisibility: () =>
+                                  setState(() => _obscurePass = !_obscurePass),
+                              validator: (v) => (v == null || v.length < 6)
+                                  ? 'Kata sandi minimal 6 karakter'
+                                  : null,
+                            ),
+                            const SizedBox(height: 12),
+
+                            // 5. Konfirmasi Kata Sandi
+                            AuthTextField(
+                              hint: 'Konfirmasi Kata Sandi',
+                              controller: _confirmPassCtrl,
+                              prefixIcon: Icons.lock_outline_rounded,
+                              isPassword: true,
+                              obscureText: _obscureConfirm,
+                              onToggleVisibility: () => setState(
+                                  () => _obscureConfirm = !_obscureConfirm),
+                              validator: (v) => (v == null || v.isEmpty)
+                                  ? 'Konfirmasi kata sandi wajib diisi'
+                                  : null,
+                            ),
+                            const SizedBox(height: 20),
+
+                            ListenableBuilder(
+                              listenable: _viewModel,
+                              builder: (context, _) => ClayButton(
+                                label: 'Daftar',
+                                isLoading: _viewModel.isLoading,
+                                onPressed: _handleRegister,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Sudah punya akun?',
+                                  style: AppTextStyles.bodyMd.copyWith(
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                GestureDetector(
+                                  onTap: () => Navigator.pushReplacementNamed(
+                                    context,
+                                    AppRouter.login,
+                                  ),
+                                  child: Text(
+                                    'Masuk',
+                                    style: AppTextStyles.labelMd.copyWith(
+                                      color: AppColors.primary,
                                     ),
                                   ),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Link Kembali ke Login
-                    Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('Sudah memiliki akun? ', style: AppTextStyles.bodySm),
-                          GestureDetector(
-                            onTap: () => Navigator.pop(context),
-                            child: Text(
-                              'Masuk di sini',
-                              style: AppTextStyles.labelMd.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ],
