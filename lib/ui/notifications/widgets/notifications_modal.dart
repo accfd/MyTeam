@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../data/services/fcm_notification_service.dart';
+import '../../../data/services/team_feed_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../../../data/services/team_feed_service.dart';
+import '../../core/widgets/clay_widgets.dart';
 import '../../team_feed/widgets/team_applications_screen.dart';
 
-/// Modal Bottom Sheet Notifikasi Sistem MyTeam (Universal Inbox)
+/// Modal Pusat Notifikasi — mengikuti desain Stitch ("MyTeam — Notifikasi")
 class NotificationsModal extends StatefulWidget {
   const NotificationsModal({super.key});
 
@@ -60,47 +61,16 @@ class _NotificationsModalState extends State<NotificationsModal> {
     }
   }
 
-  IconData _iconForType(String? type) {
-    return switch (type) {
-      'pengajuan_masuk' => Icons.person_add_alt_1_rounded,
-      'undangan_tim' || 'undangan_masuk' => Icons.mail_outline_rounded,
-      'lamaran_diterima' ||
-      'pengajuan_diterima' => Icons.check_circle_outline_rounded,
-      'lamaran_ditolak' || 'pengajuan_ditolak' => Icons.highlight_off_rounded,
-      'anggota_baru' || 'respon_undangan' => Icons.group_add_outlined,
-      'riwayat_diri_diperbarui' => Icons.manage_accounts_outlined,
-      _ => Icons.notifications_none_rounded,
-    };
-  }
-
-  Color _colorForType(String? type) {
-    return switch (type) {
-      'pengajuan_masuk' => const Color(0xFFD97706),
-      'undangan_tim' || 'undangan_masuk' => AppColors.primary,
-      'lamaran_diterima' || 'pengajuan_diterima' => AppColors.statusSuccessText,
-      'lamaran_ditolak' || 'pengajuan_ditolak' => AppColors.statusDangerText,
-      'anggota_baru' || 'respon_undangan' => AppColors.primaryContainer,
-      'riwayat_diri_diperbarui' => AppColors.primary,
-      _ => AppColors.textMuted,
-    };
-  }
-
-  String _titleForType(String? type, String? namaTim) {
-    return switch (type) {
-      'pengajuan_masuk' =>
-        namaTim != null && namaTim.isNotEmpty
-            ? 'Lamaran Masuk • $namaTim'
-            : 'Pengajuan Bergabung Baru',
-      'undangan_tim' || 'undangan_masuk' =>
-        namaTim != null && namaTim.isNotEmpty
-            ? 'Undangan Tim • $namaTim'
-            : 'Undangan Tim',
-      'lamaran_diterima' || 'pengajuan_diterima' => 'Pengajuan Diterima',
-      'lamaran_ditolak' || 'pengajuan_ditolak' => 'Pengajuan Ditolak',
-      'anggota_baru' || 'respon_undangan' => 'Respon Undangan Tim',
-      'riwayat_diri_diperbarui' => 'Pembaruan Riwayat Diri',
-      _ => 'Pemberitahuan',
-    };
+  Future<void> _markAllAsRead() async {
+    try {
+      await TeamFeedService.markAllNotificationsRead();
+      await _loadNotifications();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menandai notifikasi dibaca: $error')),
+      );
+    }
   }
 
   Future<void> _onTapNotification(
@@ -109,9 +79,7 @@ class _NotificationsModalState extends State<NotificationsModal> {
   ) async {
     final idNotif = notif['id_notifikasi']?.toString();
     if (!isRead && idNotif != null && idNotif.isNotEmpty) {
-      setState(() {
-        notif['status_dibaca'] = true;
-      });
+      setState(() => notif['status_dibaca'] = true);
       try {
         await TeamFeedService.markNotificationRead(idNotif);
       } catch (_) {}
@@ -138,16 +106,79 @@ class _NotificationsModalState extends State<NotificationsModal> {
     }
   }
 
-  Future<void> _markAllAsRead() async {
+  bool _isToday(String? raw) {
+    if (raw == null || raw.isEmpty) return true;
     try {
-      await TeamFeedService.markAllNotificationsRead();
-      await _loadNotifications();
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menandai notifikasi dibaca: $error')),
-      );
+      final dt = DateTime.parse(raw).toLocal();
+      final now = DateTime.now();
+      return dt.year == now.year && dt.month == now.month && dt.day == now.day;
+    } catch (_) {
+      return true;
     }
+  }
+
+  String _relativeTime(String? raw) {
+    if (raw == null || raw.isEmpty) return 'Baru saja';
+    try {
+      final dt = DateTime.parse(raw).toLocal();
+      final now = DateTime.now();
+      final diff = now.difference(dt);
+      if (diff.inSeconds < 60) return 'Baru saja';
+      if (diff.inMinutes < 60) return '${diff.inMinutes} menit lalu';
+      if (diff.inHours < 24) return '${diff.inHours} jam lalu';
+      const months = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'Mei',
+        'Jun',
+        'Jul',
+        'Agu',
+        'Sep',
+        'Okt',
+        'Nov',
+        'Des',
+      ];
+      return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
+    } catch (_) {
+      return raw;
+    }
+  }
+
+  (IconData, Color, Color) _styleForType(String? type) {
+    return switch (type) {
+      'lamaran_diterima' || 'pengajuan_diterima' => (
+          Icons.check_circle_rounded,
+          AppColors.primaryContainer,
+          AppColors.onPrimaryContainer,
+        ),
+      'pengajuan_masuk' || 'anggota_baru' || 'respon_undangan' => (
+          Icons.person_add_rounded,
+          AppColors.tertiaryContainer,
+          AppColors.onTertiaryContainer,
+        ),
+      'undangan_tim' || 'undangan_masuk' => (
+          Icons.mail_rounded,
+          AppColors.tertiaryContainer,
+          AppColors.onTertiaryContainer,
+        ),
+      'lamaran_ditolak' || 'pengajuan_ditolak' => (
+          Icons.cancel_rounded,
+          AppColors.error,
+          AppColors.onError,
+        ),
+      'riwayat_diri_diperbarui' => (
+          Icons.person_rounded,
+          AppColors.secondaryContainer,
+          AppColors.onSecondaryContainer,
+        ),
+      _ => (
+          Icons.notifications_rounded,
+          AppColors.primaryContainer,
+          AppColors.onPrimaryContainer,
+        ),
+    };
   }
 
   @override
@@ -157,128 +188,216 @@ class _NotificationsModalState extends State<NotificationsModal> {
       return isRead == false || isRead == 0;
     }).length;
 
-    return Container(
+    return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.85,
+        maxHeight: MediaQuery.of(context).size.height * 0.88,
       ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag handle
-          Center(
-            child: Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 8),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(99),
-              ),
-            ),
-          ),
-
-          // Header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 16, 12),
-            child: Row(
+      child: ClayBottomSheetContainer(
+        padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Header (Stitch: Back/Close + "Notifikasi" + "Tandai semua dibaca")
+            Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.notifications_active_rounded,
-                    color: AppColors.primary,
-                    size: 20,
-                  ),
+                ClayIconButton(
+                  icon: Icons.close_rounded,
+                  size: 40,
+                  iconSize: 20,
+                  onPressed: () => Navigator.pop(context),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'Pusat Notifikasi',
-                            style: AppTextStyles.titleMd.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 17,
-                            ),
-                          ),
-                          if (unreadCount > 0) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.statusDangerText,
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                              child: Text(
-                                '$unreadCount Baru',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      Text(
-                        'Pembaruan undangan, lamaran & aktivitas tim',
-                        style: AppTextStyles.labelSm.copyWith(
-                          color: AppColors.textMuted,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: Text('Notifikasi', style: AppTextStyles.headlineMd),
                 ),
                 if (unreadCount > 0)
-                  IconButton(
-                    icon: const Icon(
-                      Icons.mark_email_read_outlined,
-                      color: AppColors.primary,
+                  GestureDetector(
+                    onTap: _markAllAsRead,
+                    child: Text(
+                      'Tandai semua dibaca',
+                      style: AppTextStyles.labelSm.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    onPressed: _markAllAsRead,
-                    tooltip: 'Tandai semua dibaca',
                   ),
-                IconButton(
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    color: AppColors.textMuted,
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                  tooltip: 'Tutup',
-                ),
               ],
             ),
-          ),
-          const Divider(height: 1, color: AppColors.border),
+            const SizedBox(height: 16),
 
-          // Info FCM Installation ID (FID) untuk pengujian Firebase Console
-          _buildFcmFidBanner(context),
-
-          // Content
-          Expanded(child: _buildBody()),
-        ],
+            Flexible(child: _buildBody()),
+            _buildCompactFcmTokenBar(context),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildFcmFidBanner(BuildContext context) {
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 48),
+        child: Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: ClayCard(
+          borderRadius: 28,
+          child: Column(
+            children: [
+              const Clay3DBadgeIcon(
+                icon: Icons.error_outline_rounded,
+                isDanger: true,
+                size: 56,
+              ),
+              const SizedBox(height: 12),
+              Text(_errorMessage!, textAlign: TextAlign.center),
+              const SizedBox(height: 14),
+              ClayButton(label: 'Coba Lagi', onPressed: _loadNotifications),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_notifications.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: ClayCard(
+          borderRadius: 28,
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              const Clay3DBadgeIcon(
+                icon: Icons.notifications_none_rounded,
+                size: 64,
+              ),
+              const SizedBox(height: 14),
+              Text('Belum Ada Notifikasi', style: AppTextStyles.headlineMd),
+              const SizedBox(height: 6),
+              Text(
+                'Semua pembaruan pengajuan, undangan, dan aktivitas tim akan tampil di sini.',
+                style: AppTextStyles.bodyMd.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final todayList = <Map<String, dynamic>>[];
+    final olderList = <Map<String, dynamic>>[];
+    for (final n in _notifications) {
+      final rawDate = (n['created_at'] ?? n['waktu_notifikasi'])?.toString();
+      if (_isToday(rawDate)) {
+        todayList.add(n);
+      } else {
+        olderList.add(n);
+      }
+    }
+
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: _loadNotifications,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (todayList.isNotEmpty) ...[
+              Text('Hari Ini', style: AppTextStyles.titleMd),
+              const SizedBox(height: 10),
+              ...todayList.map(_buildNotifCard),
+              const SizedBox(height: 14),
+            ],
+            if (olderList.isNotEmpty) ...[
+              Text('Sebelumnya', style: AppTextStyles.titleMd),
+              const SizedBox(height: 10),
+              ...olderList.map(_buildNotifCard),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotifCard(Map<String, dynamic> notif) {
+    final type = (notif['tipe'] ?? notif['jenis_notifikasi'])?.toString();
+    final pesan = (notif['pesan'] ?? notif['judul'] ?? 'Pembaruan baru')
+        .toString();
+    final rawTime =
+        (notif['created_at'] ?? notif['waktu_notifikasi'])?.toString();
+    final readVal = notif['status_dibaca'] ?? notif['dibaca'];
+    final isRead = readVal == true || readVal == 1;
+    final style = _styleForType(type);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: ClayCard(
+        borderRadius: 28,
+        padding: const EdgeInsets.all(16),
+        onTap: () => _onTapNotification(notif, isRead),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: style.$2,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(style.$1, color: style.$3, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    pesan,
+                    style: AppTextStyles.bodyMd,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _relativeTime(rawTime),
+                    style: AppTextStyles.labelSm.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (!isRead) ...[
+              const SizedBox(width: 8),
+              Container(
+                margin: const EdgeInsets.only(top: 6),
+                width: 10,
+                height: 10,
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactFcmTokenBar(BuildContext context) {
     FcmNotificationService? fcmService;
     try {
       fcmService = context.read<FcmNotificationService?>();
@@ -287,311 +406,49 @@ class _NotificationsModalState extends State<NotificationsModal> {
     }
     if (fcmService == null) return const SizedBox.shrink();
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
-      child: ValueListenableBuilder<String?>(
-        valueListenable: fcmService.installationId,
-        builder: (context, fid, _) {
-          return ValueListenableBuilder(
-            valueListenable: fcmService!.authorizationStatus,
-            builder: (context, authStatus, _) {
-              final statusLabel = authStatus?.name ?? 'memeriksa...';
-              final hasFid = fid != null && fid.isNotEmpty;
-              return Row(
+    return ValueListenableBuilder<String?>(
+      valueListenable: fcmService.installationId,
+      builder: (context, fid, _) {
+        if (fid == null || fid.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: GestureDetector(
+            onTap: () {
+              Clipboard.setData(ClipboardData(text: fid));
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('FCM Installation ID disalin.')),
+              );
+            },
+            child: ClayInsetBox(
+              borderRadius: 16,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
                 children: [
                   const Icon(
                     Icons.key_rounded,
-                    size: 16,
+                    size: 14,
                     color: AppColors.primary,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'FCM Installation ID ($statusLabel)',
-                          style: AppTextStyles.labelSm.copyWith(
-                            fontSize: 10,
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                        Text(
-                          hasFid ? fid : 'Menunggu registrasi FID...',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.bodySm.copyWith(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.text,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      'FID: $fid',
+                      style: AppTextStyles.labelSm,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  OutlinedButton.icon(
-                    onPressed: hasFid
-                        ? () async {
-                            await Clipboard.setData(ClipboardData(text: fid));
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Installation ID (FID) berhasil disalin.',
-                                  ),
-                                  behavior: SnackBarBehavior.floating,
-                                  duration: Duration(seconds: 2),
-                                ),
-                              );
-                            }
-                          }
-                        : null,
-                    icon: const Icon(Icons.copy_rounded, size: 14),
-                    label: const Text('Salin FID'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      textStyle: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                  const Icon(
+                    Icons.copy_rounded,
+                    size: 14,
+                    color: AppColors.onSurfaceVariant,
                   ),
                 ],
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildBody() {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
-    }
-
-    if (_errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.error_outline_rounded,
-                color: AppColors.statusDangerText,
-                size: 48,
-              ),
-              const SizedBox(height: 12),
-              Text('Gagal memuat notifikasi', style: AppTextStyles.titleMd),
-              const SizedBox(height: 6),
-              Text(
-                _errorMessage!,
-                style: AppTextStyles.bodySm,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: _loadNotifications,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Coba Lagi'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (_notifications.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 72,
-                height: 72,
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.notifications_none_rounded,
-                  color: AppColors.textMuted,
-                  size: 36,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Belum Ada Notifikasi',
-                style: AppTextStyles.titleMd.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Aktivitas undangan tim, respon lamaran, dan pembaruan penting akan muncul di sini.',
-                style: AppTextStyles.bodySm.copyWith(
-                  color: AppColors.textMuted,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: _loadNotifications,
-      color: AppColors.primary,
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        itemCount: _notifications.length,
-        separatorBuilder: (context, index) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          final notif = _notifications[index];
-          final type = (notif['tipe'] ?? notif['jenis_notifikasi'])?.toString();
-          final readValue = notif['status_dibaca'] ?? notif['dibaca'];
-          final isRead = readValue == true || readValue == 1;
-          final namaTim = notif['nama_tim']?.toString();
-          final idTim = notif['id_tim']?.toString();
-          final title =
-              notif['judul']?.toString() ?? _titleForType(type, namaTim);
-          final message =
-              (notif['pesan'] ?? notif['pesan_notifikasi'])?.toString() ?? '';
-          final createdAt =
-              (notif['created_at'] ?? notif['waktu_notifikasi'])?.toString() ??
-              '';
-          final canOpenApplications =
-              type == 'pengajuan_masuk' && idTim != null && idTim.isNotEmpty;
-
-          return Material(
-            color: isRead
-                ? Colors.white
-                : AppColors.primarySoft.withValues(alpha: 0.35),
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => _onTapNotification(notif, isRead),
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isRead ? AppColors.border : AppColors.primaryOutline,
-                    width: isRead ? 1 : 1.2,
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: _colorForType(type).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        _iconForType(type),
-                        color: _colorForType(type),
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  title,
-                                  style: AppTextStyles.titleMd.copyWith(
-                                    fontSize: 13.5,
-                                    fontWeight: isRead
-                                        ? FontWeight.w600
-                                        : FontWeight.w700,
-                                    color: AppColors.text,
-                                  ),
-                                ),
-                              ),
-                              if (!isRead)
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            message,
-                            style: AppTextStyles.bodySm.copyWith(
-                              fontSize: 12,
-                              color: isRead
-                                  ? AppColors.textMuted
-                                  : AppColors.text,
-                              height: 1.35,
-                            ),
-                          ),
-                          if (createdAt.isNotEmpty || canOpenApplications) ...[
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                if (createdAt.isNotEmpty)
-                                  Text(
-                                    createdAt.length >= 16
-                                        ? createdAt.substring(0, 16)
-                                        : createdAt,
-                                    style: AppTextStyles.labelSm.copyWith(
-                                      fontSize: 10,
-                                      color: AppColors.textMuted,
-                                    ),
-                                  ),
-                                const Spacer(),
-                                if (canOpenApplications)
-                                  Text(
-                                    'Tinjau Lamaran →',
-                                    style: AppTextStyles.labelSm.copyWith(
-                                      fontSize: 10.5,
-                                      color: const Color(0xFFD97706),
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }
