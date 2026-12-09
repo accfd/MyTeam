@@ -1,22 +1,23 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../../../config/app_config.dart';
+import '../../../data/model/feed_team_model.dart';
+import '../../../data/services/fcm_notification_service.dart';
+import '../../../data/services/storage_service.dart';
+import '../../../data/services/team_feed_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../../../data/services/storage_service.dart';
-import '../../../data/model/feed_team_model.dart';
-import '../../../data/services/team_feed_service.dart';
+import '../../core/widgets/clay_widgets.dart';
+import '../../notifications/widgets/notifications_modal.dart';
 import '../../profile/widgets/profile_screen.dart';
-import '../../team_management/widgets/team_management_screen.dart';
-import '../../talent_search/widgets/talent_search_screen.dart';
-import '../../core/widgets/main_header_app_bar.dart';
 import '../../status/widgets/status_hub_screen.dart';
+import '../../talent_search/widgets/talent_search_screen.dart';
+import '../../team_management/widgets/team_management_screen.dart';
 import 'team_feed_detail_screen.dart';
-import 'my_applications_screen.dart';
 
-/// Home Screen — MyTeam
-/// Feed utama: Rekomendasi Tim, Talenta Mahasiswa, CTA Buat Tim
-/// Data real-time dari backend API MyTeam
+/// Home Screen — MyTeam Claymorphism
+/// Beranda (Tab 0) + Shell Navigasi 5 Tab (Beranda, Talenta, MyTeam, Status, Profil)
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -28,7 +29,10 @@ class _HomeScreenState extends State<HomeScreen> {
   // ── Session ───────────────────────────────────────────────────────────────
   String _nama = '';
   String _token = '';
+  String? _foto;
   int _currentTab = 0;
+  int _unreadNotifCount = 0;
+  FcmNotificationService? _fcmService;
 
   // ── Data ──────────────────────────────────────────────────────────────────
   List<TeamModel> _teams = [];
@@ -40,19 +44,47 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _selectedKeahlian;
   final _searchCtrl = TextEditingController();
   Timer? _debounceTimer;
-  static const _kategoriList = ['Semua', 'Lomba', 'Penelitian', 'Proyek', 'Lainnya'];
+  static const _kategoriList = [
+    'Semua',
+    'Lomba',
+    'Penelitian',
+    'Proyek',
+    'Lainnya',
+  ];
 
   @override
   void initState() {
     super.initState();
     _initSession();
+    _loadUnreadNotif();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        _fcmService = context.read<FcmNotificationService?>();
+        _fcmService?.incomingMessageSignal.addListener(_loadUnreadNotif);
+      } catch (_) {}
+    });
   }
 
   Future<void> _initSession() async {
-    _nama = await StorageService.getNama() ?? 'Mahasiswa';
-    _token = await StorageService.getToken() ?? '';
-    if (mounted) setState(() {});
+    final nama = await StorageService.getNama();
+    final token = await StorageService.getToken();
+    final foto = await StorageService.getFoto();
+    if (mounted) {
+      setState(() {
+        _nama = nama ?? 'Mahasiswa';
+        _token = token ?? '';
+        _foto = foto;
+      });
+    }
     await _loadTeams();
+  }
+
+  Future<void> _loadUnreadNotif() async {
+    try {
+      final count = await TeamFeedService.fetchUnreadNotificationCount();
+      if (mounted) setState(() => _unreadNotifCount = count);
+    } catch (_) {}
   }
 
   void _onSearchChanged(String value) {
@@ -83,44 +115,70 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (mounted) {
         setState(
-            () => _teamError = e.toString().replaceFirst('Exception: ', ''));
+          () => _teamError = e.toString().replaceFirst('Exception: ', ''),
+        );
       }
     } finally {
       if (mounted) setState(() => _loadingTeams = false);
     }
   }
 
-
-
   @override
   void dispose() {
+    _fcmService?.incomingMessageSignal.removeListener(_loadUnreadNotif);
     _debounceTimer?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Build
-  // ─────────────────────────────────────────────────────────────────────────
+  String _firstName() {
+    final clean = _nama.trim();
+    if (clean.isEmpty) return 'Mahasiswa';
+    return clean.split(RegExp(r'\s+')).first;
+  }
+
+  String _resolveUrl(String? path) {
+    if (path == null || path.trim().isEmpty) return '';
+    final trimmed = path.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    final cleanPath = trimmed.startsWith('/') ? trimmed.substring(1) : trimmed;
+    final rootUrl = AppConfig.baseUrl.replaceAll('/api/v1', '');
+    if (cleanPath.startsWith('storage/')) return '$rootUrl/$cleanPath';
+    return '$rootUrl/storage/$cleanPath';
+  }
+
+  ImageProvider? _avatarImage(String? path) {
+    if (path == null || path.trim().isEmpty) return null;
+    final trimmed = path.trim();
+    if (trimmed.startsWith('assets/')) return AssetImage(trimmed);
+    final url = _resolveUrl(trimmed);
+    if (url.isEmpty) return null;
+    return NetworkImage(url);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: _buildAppBar(),
-        body: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
+    return Scaffold(
+      backgroundColor: AppColors.surface,
+      extendBody: true,
+      body: ClayBackground(
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
+          transitionBuilder: (child, anim) =>
+              FadeTransition(opacity: anim, child: child),
           child: KeyedSubtree(
             key: ValueKey<int>(_currentTab),
             child: _buildBody(),
           ),
         ),
-        bottomNavigationBar: _buildBottomNav(),
+      ),
+      bottomNavigationBar: ClayFloatingNavBar(
+        currentIndex: _currentTab,
+        onTap: (index) => setState(() => _currentTab = index),
       ),
     );
   }
@@ -130,116 +188,132 @@ class _HomeScreenState extends State<HomeScreen> {
       case 0:
         return _buildFeedBody();
       case 1:
-        // FR-21, FR-22, FR-23 — Modul 4 Diva Ramadhani
         return const TalentSearchScreen();
       case 2:
-        return const TeamManagementScreen(showAppBar: false);
+        return const TeamManagementScreen(showAppBar: true);
       case 3:
-        // Tab Status: Menggabungkan Undangan Masuk (Alur D) & Lamaran Saya (Alur A)
         return const StatusHubScreen();
       case 4:
-        return const ProfileScreen(showAppBar: false);
+        return const ProfileScreen(showAppBar: true);
       default:
         return const SizedBox.shrink();
     }
   }
 
-  // ── Unified MainHeaderAppBar untuk 5 Layar Utama ──────────────────────────
-  String _getSubtitleForTab(int tab) {
-    return switch (tab) {
-      0 => 'Eksplorasi Tim Lomba',
-      1 => 'Pencarian Calon Anggota',
-      2 => 'Kelola Tim Anda',
-      3 => 'Status Lamaran & Undangan',
-      4 => 'Portofolio & Riwayat Diri',
-      _ => 'Pencarian & Pembentukan Tim',
-    };
-  }
-
-  PreferredSizeWidget _buildAppBar() {
-    return MainHeaderAppBar(
-      subtitle: _getSubtitleForTab(_currentTab),
-      onRefresh: () {
-        if (_currentTab == 0) {
-          _loadTeams();
-        }
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Halaman diperbarui.'),
-            duration: Duration(seconds: 1),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      },
-    );
-  }
-
-  // ── Feed Body ─────────────────────────────────────────────────────────────
+  // ── Beranda Body (Stitch: MyTeam — Beranda) ───────────────────────────────
   Widget _buildFeedBody() {
-    return RefreshIndicator(
-      color: AppColors.primary,
-      backgroundColor: Colors.white,
-      onRefresh: () async {
-        await _loadTeams();
-      },
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        color: AppColors.primary,
+        backgroundColor: Colors.white,
+        onRefresh: () async {
+          await Future.wait([_loadTeams(), _loadUnreadNotif()]);
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          slivers: [
+            SliverToBoxAdapter(child: _buildBerandaHeader()),
+            SliverToBoxAdapter(child: _buildSearchAndFilterBar()),
+            SliverToBoxAdapter(child: _buildKategoriChips()),
+            if (_selectedKeahlian != null && _selectedKeahlian!.isNotEmpty)
+              SliverToBoxAdapter(child: _buildActiveSkillChip()),
+            SliverToBoxAdapter(child: _buildSectionTitle()),
+            SliverToBoxAdapter(child: _buildTeamList()),
+            const SliverToBoxAdapter(child: SizedBox(height: 112)),
+          ],
         ),
-        slivers: [
-          SliverToBoxAdapter(child: _buildWelcomeSection()),
-          SliverToBoxAdapter(child: _buildSearchBar()),
-          SliverToBoxAdapter(child: _buildKategoriChips()),
-          SliverToBoxAdapter(child: _buildActiveFilters()),
-          SliverToBoxAdapter(child: _buildMyApplicationsQuickBanner()),
-          SliverToBoxAdapter(child: _buildCtaBanner()),
-          SliverToBoxAdapter(
-              child: _buildSectionHeader('Feed Tim & Rekomendasi Kegiatan')),
-          SliverToBoxAdapter(child: _buildTeamSection()),
-          SliverToBoxAdapter(child: _buildStatsBanner()),
-          const SliverToBoxAdapter(child: SizedBox(height: 100)),
-        ],
       ),
     );
   }
 
-  // ── Welcome Section ───────────────────────────────────────────────────────
-  Widget _buildWelcomeSection() {
+  Widget _buildBerandaHeader() {
+    final avatar = _avatarImage(_foto);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 14),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                RichText(
-                  text: TextSpan(
-                    children: [
-                      TextSpan(
-                        text: 'Halo, ',
-                        style: AppTextStyles.headlineMd.copyWith(fontSize: 20),
-                      ),
-                      TextSpan(
-                        text: '$_nama! ',
-                        style: AppTextStyles.headlineMd.copyWith(
-                          fontSize: 20,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const TextSpan(
-                        text: '👋',
-                        style: TextStyle(fontSize: 20),
-                      ),
-                    ],
+                Text(
+                  'Halo, ${_firstName()} 👋',
+                  style: AppTextStyles.headlineMd,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Temukan timmu hari ini',
+                  style: AppTextStyles.bodyMd.copyWith(
+                    color: AppColors.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Temukan tim impianmu hari ini',
-                  style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
-                ),
               ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Notification bell with yellow dot indicator (Stitch)
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              ClayIconButton(
+                icon: Icons.notifications_outlined,
+                size: 44,
+                iconSize: 22,
+                tooltip: 'Notifikasi',
+                onPressed: () async {
+                  await NotificationsModal.show(context);
+                  await _loadUnreadNotif();
+                },
+              ),
+              if (_unreadNotifCount > 0)
+                Positioned(
+                  top: 9,
+                  right: 9,
+                  child: Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: AppColors.secondary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 8),
+          // Circular user avatar with white border
+          GestureDetector(
+            onTap: () => setState(() => _currentTab = 4),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.16),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+                color: AppColors.primaryContainer,
+              ),
+              child: ClipOval(
+                child: avatar != null
+                    ? Image(
+                        image: avatar,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => _avatarFallback(),
+                      )
+                    : _avatarFallback(),
+              ),
             ),
           ),
         ],
@@ -247,98 +321,95 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── Search Bar ────────────────────────────────────────────────────────────
-  Widget _buildSearchBar() {
-    final isFilterActive = _selectedKategori != 'Semua' ||
-        (_selectedKeahlian != null && _selectedKeahlian!.isNotEmpty);
+  Widget _avatarFallback() {
+    final initial =
+        _nama.trim().isNotEmpty ? _nama.trim()[0].toUpperCase() : 'M';
+    return Center(
+      child: Text(
+        initial,
+        style: AppTextStyles.titleMd.copyWith(color: AppColors.primary),
+      ),
+    );
+  }
 
+  Widget _buildSearchAndFilterBar() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
       child: Row(
         children: [
           Expanded(
-            child: Container(
-              height: 46,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _searchCtrl.text.isNotEmpty
-                      ? AppColors.primary
-                      : AppColors.border,
-                  width: 1,
-                ),
-              ),
-              child: TextField(
-                controller: _searchCtrl,
-                style: AppTextStyles.bodyMd,
-                onChanged: _onSearchChanged,
-                onSubmitted: (v) => _loadTeams(search: v.trim()),
-                decoration: InputDecoration(
-                  hintText: 'Cari tim, kegiatan, atau keahlian...',
-                  hintStyle: AppTextStyles.bodySm,
-                  prefixIcon: const Icon(Icons.search_rounded,
-                      color: AppColors.textMuted, size: 20),
-                  suffixIcon: _searchCtrl.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.cancel_rounded,
-                              size: 18, color: AppColors.textMuted),
-                          onPressed: () {
-                            _searchCtrl.clear();
-                            _loadTeams(search: '');
-                            setState(() {});
-                          },
-                        )
-                      : null,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                  filled: false,
-                ),
+            child: ClayInsetBox(
+              borderRadius: 20,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.search_rounded,
+                    size: 20,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _searchCtrl,
+                      onChanged: _onSearchChanged,
+                      style: AppTextStyles.bodyMd,
+                      decoration: InputDecoration(
+                        hintText: 'Cari nama kegiatan atau tim',
+                        hintStyle: AppTextStyles.bodyMd.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 11),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  if (_searchCtrl.text.isNotEmpty)
+                    GestureDetector(
+                      onTap: () {
+                        _searchCtrl.clear();
+                        _loadTeams(search: '');
+                        setState(() {});
+                      },
+                      child: const Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
           const SizedBox(width: 10),
+          // Rounded-md (20px) navy filter button (Stitch: w-12 h-12 rounded-md)
           GestureDetector(
             onTap: _openFilterModal,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: isFilterActive
-                        ? AppColors.primary
-                        : AppColors.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.2),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                gradient: AppColors.primaryButtonGradient,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(alpha: 0.36),
+                    blurRadius: 20,
+                    spreadRadius: -4,
+                    offset: const Offset(0, 10),
                   ),
-                  child: const Icon(Icons.tune_rounded,
-                      color: Colors.white, size: 20),
-                ),
-                if (isFilterActive)
-                  Positioned(
-                    top: -2,
-                    right: -2,
-                    child: Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDC2626),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                    ),
-                  ),
-              ],
+                ],
+              ),
+              child: const Icon(
+                Icons.tune_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
             ),
           ),
         ],
@@ -346,42 +417,52 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── Kategori Chips ────────────────────────────────────────────────────────
   Widget _buildKategoriChips() {
     return SizedBox(
-      height: 52,
-      child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      height: 46,
+      child: ListView.separated(
         scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 3),
         itemCount: _kategoriList.length,
-        itemBuilder: (context, i) {
-          final k = _kategoriList[i];
-          final isSelected = k == _selectedKategori;
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final kat = _kategoriList[index];
+          final active = _selectedKategori == kat;
           return GestureDetector(
             onTap: () {
-              setState(() => _selectedKategori = k);
+              if (_selectedKategori == kat) return;
+              setState(() => _selectedKategori = kat);
               _loadTeams();
             },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.primaryContainer : Colors.white,
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(
-                  color: isSelected
-                      ? AppColors.primaryContainer
-                      : AppColors.border,
-                  width: 1,
-                ),
+                gradient: active
+                    ? AppColors.primaryButtonGradient
+                    : AppColors.cardGradient,
+                borderRadius: BorderRadius.circular(999),
+                border: active
+                    ? null
+                    : Border.all(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        width: 1.5,
+                      ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(
+                      alpha: active ? 0.32 : 0.10,
+                    ),
+                    blurRadius: 16,
+                    spreadRadius: -4,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
               ),
+              alignment: Alignment.center,
               child: Text(
-                k,
-                style: AppTextStyles.bodyMd.copyWith(
-                  color: isSelected ? Colors.white : AppColors.textMuted,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  fontSize: 13,
+                kat,
+                style: AppTextStyles.labelMd.copyWith(
+                  color: active ? Colors.white : AppColors.onSurface,
                 ),
               ),
             ),
@@ -391,113 +472,419 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── Active Filter Strip ───────────────────────────────────────────────────
-  Widget _buildActiveFilters() {
-    final hasKategoriFilter = _selectedKategori != 'Semua';
-    final hasKeahlianFilter =
-        _selectedKeahlian != null && _selectedKeahlian!.isNotEmpty;
-    final hasSearchFilter = _searchCtrl.text.trim().isNotEmpty;
+  Widget _buildActiveSkillChip() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+      child: Row(
+        children: [
+          ClayChip(
+            label: 'Keahlian: $_selectedKeahlian',
+            backgroundColor: AppColors.primaryContainer,
+            textColor: AppColors.primary,
+            onDelete: () {
+              setState(() => _selectedKeahlian = null);
+              _loadTeams();
+            },
+          ),
+        ],
+      ),
+    );
+  }
 
-    if (!hasKategoriFilter && !hasKeahlianFilter && !hasSearchFilter) {
-      return const SizedBox.shrink();
+  Widget _buildSectionTitle() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text('Tim Terbaru', style: AppTextStyles.titleMd),
+          if (!_loadingTeams && _teams.isNotEmpty)
+            Text(
+              '${_teams.length} tim',
+              style: AppTextStyles.labelSm.copyWith(
+                color: AppColors.textMuted,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTeamList() {
+    if (_loadingTeams) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          children: List.generate(3, (_) => _buildSkeletonCard()),
+        ),
+      );
+    }
+
+    if (_teamError != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+        child: ClayCard(
+          borderRadius: 28,
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              const Clay3DBadgeIcon(
+                icon: Icons.cloud_off_rounded,
+                isDanger: true,
+                size: 56,
+              ),
+              const SizedBox(height: 12),
+              Text('Gagal Memuat Tim', style: AppTextStyles.titleMd),
+              const SizedBox(height: 6),
+              Text(
+                _teamError!,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyMd.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ClayButton(
+                label: 'Coba Lagi',
+                icon: Icons.refresh_rounded,
+                onPressed: _loadTeams,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_teams.isEmpty) {
+      final isFiltered = _searchCtrl.text.trim().isNotEmpty ||
+          _selectedKategori != 'Semua' ||
+          (_selectedKeahlian != null && _selectedKeahlian!.isNotEmpty);
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+        child: ClayCard(
+          borderRadius: 28,
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Clay3DBadgeIcon(
+                icon: isFiltered
+                    ? Icons.search_off_rounded
+                    : Icons.groups_rounded,
+                size: 64,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                isFiltered ? 'Tidak Ada Tim Ditemukan' : 'Belum Ada Tim Terbuka',
+                style: AppTextStyles.headlineMd,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                isFiltered
+                    ? 'Tidak ditemukan tim yang cocok dengan kata kunci atau filter saat ini.'
+                    : 'Belum ada tim yang membuka lowongan anggota saat ini. Jadilah yang pertama membuat tim!',
+                style: AppTextStyles.bodyMd.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 18),
+              ClayButton(
+                label: isFiltered ? 'Reset Filter' : 'Buat Tim Baru',
+                icon: isFiltered
+                    ? Icons.filter_alt_off_rounded
+                    : Icons.add_rounded,
+                onPressed: isFiltered
+                    ? _resetAllFilters
+                    : () => setState(() => _currentTab = 2),
+              ),
+            ],
+          ),
+        ),
+      );
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 6,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(
-            'Filter aktif:',
-            style: AppTextStyles.bodySm.copyWith(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textMuted,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        children: _teams
+            .map(
+              (team) => Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: _buildTeamCard(team),
+              ),
+            )
+            .toList(),
+      ),
+    );
+  }
+
+  Widget _buildSkeletonCard() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: ClayCard(
+        borderRadius: 28,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceVariant,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 72,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceVariant,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        width: double.infinity,
+                        height: 16,
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceVariant,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        width: 160,
+                        height: 12,
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceVariant,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTeamCard(TeamModel team) {
+    final poster = team.posterUrl != null ? _resolveUrl(team.posterUrl) : '';
+    final leaderAvatar = _avatarImage(team.fotoProfil);
+
+    // Collect distinct skill chips from kebutuhanTim
+    final skills = <String>[];
+    for (final k in team.kebutuhanTim) {
+      for (final s in k.keahlianList) {
+        if (!skills.contains(s)) skills.add(s);
+      }
+      if (skills.length < 2 &&
+          k.posisi.isNotEmpty &&
+          !skills.contains(k.posisi)) {
+        skills.add(k.posisi);
+      }
+    }
+
+    return ClayCard(
+      borderRadius: 28,
+      padding: const EdgeInsets.all(16),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => TeamFeedDetailScreen(
+              idTim: team.idTim,
+              namaTim: team.namaTim,
             ),
           ),
-          if (hasKategoriFilter)
-            _buildActiveFilterChip(
-              label: 'Kategori: $_selectedKategori',
-              onDeleted: () {
-                setState(() => _selectedKategori = 'Semua');
-                _loadTeams();
-              },
-            ),
-          if (hasKeahlianFilter)
-            _buildActiveFilterChip(
-              label: 'Keahlian: $_selectedKeahlian',
-              onDeleted: () {
-                setState(() => _selectedKeahlian = null);
-                _loadTeams();
-              },
-            ),
-          if (hasSearchFilter)
-            _buildActiveFilterChip(
-              label: '"${_searchCtrl.text.trim()}"',
-              onDeleted: () {
-                _searchCtrl.clear();
-                _loadTeams(search: '');
-                setState(() {});
-              },
-            ),
-          GestureDetector(
-            onTap: _resetAllFilters,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              child: Text(
-                'Reset Semua',
-                style: AppTextStyles.labelSm.copyWith(
-                  color: AppColors.statusDangerText,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 10.5,
+        );
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 64x64 rounded-sm (12px) thumbnail poster
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white, width: 1.5),
+                  color: AppColors.primaryContainer,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(11),
+                  child: poster.isNotEmpty
+                      ? Image.network(
+                          poster,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Image.asset(
+                            'assets/images/default_poster.png',
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : Image.asset(
+                          'assets/images/default_poster.png',
+                          fit: BoxFit.cover,
+                        ),
                 ),
               ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        ClayChip(
+                          label: team.kategori,
+                          backgroundColor: AppColors.tertiaryContainer,
+                          textColor: AppColors.onTertiaryContainer,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 3,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            '${team.totalPosisiTerbuka} posisi tersisa',
+                            style: AppTextStyles.labelSm.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      team.namaTim,
+                      style: AppTextStyles.titleMd,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      team.namaKegiatan,
+                      style: AppTextStyles.bodyMd.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          if (skills.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: skills
+                  .take(4)
+                  .map(
+                    (s) => ClayChip(
+                      label: s,
+                      backgroundColor: AppColors.primaryContainer,
+                      textColor: AppColors.onPrimaryContainer,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                    ),
+                  )
+                  .toList(),
             ),
+          ],
+
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: AppColors.outlineVariant),
+          const SizedBox(height: 10),
+
+          // Footer: Leader avatar + name + chevron_right
+          Row(
+            children: [
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.5),
+                  color: AppColors.primaryContainer,
+                ),
+                child: ClipOval(
+                  child: leaderAvatar != null
+                      ? Image(
+                          image: leaderAvatar,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => _leaderInitial(team),
+                        )
+                      : _leaderInitial(team),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  team.namaPengguna.isNotEmpty
+                      ? team.namaPengguna
+                      : 'Ketua Tim',
+                  style: AppTextStyles.labelSm.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: AppColors.primary,
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildActiveFilterChip({
-    required String label,
-    required VoidCallback onDeleted,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: AppColors.primaryOutline),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: AppTextStyles.labelSm.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w600,
-              fontSize: 11,
-            ),
-          ),
-          const SizedBox(width: 4),
-          GestureDetector(
-            onTap: onDeleted,
-            child: const Icon(
-              Icons.close_rounded,
-              size: 14,
-              color: AppColors.primary,
-            ),
-          ),
-        ],
+  Widget _leaderInitial(TeamModel team) {
+    final c = team.namaPengguna.trim().isNotEmpty
+        ? team.namaPengguna.trim()[0].toUpperCase()
+        : 'T';
+    return Center(
+      child: Text(
+        c,
+        style: const TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: AppColors.primary,
+        ),
       ),
     );
   }
 
-  // ── Modal Bottom Sheet Filter (FR-14) ──────────────────────────────────────
+  // ── Modal Filter Tim (Stitch: MyTeam — Filter Tim) ────────────────────────
   void _openFilterModal() {
     String tempKategori = _selectedKategori;
     String? tempKeahlian = _selectedKeahlian;
@@ -506,14 +893,9 @@ class _HomeScreenState extends State<HomeScreen> {
     const skillSuggestions = [
       'Flutter',
       'UI/UX',
-      'Python',
-      'Machine Learning',
       'Data Science',
-      'IoT / Hardware',
-      'Web Backend',
-      'Scientific Writing',
       'Public Speaking',
-      'Graphic Design',
+      'Penulisan',
     ];
 
     showModalBottomSheet(
@@ -523,284 +905,190 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            return Container(
+            return AnimatedPadding(
               padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-                left: 20,
-                right: 20,
-                top: 16,
+                bottom: MediaQuery.of(context).viewInsets.bottom,
               ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.border,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppColors.primarySoft,
-                            borderRadius: BorderRadius.circular(10),
+              duration: const Duration(milliseconds: 180),
+              child: ClayBottomSheetContainer(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Filter Tim', style: AppTextStyles.headlineMd),
+                          ClayIconButton(
+                            icon: Icons.close_rounded,
+                            size: 36,
+                            iconSize: 18,
+                            iconColor: AppColors.onSurfaceVariant,
+                            onPressed: () => Navigator.pop(ctx),
                           ),
-                          child: const Icon(Icons.tune_rounded,
-                              color: AppColors.primary, size: 20),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Filter & Penyaringan Tim',
-                                style: AppTextStyles.headlineMd
-                                    .copyWith(fontSize: 17),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Kategori Kegiatan
+                      Text('Kategori Kegiatan', style: AppTextStyles.titleMd),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: _kategoriList.map((kat) {
+                          final isSel = kat == tempKategori;
+                          return GestureDetector(
+                            onTap: () =>
+                                setModalState(() => tempKategori = kat),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
                               ),
-                              Text(
-                                'Sesuaikan kriteria pencarian kegiatan',
-                                style: AppTextStyles.bodySm
-                                    .copyWith(color: AppColors.textMuted),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close_rounded,
-                              color: AppColors.textMuted),
-                          onPressed: () => Navigator.pop(ctx),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 24, color: AppColors.border),
-                    Text(
-                      'Kategori Kegiatan',
-                      style: AppTextStyles.labelMd.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.text,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _kategoriList.map((kat) {
-                        final isSel = kat == tempKategori;
-                        return ChoiceChip(
-                          label: Text(kat),
-                          selected: isSel,
-                          onSelected: (val) {
-                            if (val) {
-                              setModalState(() => tempKategori = kat);
-                            }
-                          },
-                          selectedColor: AppColors.primaryContainer,
-                          backgroundColor: Colors.white,
-                          labelStyle: AppTextStyles.bodySm.copyWith(
-                            color: isSel ? Colors.white : AppColors.text,
-                            fontWeight:
-                                isSel ? FontWeight.w700 : FontWeight.w500,
-                          ),
-                          side: BorderSide(
-                            color: isSel
-                                ? AppColors.primaryContainer
-                                : AppColors.border,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Keahlian yang Dibutuhkan',
-                      style: AppTextStyles.labelMd.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.text,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.background,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: TextField(
-                        controller: keahlianCtrl,
-                        style: AppTextStyles.bodyMd,
-                        onChanged: (val) {
-                          setModalState(() => tempKeahlian = val.trim());
-                        },
-                        decoration: InputDecoration(
-                          hintText: 'Ketik keahlian (misal: Flutter, Python)...',
-                          hintStyle: AppTextStyles.bodySm,
-                          prefixIcon: const Icon(Icons.psychology_outlined,
-                              size: 18, color: AppColors.textMuted),
-                          suffixIcon: keahlianCtrl.text.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear_rounded,
-                                      size: 16, color: AppColors.textMuted),
-                                  onPressed: () {
-                                    keahlianCtrl.clear();
-                                    setModalState(() => tempKeahlian = null);
-                                  },
-                                )
-                              : null,
-                          border: InputBorder.none,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Rekomendasi Keahlian Populer:',
-                      style: AppTextStyles.bodySm.copyWith(
-                        fontSize: 11,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: skillSuggestions.map((skill) {
-                        final isChosen = tempKeahlian?.toLowerCase() ==
-                            skill.toLowerCase();
-                        return GestureDetector(
-                          onTap: () {
-                            setModalState(() {
-                              if (isChosen) {
-                                tempKeahlian = null;
-                                keahlianCtrl.clear();
-                              } else {
-                                tempKeahlian = skill;
-                                keahlianCtrl.text = skill;
-                              }
-                            });
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: isChosen
-                                  ? AppColors.primarySoft
-                                  : AppColors.background,
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(
-                                color: isChosen
-                                    ? AppColors.primary
-                                    : AppColors.border,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (isChosen) ...[
-                                  const Icon(Icons.check_rounded,
-                                      size: 12, color: AppColors.primary),
-                                  const SizedBox(width: 4),
-                                ],
-                                Text(
-                                  skill,
-                                  style: AppTextStyles.labelSm.copyWith(
-                                    color: isChosen
-                                        ? AppColors.primary
-                                        : AppColors.textMuted,
-                                    fontWeight: isChosen
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    fontSize: 11,
+                              decoration: BoxDecoration(
+                                gradient: isSel
+                                    ? AppColors.primaryButtonGradient
+                                    : AppColors.cardGradient,
+                                borderRadius: BorderRadius.circular(999),
+                                border: isSel
+                                    ? null
+                                    : Border.all(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.9),
+                                        width: 1.5,
+                                      ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.primary.withValues(
+                                      alpha: isSel ? 0.30 : 0.10,
+                                    ),
+                                    blurRadius: 14,
+                                    spreadRadius: -4,
+                                    offset: const Offset(0, 6),
                                   ),
+                                ],
+                              ),
+                              child: Text(
+                                kat,
+                                style: AppTextStyles.labelMd.copyWith(
+                                  color:
+                                      isSel ? Colors.white : AppColors.onSurface,
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 24),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SizedBox(
-                            height: 46,
-                            child: OutlinedButton(
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Keahlian yang Dibutuhkan
+                      Text(
+                        'Keahlian yang Dibutuhkan',
+                        style: AppTextStyles.titleMd,
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: skillSuggestions.map((skill) {
+                          final isSel = tempKeahlian?.toLowerCase() ==
+                              skill.toLowerCase();
+                          return GestureDetector(
+                            onTap: () {
+                              setModalState(() {
+                                if (isSel) {
+                                  tempKeahlian = null;
+                                  keahlianCtrl.clear();
+                                } else {
+                                  tempKeahlian = skill;
+                                  keahlianCtrl.text = skill;
+                                }
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: isSel
+                                    ? AppColors.primaryButtonGradient
+                                    : AppColors.cardGradient,
+                                borderRadius: BorderRadius.circular(999),
+                                border: isSel
+                                    ? null
+                                    : Border.all(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.9),
+                                        width: 1.5,
+                                      ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.primary.withValues(
+                                      alpha: isSel ? 0.30 : 0.10,
+                                    ),
+                                    blurRadius: 14,
+                                    spreadRadius: -4,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              child: Text(
+                                skill,
+                                style: AppTextStyles.labelMd.copyWith(
+                                  color:
+                                      isSel ? Colors.white : AppColors.onSurface,
+                                ),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 12),
+
+                      ClayTextField(
+                        controller: keahlianCtrl,
+                        hint: 'Ketik keahlian lainnya...',
+                        prefixIcon: Icons.edit_outlined,
+                        onChanged: (val) =>
+                            setModalState(() => tempKeahlian = val.trim()),
+                      ),
+                      const SizedBox(height: 20),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            child: ClayButton(
+                              label: 'Reset',
+                              variant: ClayButtonVariant.secondary,
                               onPressed: () {
                                 Navigator.pop(ctx);
                                 _resetAllFilters();
                               },
-                              style: OutlinedButton.styleFrom(
-                                side: const BorderSide(
-                                    color: AppColors.border, width: 1.2),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              child: Text(
-                                'Reset Filter',
-                                style: AppTextStyles.labelMd.copyWith(
-                                  color: AppColors.textMuted,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: SizedBox(
-                            height: 46,
-                            child: ElevatedButton(
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: ClayButton(
+                              label: 'Terapkan Filter',
                               onPressed: () {
                                 Navigator.pop(ctx);
                                 setState(() {
                                   _selectedKategori = tempKategori;
                                   final typed = keahlianCtrl.text.trim();
-                                  _selectedKeahlian = typed.isNotEmpty
-                                      ? typed
-                                      : tempKeahlian;
+                                  _selectedKeahlian =
+                                      typed.isNotEmpty ? typed : tempKeahlian;
                                 });
                                 _loadTeams();
                               },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primaryContainer,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              child: Text(
-                                'Terapkan Filter',
-                                style: AppTextStyles.labelMd.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -817,899 +1105,5 @@ class _HomeScreenState extends State<HomeScreen> {
       _selectedKeahlian = null;
     });
     _loadTeams(search: '');
-  }
-
-  // ── Quick Banner: Status Pengajuan Saya (FR-20 — Rafa Gian Atthari) ─────
-  Widget _buildMyApplicationsQuickBanner() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const MyApplicationsScreen(),
-              ),
-            );
-          },
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.primaryOutline),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.assignment_turned_in_rounded,
-                    color: AppColors.primary,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'Status Pengajuan Saya',
-                            style: AppTextStyles.titleMd.copyWith(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.text,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Pantau respon ketua tim & hasil lamaran bergabung',
-                        style: AppTextStyles.bodySm.copyWith(
-                          fontSize: 11,
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: const Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: 12,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ── CTA Banner ────────────────────────────────────────────────────────────
-  Widget _buildCtaBanner() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-      child: Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF006400), Color(0xFF008000)],
-          ),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withAlpha(38),
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      '🚀 KOLABORASI CEPAT',
-                      style: AppTextStyles.labelSm.copyWith(
-                        color: Colors.white,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Punya Ide Kegiatan?',
-                    style: AppTextStyles.headlineMd.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 20,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Buat tim impianmu dan temukan talenta terbaik se-Universitas Andalas!',
-                    style: AppTextStyles.bodySm.copyWith(
-                      color: Colors.white.withAlpha(204),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() => _currentTab = 2);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Buat Tim',
-                            style: AppTextStyles.labelMd.copyWith(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Icon(Icons.arrow_forward_rounded,
-                              color: AppColors.primary, size: 16),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: Colors.white.withAlpha(30),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.groups_rounded, color: Colors.white, size: 38),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── Section Header ────────────────────────────────────────────────────────
-  Widget _buildSectionHeader(String title,
-      {String? subtitle, VoidCallback? onLihatSemua}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 18,
-            decoration: BoxDecoration(
-              color: AppColors.primaryContainer,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: AppTextStyles.headlineMd.copyWith(fontSize: 17)),
-                if (subtitle != null)
-                  Text(subtitle, style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
-              ],
-            ),
-          ),
-          if (onLihatSemua != null)
-            GestureDetector(
-              onTap: onLihatSemua,
-              child: Text(
-                'Lihat Semua →',
-                style: AppTextStyles.bodyMd.copyWith(
-                  color: AppColors.primaryContainer,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  // ── Team Section ──────────────────────────────────────────────────────────
-  Widget _buildTeamSection() {
-    if (_loadingTeams) {
-      return Column(
-        children: List.generate(3, (i) => _buildTeamCardSkeleton()),
-      );
-    }
-    if (_teamError != null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.statusDangerBg,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFFCA5A5)),
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.error_outline_rounded,
-                      color: AppColors.statusDangerText, size: 22),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      _teamError!,
-                      style: AppTextStyles.bodySm.copyWith(
-                        color: AppColors.statusDangerText,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                height: 38,
-                child: ElevatedButton.icon(
-                  onPressed: () => _loadTeams(),
-                  icon: const Icon(Icons.refresh_rounded, size: 16),
-                  label: const Text('Coba Lagi'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.statusDangerText,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (_teams.isEmpty) {
-      final isFiltered = _searchCtrl.text.trim().isNotEmpty ||
-          _selectedKategori != 'Semua' ||
-          (_selectedKeahlian != null && _selectedKeahlian!.isNotEmpty);
-
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: isFiltered
-                      ? const Color(0xFFFEF3C7)
-                      : AppColors.primarySoft,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isFiltered
-                        ? const Color(0xFFFDE68A)
-                        : AppColors.primaryOutline,
-                  ),
-                ),
-                child: Icon(
-                  isFiltered ? Icons.search_off_rounded : Icons.groups_outlined,
-                  size: 32,
-                  color: isFiltered
-                      ? const Color(0xFFD97706)
-                      : AppColors.primary,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                isFiltered
-                    ? 'Tidak Ada Tim Ditemukan'
-                    : 'Belum Ada Tim Terbuka',
-                style: AppTextStyles.titleMd.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.text,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                isFiltered
-                    ? 'Tidak ditemukan tim yang cocok dengan kata kunci atau filter yang Anda terapkan.\nCoba ubah kriteria pencarian.'
-                    : 'Belum ada tim yang membuka lowongan anggota saat ini.\nJadilah yang pertama membuat tim!',
-                style: AppTextStyles.bodySm.copyWith(
-                  color: AppColors.textMuted,
-                  height: 1.4,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              if (isFiltered)
-                ElevatedButton.icon(
-                  onPressed: _resetAllFilters,
-                  icon: const Icon(Icons.filter_alt_off_rounded, size: 18),
-                  label: const Text('Hapus Filter & Pencarian'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryContainer,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                )
-              else
-                ElevatedButton.icon(
-                  onPressed: () => setState(() => _currentTab = 2),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Buat Tim Baru'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryContainer,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-    }
-    return Column(
-      children: _teams.map((team) => _buildTeamCard(team)).toList(),
-    );
-  }
-
-  Widget _buildTeamCardSkeleton() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-      child: Container(
-        height: 155,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(15),
-          child: Row(
-            children: [
-              Container(width: 3.5, color: AppColors.primaryOutline),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 64,
-                            height: 18,
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceContainer,
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                          ),
-                          const Spacer(),
-                          Container(
-                            width: 18,
-                            height: 18,
-                            decoration: const BoxDecoration(
-                              color: AppColors.surfaceContainer,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        width: 170,
-                        height: 16,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainer,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Container(
-                        width: 120,
-                        height: 12,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainer,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                      const Spacer(),
-                      Row(
-                        children: [
-                          const CircleAvatar(
-                            radius: 12,
-                            backgroundColor: AppColors.surfaceContainer,
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            width: 80,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceContainer,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                          const Spacer(),
-                          Container(
-                            width: 64,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: AppColors.primarySoft,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTeamCard(TeamModel team) {
-    final kategoriColor = _kategoriColor(team.kategori);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => TeamFeedDetailScreen(
-                  idTim: team.idTim,
-                  namaTim: team.namaTim,
-                ),
-              ),
-            );
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border, width: 1),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(6),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // ── Left accent border (DESIGN.md 3.3: 3.5px green) ───────────
-                    Container(
-                      width: 3.5,
-                      color: _kategoriAccentColor(team.kategori),
-                    ),
-                    // ── Card Content ──────────────────────────────────────────────
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Header row: kategori badge + bookmark
-                            Row(
-                              children: [
-                                _buildBadge(team.kategori, kategoriColor.$1,
-                                    kategoriColor.$2),
-                                const SizedBox(width: 6),
-                                if (team.kategori == 'Lomba')
-                                  _buildBadge(
-                                      'Kompetisi',
-                                      AppColors.statusPendingBg,
-                                      AppColors.statusPendingText),
-                                const Spacer(),
-                                const Icon(Icons.bookmark_border_rounded,
-                                    color: AppColors.textMuted, size: 20),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-
-                            // Nama Tim
-                            Text(
-                              team.namaTim,
-                              style:
-                                  AppTextStyles.titleMd.copyWith(fontSize: 15),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 3),
-
-                            // Nama Kegiatan
-                            Row(
-                              children: [
-                                const Icon(Icons.event_note_outlined,
-                                    size: 13, color: AppColors.textMuted),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    team.namaKegiatan,
-                                    style: AppTextStyles.bodySm
-                                        .copyWith(fontSize: 12),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            const Divider(height: 20, color: AppColors.border),
-
-                            // Kebutuhan Tim & Status Kuota
-                            if (team.kebutuhanTim.isNotEmpty) ...[
-                              Row(
-                                children: [
-                                  Text(
-                                    'Dibutuhkan:',
-                                    style: AppTextStyles.bodySm.copyWith(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.text,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: team.totalPosisiTerbuka <= 1
-                                          ? AppColors.statusDangerBg
-                                          : AppColors.statusSuccessBg,
-                                      borderRadius: BorderRadius.circular(99),
-                                    ),
-                                    child: Text(
-                                      team.totalPosisiTerbuka <= 1
-                                          ? 'Sisa ${team.totalPosisiTerbuka} Posisi'
-                                          : '${team.totalPosisiTerbuka} Posisi Terbuka',
-                                      style: AppTextStyles.labelSm.copyWith(
-                                        fontSize: 10,
-                                        color: team.totalPosisiTerbuka <= 1
-                                            ? AppColors.statusDangerText
-                                            : AppColors.statusSuccessText,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                children: team.kebutuhanTim
-                                    .take(3)
-                                    .map((k) => _buildSkillChip(k.posisi))
-                                    .toList(),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-
-                            // Ketua tim + info anggota + tombol Detail
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 13,
-                                  backgroundColor: AppColors.primarySoft,
-                                  backgroundImage: (team.fotoProfil != null &&
-                                          team.fotoProfil!.isNotEmpty &&
-                                          team.fotoProfil!.startsWith('http'))
-                                      ? NetworkImage(team.fotoProfil!)
-                                      : null,
-                                  child: (team.fotoProfil == null ||
-                                          team.fotoProfil!.isEmpty ||
-                                          !team.fotoProfil!.startsWith('http'))
-                                      ? Text(
-                                          team.namaPengguna.isNotEmpty
-                                              ? team.namaPengguna[0]
-                                                  .toUpperCase()
-                                              : 'T',
-                                          style: AppTextStyles.labelSm.copyWith(
-                                            color: AppColors.primary,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        )
-                                      : null,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        team.namaPengguna,
-                                        style: AppTextStyles.bodySm.copyWith(
-                                          fontSize: 11.5,
-                                          color: AppColors.text,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      Text(
-                                        team.totalAnggotaSaatIni > 0
-                                            ? '${team.totalAnggotaSaatIni} Anggota Bergabung'
-                                            : 'Ketua Tim',
-                                        style: AppTextStyles.bodySm.copyWith(
-                                          fontSize: 9.5,
-                                          color: AppColors.textMuted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 7),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primaryContainer,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        'Detail',
-                                        style: AppTextStyles.labelMd.copyWith(
-                                          color: Colors.white,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      const Icon(Icons.arrow_forward_rounded,
-                                          color: Colors.white, size: 13),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-
-  // ── Stats Banner ──────────────────────────────────────────────────────────
-  Widget _buildStatsBanner() {
-    final total = _teams.length;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        decoration: BoxDecoration(
-          color: AppColors.primarySoft,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.primaryOutline, width: 1),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.primaryContainer.withAlpha(26),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.groups_rounded,
-                  color: AppColors.primaryContainer, size: 22),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$total Tim Aktif Tersedia',
-                    style: AppTextStyles.titleMd.copyWith(
-                      color: AppColors.primary,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Bergabung & wujudkan kolaborasi hebat',
-                    style: AppTextStyles.bodySm.copyWith(fontSize: 11),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.trending_up_rounded,
-                color: AppColors.primaryContainer, size: 22),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── Bottom Nav ────────────────────────────────────────────────────────────
-  Widget _buildBottomNav() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: AppColors.border, width: 1),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 58,
-          child: Row(
-            children: [
-              _bottomNavItem(0, Icons.home_outlined, Icons.home_rounded, 'Beranda'),
-              _bottomNavItem(1, Icons.person_search_outlined, Icons.person_search_rounded, 'Talenta'),
-              _bottomNavItem(2, Icons.groups_outlined, Icons.groups_rounded, 'MyTeam'),
-              _bottomNavItem(3, Icons.assignment_outlined, Icons.assignment_rounded, 'Status'),
-              _bottomNavItem(4, Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _bottomNavItem(int idx, IconData icon, IconData activeIcon, String label) {
-    final isActive = _currentTab == idx;
-    return Expanded(
-      child: InkWell(
-        onTap: () => setState(() => _currentTab = idx),
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              isActive ? activeIcon : icon,
-              color: isActive ? AppColors.primary : AppColors.textMuted,
-              size: 24,
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: AppTextStyles.labelSm.copyWith(
-                color: isActive ? AppColors.primary : AppColors.textMuted,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                fontSize: 10.5,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-
-  // ── Helpers ───────────────────────────────────────────────────────────────
-  Widget _buildBadge(String label, Color bg, Color fg) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Text(
-        label,
-        style: AppTextStyles.labelSm.copyWith(color: fg, fontSize: 10),
-      ),
-    );
-  }
-
-  Widget _buildSkillChip(String label, {double fontSize = 10}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainer,
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Text(
-        '• $label',
-        style: AppTextStyles.labelSm.copyWith(
-          color: AppColors.textMuted,
-          fontSize: fontSize,
-        ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
-  }
-
-  Color _kategoriAccentColor(String kategori) {
-    return switch (kategori) {
-      'Lomba' => AppColors.categoryCompetitionText,
-      'Penelitian' => AppColors.categoryResearchText,
-      'Proyek' => AppColors.statusPendingText,
-      _ => AppColors.primaryContainer,
-    };
-  }
-
-  (Color, Color) _kategoriColor(String kategori) {
-    return switch (kategori) {
-      'Lomba' => (AppColors.categoryCompetitionBg, AppColors.categoryCompetitionText),
-      'Penelitian' => (AppColors.categoryResearchBg, AppColors.categoryResearchText),
-      'Proyek' => (AppColors.statusPendingBg, AppColors.statusPendingText),
-      _ => (AppColors.surfaceContainer, AppColors.textMuted),
-    };
   }
 }
