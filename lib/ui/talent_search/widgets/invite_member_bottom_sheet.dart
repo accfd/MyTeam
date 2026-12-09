@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_text_styles.dart';
-import '../../../data/services/team_management_service.dart';
 import '../../../data/model/talent_member_model.dart';
 import '../../../data/services/talent_search_service.dart';
+import '../../../data/services/team_management_service.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/clay_widgets.dart';
 import '../utils/invitation_message_validator.dart';
 
+/// Bottom Sheet Undang ke Tim — mengikuti desain Stitch
+/// ("MyTeam — Undang ke Tim" & "MyTeam — Undang ke Tim (Duplikat)")
 class InviteMemberBottomSheet extends StatefulWidget {
   final TalentMemberModel member;
 
@@ -17,13 +20,13 @@ class InviteMemberBottomSheet extends StatefulWidget {
 }
 
 class _InviteMemberBottomSheetState extends State<InviteMemberBottomSheet> {
-  final _formKey = GlobalKey<FormState>();
   final _msgCtrl = TextEditingController();
   List<Map<String, dynamic>> _myTeams = [];
   bool _loadingTeams = true;
   String? _teamsErrorMsg;
   String? _selectedTeamId;
   String? _selectedPosition;
+  String? _messageError;
   String? _inlineError;
   bool _submitting = false;
 
@@ -32,8 +35,13 @@ class _InviteMemberBottomSheetState extends State<InviteMemberBottomSheet> {
     super.initState();
     _loadMyTeams();
     _msgCtrl.addListener(() {
-      if (_inlineError != null) {
-        setState(() => _inlineError = null);
+      final clearMessageError = _messageError != null &&
+          validateInvitationMessage(_msgCtrl.text) == null;
+      if (_inlineError != null || clearMessageError) {
+        setState(() {
+          _inlineError = null;
+          if (clearMessageError) _messageError = null;
+        });
       }
     });
   }
@@ -87,19 +95,14 @@ class _InviteMemberBottomSheetState extends State<InviteMemberBottomSheet> {
         }).toList();
 
         if (_myTeams.isNotEmpty) {
-          final availableTeam = _myTeams.first;
           for (final team in _myTeams) {
             if (team['is_already_member'] != true) {
               _selectedTeamId = team['id_tim']?.toString();
               break;
             }
           }
-          _selectedTeamId ??= availableTeam['id_tim']?.toString();
-
-          final pos = _availablePositions;
-          if (pos.isNotEmpty) {
-            _selectedPosition = pos.keys.first;
-          }
+          _selectedTeamId ??= _myTeams.first['id_tim']?.toString();
+          _pickFirstAvailablePosition();
         }
         _loadingTeams = false;
       });
@@ -112,34 +115,46 @@ class _InviteMemberBottomSheetState extends State<InviteMemberBottomSheet> {
     }
   }
 
+  void _pickFirstAvailablePosition() {
+    _selectedPosition = null;
+    for (final item in _allPositions) {
+      final remaining = (item['remaining'] as int?) ?? 0;
+      if (remaining > 0) {
+        _selectedPosition = item['posisi']?.toString();
+        break;
+      }
+    }
+  }
+
   bool get _isSelectedTeamAlreadyMember {
     final team = _myTeams.where((item) => item['id_tim'] == _selectedTeamId);
     if (team.isEmpty) return false;
     return team.first['is_already_member'] == true;
   }
 
-  Map<String, int> get _availablePositions {
+  List<Map<String, dynamic>> get _allPositions {
     final team = _myTeams.where((item) => item['id_tim'] == _selectedTeamId);
-    if (team.isEmpty) return {};
+    if (team.isEmpty) return [];
 
     final needs = team.first['kebutuhan_tim'] as List<dynamic>? ?? [];
-    final map = <String, int>{};
-    for (final item in needs) {
+    return needs.map((item) {
       final pos = item['posisi_dibutuhkan']?.toString() ?? '';
       final kuota = (item['kuota'] as num?)?.toInt() ?? 1;
       final terisi = (item['terisi'] as num?)?.toInt() ?? 0;
-      final remaining = kuota - terisi;
-      if (remaining > 0 && pos.isNotEmpty) {
-        map[pos] = remaining;
-      }
-    }
-    return map;
+      return {
+        'posisi': pos,
+        'remaining': (kuota - terisi).clamp(0, kuota),
+      };
+    }).where((m) => (m['posisi'] as String).isNotEmpty).toList();
   }
 
   Future<void> _sendInvitation() async {
-    setState(() => _inlineError = null);
-
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final msgError = validateInvitationMessage(_msgCtrl.text);
+    setState(() {
+      _inlineError = null;
+      _messageError = msgError;
+    });
+    if (msgError != null) return;
 
     if (_isSelectedTeamAlreadyMember) {
       setState(() {
@@ -158,26 +173,21 @@ class _InviteMemberBottomSheetState extends State<InviteMemberBottomSheet> {
 
     setState(() => _submitting = true);
 
-    final pesan = _msgCtrl.text.trim();
-
     try {
       await TalentSearchService.inviteMember(
         idTim: _selectedTeamId!,
         idPengguna: widget.member.idPengguna,
         posisi: _selectedPosition!,
-        pesanPengajuan: pesan,
+        pesanPengajuan: _msgCtrl.text.trim(),
       );
 
       if (!mounted) return;
       Navigator.pop(context);
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             'Undangan berhasil dikirim kepada ${widget.member.namaPengguna}!',
           ),
-          backgroundColor: AppColors.statusSuccessText,
-          behavior: SnackBarBehavior.floating,
         ),
       );
     } catch (e) {
@@ -191,323 +201,144 @@ class _InviteMemberBottomSheetState extends State<InviteMemberBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: EdgeInsets.only(
-        top: 20,
-        left: 20,
-        right: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+
+    return AnimatedPadding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      duration: const Duration(milliseconds: 180),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: screenHeight * 0.90,
+        ),
+        child: ClayBottomSheetContainer(
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            physics: const BouncingScrollPhysics(),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.border,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySoft,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.send_rounded,
-                        color: AppColors.primary,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Ajak Bergabung ke Tim',
-                            style: AppTextStyles.titleMd.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
+                  // Header
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Undang ke Tim',
+                              style: AppTextStyles.headlineMd,
                             ),
-                          ),
-                          Text(
-                            'Kirim undangan kepada ${widget.member.namaPengguna}',
-                            style: AppTextStyles.labelSm.copyWith(
-                              color: AppColors.textMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const Divider(height: 1, color: AppColors.border),
-                const SizedBox(height: 16),
-
-                if (_loadingTeams)
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator(
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  )
-                else if (_teamsErrorMsg != null)
-                  Text(
-                    _teamsErrorMsg!,
-                    style: const TextStyle(color: AppColors.statusDangerText),
-                  )
-                else if (_myTeams.isEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      children: [
-                        const Icon(
-                          Icons.info_outline_rounded,
-                          color: AppColors.textMuted,
-                          size: 32,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Anda belum memiliki tim yang aktif.',
-                          style: AppTextStyles.bodySm.copyWith(
-                            color: AppColors.textMuted,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Buat tim terlebih dahulu di tab MyTeam untuk dapat mengundang anggota.',
-                          style: AppTextStyles.labelSm.copyWith(
-                            color: AppColors.textMuted,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  )
-                else ...[
-                  Text(
-                    'Pilih Tim Anda',
-                    style: AppTextStyles.labelMd.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedTeamId,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: AppColors.border),
-                      ),
-                    ),
-                    items: _myTeams.map((t) {
-                      final bool isAlready = t['is_already_member'] == true;
-                      return DropdownMenuItem<String>(
-                        value: t['id_tim'],
-                        child: Text(
-                          isAlready
-                              ? '${t['nama_tim']} (Sudah Bergabung)'
-                              : t['nama_tim'],
-                          style: AppTextStyles.bodySm.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: isAlready
-                                ? AppColors.textMuted
-                                : AppColors.text,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      setState(() {
-                        _selectedTeamId = val;
-                        _inlineError = null;
-                        final pos = _availablePositions;
-                        _selectedPosition = pos.isNotEmpty
-                            ? pos.keys.first
-                            : null;
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 14),
-
-                  if (_isSelectedTeamAlreadyMember) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.statusPendingBg,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: AppColors.statusPendingText.withValues(
-                            alpha: 0.3,
-                          ),
-                        ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.info_outline_rounded,
-                            color: AppColors.statusPendingText,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Mahasiswa ini sudah terdaftar sebagai anggota resmi pada tim ini.',
-                              style: AppTextStyles.bodySm.copyWith(
-                                color: AppColors.statusPendingText,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
+                            const SizedBox(height: 2),
+                            Text(
+                              'Kirim undangan kepada ${widget.member.namaPengguna}',
+                              style: AppTextStyles.bodyMd.copyWith(
+                                color: AppColors.onSurfaceVariant,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                  ],
-
-                  Text(
-                    'Pilih Posisi Ditawarkan',
-                    style: AppTextStyles.labelMd.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  if (_availablePositions.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.statusDangerBg,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        'Semua kuota posisi pada tim ini telah penuh.',
-                        style: AppTextStyles.bodySm.copyWith(
-                          color: AppColors.statusDangerText,
+                          ],
                         ),
                       ),
-                    )
-                  else
-                    DropdownButtonFormField<String>(
-                      initialValue: _selectedPosition,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: AppColors.border),
-                        ),
+                      ClayIconButton(
+                        icon: Icons.close_rounded,
+                        size: 36,
+                        iconSize: 18,
+                        iconColor: AppColors.onSurfaceVariant,
+                        onPressed:
+                            _submitting ? null : () => Navigator.pop(context),
                       ),
-                      items: _availablePositions.entries.map((e) {
-                        return DropdownMenuItem<String>(
-                          value: e.key,
-                          child: Text(
-                            '${e.key} (Sisa ${e.value} kuota)',
-                            style: AppTextStyles.bodySm,
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        setState(() {
-                          _selectedPosition = val;
-                          _inlineError = null;
-                        });
-                      },
-                    ),
-                  const SizedBox(height: 14),
-
-                  Text(
-                    'Pesan Ajakan',
-                    style: AppTextStyles.labelMd.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  TextFormField(
-                    controller: _msgCtrl,
-                    maxLines: 3,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    validator: validateInvitationMessage,
-                    decoration: InputDecoration(
-                      hintText:
-                          'Tuliskan alasan mengapa Anda mengajak mahasiswa ini bergabung...',
-                      hintStyle: AppTextStyles.bodySm.copyWith(
-                        color: AppColors.textMuted,
-                      ),
-                      contentPadding: const EdgeInsets.all(12),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: AppColors.border),
-                      ),
-                    ),
+                    ],
                   ),
                   const SizedBox(height: 16),
 
-                  if (_inlineError != null) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.statusDangerBg,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: AppColors.statusDangerText.withValues(
-                            alpha: 0.3,
-                          ),
-                        ),
+                  if (_loadingTeams)
+                    const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(
+                        child:
+                            CircularProgressIndicator(color: AppColors.primary),
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    )
+                  else if (_teamsErrorMsg != null)
+                    Text(
+                      _teamsErrorMsg!,
+                      style: AppTextStyles.bodyMd.copyWith(
+                        color: AppColors.statusDangerText,
+                      ),
+                    )
+                  else if (_myTeams.isEmpty)
+                    ClayInsetBox(
+                      child: Column(
                         children: [
                           const Icon(
-                            Icons.error_outline_rounded,
-                            color: AppColors.statusDangerText,
-                            size: 20,
+                            Icons.info_outline_rounded,
+                            color: AppColors.textMuted,
+                            size: 32,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Anda belum memiliki tim yang aktif.',
+                            style: AppTextStyles.titleMd,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Buat tim terlebih dahulu di tab MyTeam untuk dapat mengundang anggota.',
+                            style: AppTextStyles.bodyMd.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    )
+                  else ...[
+                    // Field 1: Pilih Tim
+                    Text('Pilih Tim', style: AppTextStyles.titleMd),
+                    const SizedBox(height: 6),
+                    ClayInsetBox(
+                      borderRadius: 20,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.groups_rounded,
+                            size: 20,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
-                              _inlineError!,
-                              style: AppTextStyles.bodySm.copyWith(
-                                color: AppColors.statusDangerText,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12.5,
+                            child: DropdownButtonHideUnderline(
+                              child: DropdownButton<String>(
+                                value: _selectedTeamId,
+                                isExpanded: true,
+                                icon: const Icon(
+                                  Icons.expand_more_rounded,
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                                style: AppTextStyles.bodyMd,
+                                items: _myTeams.map((t) {
+                                  return DropdownMenuItem<String>(
+                                    value: t['id_tim']?.toString(),
+                                    child: Text(
+                                      t['nama_tim']?.toString() ?? 'Tim',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  );
+                                }).toList(),
+                                onChanged: _submitting
+                                    ? null
+                                    : (val) {
+                                        setState(() {
+                                          _selectedTeamId = val;
+                                          _inlineError = null;
+                                          _pickFirstAvailablePosition();
+                                        });
+                                      },
                               ),
                             ),
                           ),
@@ -515,44 +346,205 @@ class _InviteMemberBottomSheetState extends State<InviteMemberBottomSheet> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                  ],
 
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed: (_submitting || _isSelectedTeamAlreadyMember)
-                          ? null
-                          : _sendInvitation,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    // Field 2: Pilih Posisi
+                    Text('Pilih Posisi', style: AppTextStyles.titleMd),
+                    const SizedBox(height: 8),
+                    if (_allPositions.isEmpty)
+                      ClayInsetBox(
+                        child: Text(
+                          'Semua posisi pada tim ini sudah terpenuhi.',
+                          style: AppTextStyles.bodyMd.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                          ),
                         ),
-                        elevation: 0,
-                      ),
-                      child: _submitting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Text(
-                              'Kirim Undangan Sekarang',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
+                      )
+                    else
+                      ..._allPositions.map((p) {
+                        final pos = p['posisi'] as String;
+                        final remaining = p['remaining'] as int;
+                        final isFull = remaining <= 0;
+                        final isSelected = !isFull && _selectedPosition == pos;
+
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: isFull
+                              ? Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surfaceVariant,
+                                    borderRadius: BorderRadius.circular(24),
+                                    border:
+                                        Border.all(color: AppColors.outline),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            pos,
+                                            style:
+                                                AppTextStyles.labelLg.copyWith(
+                                              color: AppColors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Kuota penuh',
+                                            style:
+                                                AppTextStyles.labelSm.copyWith(
+                                              color: AppColors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      ClayChip(
+                                        label: 'Penuh',
+                                        backgroundColor: AppColors.surface,
+                                        textColor: AppColors.onSurfaceVariant,
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : ClayCard(
+                                  borderRadius: 24,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 12,
+                                  ),
+                                  borderColor: isSelected
+                                      ? AppColors.primary
+                                      : null,
+                                  onTap: _submitting
+                                      ? null
+                                      : () => setState(() {
+                                            _selectedPosition = pos;
+                                            _inlineError = null;
+                                          }),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            pos,
+                                            style:
+                                                AppTextStyles.labelLg.copyWith(
+                                              color: AppColors.onSurface,
+                                            ),
+                                          ),
+                                          Text(
+                                            'Sisa kuota: $remaining',
+                                            style:
+                                                AppTextStyles.labelSm.copyWith(
+                                              color: AppColors.primary,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Icon(
+                                        isSelected
+                                            ? Icons.check_circle_rounded
+                                            : Icons
+                                                .radio_button_unchecked_rounded,
+                                        color: isSelected
+                                            ? AppColors.primary
+                                            : AppColors.outline,
+                                        size: 22,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                        );
+                      }),
+
+                    const SizedBox(height: 8),
+
+                    // Field 3: Pesan Undangan
+                    ClayTextField(
+                      controller: _msgCtrl,
+                      enabled: !_submitting,
+                      label: 'Pesan Undangan',
+                      hint:
+                          'Tulis pesan ajakan untuk kandidat, misalnya peran dan jadwal diskusi tim...',
+                      errorText: _messageError,
+                      prefixIcon: Icons.edit_note_rounded,
+                      maxLines: 3,
+                    ),
+                    const SizedBox(height: 14),
+
+                    if (_inlineError != null || _isSelectedTeamAlreadyMember)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.error.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.error),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.error_rounded,
+                              color: AppColors.onError,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _inlineError ??
+                                    'Mahasiswa ini sudah terdaftar sebagai anggota resmi di tim ini.',
+                                style: AppTextStyles.labelSm.copyWith(
+                                  color: AppColors.onError,
+                                ),
                               ),
                             ),
+                          ],
+                        ),
+                      ),
+
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ClayButton(
+                            label: 'Batal',
+                            variant: ClayButtonVariant.secondary,
+                            onPressed: _submitting
+                                ? null
+                                : () => Navigator.pop(context),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: ClayButton(
+                            label: _submitting ? 'Mengirim...' : 'Kirim Undangan',
+                            isLoading: _submitting,
+                            onPressed: (_submitting ||
+                                    _isSelectedTeamAlreadyMember ||
+                                    _selectedPosition == null)
+                                ? null
+                                : _sendInvitation,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                  ],
                 ],
-              ],
-            ),
+              ),
           ),
         ),
       ),
