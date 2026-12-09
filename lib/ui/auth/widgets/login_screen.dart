@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../../routing/app_router.dart';
+import '../../../utils/validators.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../../../utils/validators.dart';
+import '../../core/widgets/clay_widgets.dart';
 import '../view_models/auth_viewmodel.dart';
 import 'auth_text_field.dart';
 
-/// Halaman Masuk / Login Akun Mahasiswa UNAND
+/// Halaman Masuk / Login Akun Mahasiswa UNAND — mengikuti desain Stitch ("MyTeam — Login")
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -15,8 +17,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _identifierCtrl = TextEditingController(text: '2411522001'); // Default akun Fuadi
-  final _passCtrl = TextEditingController(text: 'SandiAman123!');
+  final _identifierCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
   final _viewModel = AuthViewModel();
   bool _obscurePass = true;
 
@@ -36,142 +38,149 @@ class _LoginScreenState extends State<LoginScreen> {
       _passCtrl.text,
     );
 
-    if (mounted) {
-      if (success) {
-        Navigator.pushReplacementNamed(context, '/home');
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_viewModel.errorMessage ?? 'Login gagal. Periksa NIM/Email dan kata sandi.'),
-            backgroundColor: AppColors.statusDangerText,
-            behavior: SnackBarBehavior.floating,
+    if (!mounted) return;
+    if (success) {
+      Navigator.pushNamedAndRemoveUntil(context, AppRouter.home, (_) => false);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _viewModel.errorMessage ??
+                'Login gagal. Periksa NIM/Email dan kata sandi.',
           ),
-        );
-      }
+          backgroundColor: AppColors.dangerEnd,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      backgroundColor: AppColors.surface,
+      body: ClayBackground(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
-                    // Logo & Brand
-                    Center(
-                      child: Container(
-                        width: 72,
-                        height: 72,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: AppColors.primaryOutline),
-                        ),
-                        child: Image.asset(
-                          'assets/images/logo-MyTeam.png',
-                          errorBuilder: (context, error, stackTrace) => const Icon(
-                            Icons.groups_rounded,
-                            color: AppColors.primary,
-                            size: 40,
-                          ),
-                        ),
+                    // 3D decorative clay spheres behind the card (exact Stitch layout)
+                    const Positioned(
+                      top: -40,
+                      left: -24,
+                      child: ClayOrb(size: 96),
+                    ),
+                    const Positioned(
+                      top: -24,
+                      right: 8,
+                      child: ClayOrb(size: 64, isGold: true),
+                    ),
+                    const Positioned(
+                      bottom: -32,
+                      left: -16,
+                      child: ClayOrb(size: 80, isGold: true),
+                    ),
+                    const Positioned(
+                      bottom: -24,
+                      right: -12,
+                      child: ClayOrb(
+                        size: 56,
+                        borderRadius: 20,
+                        rotationAngle: 0.21,
                       ),
                     ),
-                    const SizedBox(height: 20),
 
-                    Center(
-                      child: Text(
-                        'Selamat Datang di MyTeam',
-                        style: AppTextStyles.headlineMd.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Center(
-                      child: Text(
-                        'Pencarian dan Pembentukan Tim Mahasiswa Unand',
-                        style: AppTextStyles.bodySm,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-
-                    // Form Input
-                    AuthTextField(
-                      label: 'NIM atau Email Mahasiswa UNAND',
-                      hint: 'Contoh: 2411522001 atau ...@student.unand.ac.id',
-                      controller: _identifierCtrl,
-                      prefixIcon: Icons.badge_outlined,
-                      validator: Validators.validateNimOrEmail,
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                    const SizedBox(height: 18),
-
-                    AuthTextField(
-                      label: 'Kata Sandi',
-                      hint: 'Masukkan kata sandi',
-                      controller: _passCtrl,
-                      prefixIcon: Icons.lock_outline,
-                      isPassword: true,
-                      obscureText: _obscurePass,
-                      onToggleVisibility: () => setState(() => _obscurePass = !_obscurePass),
-                      validator: (v) => (v == null || v.isEmpty) ? 'Kata sandi wajib diisi' : null,
-                    ),
-                    const SizedBox(height: 28),
-
-                    // Tombol Masuk
-                    ListenableBuilder(
-                      listenable: _viewModel,
-                      builder: (context, _) {
-                        return SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: _viewModel.isLoading ? null : _handleLogin,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    // Main elevated clay card
+                    ClayCard(
+                      borderRadius: 28,
+                      padding: const EdgeInsets.all(24),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Masuk',
+                              style: AppTextStyles.headlineLg,
                             ),
-                            child: _viewModel.isLoading
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                                  )
-                                : const Text(
-                                    'Masuk Sekarang',
-                                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15),
-                                  ),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 24),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Gunakan NIM dan kata sandi akunmu',
+                              style: AppTextStyles.bodyMd.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
 
-                    // Link Daftar Akun
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text('Belum memiliki akun? ', style: AppTextStyles.bodySm),
-                        GestureDetector(
-                          onTap: () => Navigator.pushNamed(context, '/register'),
-                          child: Text(
-                            'Daftar di sini',
-                            style: AppTextStyles.labelMd.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700),
-                          ),
+                            // Input 1: NIM
+                            AuthTextField(
+                              hint: 'NIM',
+                              controller: _identifierCtrl,
+                              prefixIcon: Icons.badge_outlined,
+                              validator: Validators.validateNimOrEmail,
+                              keyboardType: TextInputType.emailAddress,
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Input 2: Kata Sandi
+                            AuthTextField(
+                              hint: 'Kata Sandi',
+                              controller: _passCtrl,
+                              prefixIcon: Icons.lock_outline_rounded,
+                              isPassword: true,
+                              obscureText: _obscurePass,
+                              onToggleVisibility: () =>
+                                  setState(() => _obscurePass = !_obscurePass),
+                              validator: (v) => (v == null || v.isEmpty)
+                                  ? 'Kata sandi wajib diisi'
+                                  : null,
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Primary navy gradient pill button
+                            ListenableBuilder(
+                              listenable: _viewModel,
+                              builder: (context, _) => ClayButton(
+                                label: 'Masuk',
+                                isLoading: _viewModel.isLoading,
+                                onPressed: _handleLogin,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Footer link
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  'Belum punya akun?',
+                                  style: AppTextStyles.bodyMd.copyWith(
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                GestureDetector(
+                                  onTap: () => Navigator.pushNamed(
+                                    context,
+                                    AppRouter.register,
+                                  ),
+                                  child: Text(
+                                    'Daftar',
+                                    style: AppTextStyles.labelMd.copyWith(
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
