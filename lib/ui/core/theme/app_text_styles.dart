@@ -2,79 +2,95 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
-/// Typography Scale — MyTeam "Academic Emerald Synergy" Design System
-/// Font: Inter (via Google Fonts)
-/// Acuan: DESIGN.md v1.0.0
+/// Typography Scale — MyTeam Claymorphism Design System
+/// Font: Poppins (via Google Fonts)
 abstract final class AppTextStyles {
-  static TextStyle get headlineXl => GoogleFonts.inter(
+  static TextStyle get displayLg => GoogleFonts.poppins(
+        fontSize: 36,
+        fontWeight: FontWeight.w700,
+        color: AppColors.text,
+        letterSpacing: -0.5,
+        height: 44 / 36,
+      );
+
+  static TextStyle get displayLgMobile => GoogleFonts.poppins(
         fontSize: 28,
         fontWeight: FontWeight.w700,
         color: AppColors.text,
-        letterSpacing: -0.28,
-        height: 1.2,
+        letterSpacing: -0.25,
+        height: 36 / 28,
       );
 
-  static TextStyle get headlineLg => GoogleFonts.inter(
-        fontSize: 22,
+  static TextStyle get headlineXl => displayLgMobile;
+
+  static TextStyle get headlineLg => GoogleFonts.poppins(
+        fontSize: 24,
         fontWeight: FontWeight.w700,
         color: AppColors.text,
-        letterSpacing: -0.22,
-        height: 1.27,
+        letterSpacing: -0.2,
+        height: 32 / 24,
       );
 
-  static TextStyle get headlineMd => GoogleFonts.inter(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
+  static TextStyle get headlineMd => GoogleFonts.poppins(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
         color: AppColors.text,
-        height: 1.33,
+        letterSpacing: -0.1,
+        height: 28 / 20,
       );
 
-  static TextStyle get titleMd => GoogleFonts.inter(
+  static TextStyle get titleMd => GoogleFonts.poppins(
         fontSize: 16,
         fontWeight: FontWeight.w600,
         color: AppColors.text,
-        height: 1.37,
+        letterSpacing: 0,
+        height: 24 / 16,
       );
 
-  static TextStyle get bodyLg => GoogleFonts.inter(
+  static TextStyle get bodyLg => GoogleFonts.poppins(
         fontSize: 16,
         fontWeight: FontWeight.w400,
         color: AppColors.text,
-        height: 1.5,
+        letterSpacing: 0,
+        height: 24 / 16,
       );
 
-  static TextStyle get bodyMd => GoogleFonts.inter(
+  static TextStyle get bodyMd => GoogleFonts.poppins(
         fontSize: 14,
         fontWeight: FontWeight.w400,
         color: AppColors.text,
-        height: 1.43,
+        letterSpacing: 0,
+        height: 21 / 14,
       );
 
-  static TextStyle get bodySm => GoogleFonts.inter(
+  static TextStyle get bodySm => GoogleFonts.poppins(
         fontSize: 12,
         fontWeight: FontWeight.w400,
         color: AppColors.textMuted,
-        height: 1.33,
+        height: 18 / 12,
       );
 
-  static TextStyle get labelLg => GoogleFonts.inter(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: Colors.white,
-        letterSpacing: 0.14,
-        height: 1.43,
-      );
-
-  static TextStyle get labelMd => GoogleFonts.inter(
-        fontSize: 12,
+  static TextStyle get labelLg => GoogleFonts.poppins(
+        fontSize: 15,
         fontWeight: FontWeight.w600,
         color: AppColors.text,
-        letterSpacing: 0.24,
+        letterSpacing: 0.1,
+        height: 20 / 15,
       );
 
-  static TextStyle get labelSm => GoogleFonts.inter(
-        fontSize: 10,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.4,
+  static TextStyle get labelMd => GoogleFonts.poppins(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: AppColors.text,
+        letterSpacing: 0.1,
+        height: 18 / 13,
+      );
+
+  static TextStyle get labelSm => GoogleFonts.poppins(
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
+        color: AppColors.onSurfaceVariant,
+        letterSpacing: 0.2,
+        height: 16 / 11,
       );
 }
