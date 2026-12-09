@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/clay_widgets.dart';
 import '../../../data/model/team_model.dart';
 
-/// Row kebutuhan anggota tim (posisi + stepper kuota) untuk form buat/edit tim
-/// Dipakai di CreateTeamScreen & EditTeamScreen
+/// Kartu kebutuhan posisi anggota tim — Stitch "MyTeam — Buat Tim (Step 2) & Edit Tim"
 class KebutuhanTimTile extends StatelessWidget {
   final KebutuhanTimModel kebutuhan;
   final int index;
@@ -22,135 +22,145 @@ class KebutuhanTimTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.primarySoft,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primaryOutline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header: Posisi ke-N + tombol hapus
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
+      margin: const EdgeInsets.only(bottom: 14),
+      child: ClayCard(
+        padding: const EdgeInsets.all(16),
+        borderRadius: 28,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
                   'Posisi ${index + 1}',
-                  style: AppTextStyles.labelSm
-                      .copyWith(color: Colors.white, letterSpacing: 0.2),
-                ),
-              ),
-              const Spacer(),
-              GestureDetector(
-                onTap: onRemove,
-                child: const Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                  color: AppColors.statusDangerText,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          // Field: Nama Posisi
-          _buildField(
-            label: 'Nama Posisi',
-            initialValue: kebutuhan.posisiDibutuhkan,
-            hint: 'cth: Mobile Developer',
-            onChanged: (val) =>
-                onChanged(kebutuhan.copyWith(posisiDibutuhkan: val)),
-          ),
-          const SizedBox(height: 8),
-          // Field: Keahlian dibutuhkan
-          _buildField(
-            label: 'Keahlian (pisah koma)',
-            initialValue: kebutuhan.keahlianDibutuhkan,
-            hint: 'cth: Flutter, REST API',
-            onChanged: (val) =>
-                onChanged(kebutuhan.copyWith(keahlianDibutuhkan: val)),
-          ),
-          const SizedBox(height: 10),
-          // Stepper kuota
-          Row(
-            children: [
-              Text('Kuota Anggota', style: AppTextStyles.labelMd),
-              const Spacer(),
-              _StepperButton(
-                icon: Icons.remove,
-                onTap: kebutuhan.jumlahAnggotaDibutuhkan > 1
-                    ? () => onChanged(kebutuhan.copyWith(
-                          jumlahAnggotaDibutuhkan:
-                              kebutuhan.jumlahAnggotaDibutuhkan - 1,
-                        ))
-                    : null,
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Text(
-                  '${kebutuhan.jumlahAnggotaDibutuhkan}',
                   style: AppTextStyles.titleMd,
                 ),
+                ClayIconButton(
+                  icon: Icons.delete_outline_rounded,
+                  iconColor: AppColors.onError,
+                  size: 34,
+                  iconSize: 18,
+                  tooltip: 'Hapus Posisi ${index + 1}',
+                  onPressed: onRemove,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Posisi yang Dibutuhkan',
+              style: AppTextStyles.labelMd,
+            ),
+            const SizedBox(height: 6),
+            ClayInsetBox(
+              borderRadius: 18,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              child: TextFormField(
+                key: ValueKey('pos_${kebutuhan.idKebutuhan ?? index}_$index'),
+                initialValue: kebutuhan.posisiDibutuhkan,
+                style: AppTextStyles.bodyMd,
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  hintText: 'Contoh: UI/UX Designer',
+                  hintStyle: AppTextStyles.bodyMd.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.badge_outlined,
+                    size: 20,
+                    color: AppColors.primary,
+                  ),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 24,
+                  ),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                ),
+                onChanged: (val) =>
+                    onChanged(kebutuhan.copyWith(posisiDibutuhkan: val)),
               ),
-              _StepperButton(
-                icon: Icons.add,
-                onTap: () => onChanged(kebutuhan.copyWith(
-                  jumlahAnggotaDibutuhkan:
-                      kebutuhan.jumlahAnggotaDibutuhkan + 1,
-                )),
-                isPrimary: true,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Keahlian yang Dibutuhkan',
+              style: AppTextStyles.labelMd,
+            ),
+            const SizedBox(height: 6),
+            ClayInsetBox(
+              borderRadius: 18,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              child: TextFormField(
+                key: ValueKey('skill_${kebutuhan.idKebutuhan ?? index}_$index'),
+                initialValue: kebutuhan.keahlianDibutuhkan,
+                style: AppTextStyles.bodyMd,
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  hintText: 'Pisahkan dengan koma',
+                  hintStyle: AppTextStyles.bodyMd.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.psychology_outlined,
+                    size: 20,
+                    color: AppColors.primary,
+                  ),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 24,
+                  ),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                ),
+                onChanged: (val) =>
+                    onChanged(kebutuhan.copyWith(keahlianDibutuhkan: val)),
               ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildField({
-    required String label,
-    required String initialValue,
-    required String hint,
-    required ValueChanged<String> onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: AppTextStyles.labelMd),
-        const SizedBox(height: 4),
-        TextFormField(
-          initialValue: initialValue,
-          style: AppTextStyles.bodyMd,
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: AppTextStyles.bodySm,
-            isDense: true,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            filled: true,
-            fillColor: AppColors.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.border),
             ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.border),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Text(
+                  'Kuota Anggota',
+                  style: AppTextStyles.labelMd,
+                ),
+                const Spacer(),
+                _StepperButton(
+                  icon: Icons.remove_rounded,
+                  onTap: kebutuhan.jumlahAnggotaDibutuhkan > 1
+                      ? () => onChanged(
+                            kebutuhan.copyWith(
+                              jumlahAnggotaDibutuhkan:
+                                  kebutuhan.jumlahAnggotaDibutuhkan - 1,
+                            ),
+                          )
+                      : null,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Text(
+                    '${kebutuhan.jumlahAnggotaDibutuhkan}',
+                    style: AppTextStyles.titleMd,
+                  ),
+                ),
+                _StepperButton(
+                  icon: Icons.add_rounded,
+                  isPrimary: true,
+                  onTap: () => onChanged(
+                    kebutuhan.copyWith(
+                      jumlahAnggotaDibutuhkan:
+                          kebutuhan.jumlahAnggotaDibutuhkan + 1,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-            ),
-          ),
-          onChanged: onChanged,
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -168,35 +178,47 @@ class _StepperButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        width: 32,
-        height: 32,
+      child: Container(
+        width: 34,
+        height: 34,
         decoration: BoxDecoration(
-          color: onTap == null
-              ? AppColors.border
-              : isPrimary
-                  ? AppColors.primary
-                  : AppColors.surface,
-          borderRadius: BorderRadius.circular(99),
+          shape: BoxShape.circle,
+          gradient: enabled && isPrimary
+              ? const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [AppColors.primaryStart, AppColors.primary],
+                )
+              : null,
+          color: !enabled
+              ? AppColors.surfaceVariant
+              : (isPrimary ? null : Colors.white),
           border: Border.all(
-            color: onTap == null
-                ? AppColors.border
-                : isPrimary
-                    ? AppColors.primary
-                    : AppColors.primaryOutline,
+            color: !enabled
+                ? AppColors.outlineVariant
+                : (isPrimary ? Colors.transparent : Colors.white),
           ),
+          boxShadow: enabled
+              ? [
+                  BoxShadow(
+                    color: AppColors.primary.withValues(
+                      alpha: isPrimary ? 0.3 : 0.1,
+                    ),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
         ),
         child: Icon(
           icon,
           size: 18,
-          color: onTap == null
+          color: !enabled
               ? AppColors.textMuted
-              : isPrimary
-                  ? Colors.white
-                  : AppColors.primary,
+              : (isPrimary ? Colors.white : AppColors.primary),
         ),
       ),
     );
