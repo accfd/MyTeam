@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/clay_widgets.dart';
+import '../../../config/app_config.dart';
 import '../../../data/model/auth_user_model.dart';
 
-/// Widget Header Profil Horizontal (Avatar di kiri, Nama & NIM di kanan, Tombol Pengaturan)
+/// Kartu Ringkasan Profil Mahasiswa — Stitch "MyTeam — Profil Saya" (FR-01)
 class ProfileHeaderCard extends StatelessWidget {
   final AuthUserModel user;
   final VoidCallback? onGantiFoto;
@@ -16,124 +18,157 @@ class ProfileHeaderCard extends StatelessWidget {
     this.onSettings,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          )
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Foto Profil di Kiri (dengan tombol kamera untuk ganti foto)
-          Stack(
-            alignment: Alignment.bottomRight,
-            children: [
-              CircleAvatar(
-                radius: 36,
-                backgroundColor: AppColors.primarySoft,
-                backgroundImage: _getAvatarImage(user.fotoProfil),
-                child: (user.fotoProfil == null || user.fotoProfil!.isEmpty)
-                    ? Text(
-                        user.namaPengguna.isNotEmpty ? user.namaPengguna[0].toUpperCase() : 'U',
-                        style: AppTextStyles.headlineLg.copyWith(color: AppColors.primary, fontSize: 26),
-                      )
-                    : null,
-              ),
-              if (onGantiFoto != null)
-                InkWell(
-                  onTap: onGantiFoto,
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    child: const Icon(Icons.camera_alt_rounded, size: 13, color: Colors.white),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(width: 14),
-
-          // Nama & NIM di Kanan
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  user.namaPengguna,
-                  style: AppTextStyles.titleMd.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  'NIM: ${user.nim}',
-                  style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted, fontSize: 13),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    'Mahasiswa Aktif',
-                    style: AppTextStyles.labelSm.copyWith(
-                      color: AppColors.primary,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Tombol Pengaturan di Pojok Kanan
-          if (onSettings != null)
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: IconButton(
-                padding: EdgeInsets.zero,
-                icon: const Icon(Icons.settings_outlined, color: AppColors.text, size: 20),
-                onPressed: onSettings,
-                tooltip: 'Pengaturan Akun',
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   ImageProvider? _getAvatarImage(String? foto) {
     if (foto == null || foto.trim().isEmpty) return null;
     final trimmed = foto.trim();
-    if (trimmed.startsWith('assets/')) {
-      return AssetImage(trimmed);
+    if (trimmed.startsWith('assets/')) return AssetImage(trimmed);
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return NetworkImage(trimmed);
     }
-    return NetworkImage(trimmed);
+    if (trimmed.startsWith('profiles/') || trimmed.startsWith('storage/')) {
+      final cleanPath =
+          trimmed.startsWith('storage/') ? trimmed : 'storage/$trimmed';
+      final rootUrl = AppConfig.baseUrl.replaceAll('/api/v1', '');
+      return NetworkImage('$rootUrl/$cleanPath');
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final avatarImage = _getAvatarImage(user.fotoProfil);
+    final initial = user.namaPengguna.trim().isNotEmpty
+        ? user.namaPengguna.trim()[0].toUpperCase()
+        : '?';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+      child: ClayCard(
+        padding: const EdgeInsets.all(16),
+        borderRadius: 28,
+        child: Row(
+          children: [
+            // Avatar + Camera Badge
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                GestureDetector(
+                  onTap: onGantiFoto,
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.primaryContainer,
+                      border: Border.all(color: Colors.white, width: 2.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primary.withValues(alpha: 0.14),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                      image: avatarImage != null
+                          ? DecorationImage(
+                              image: avatarImage,
+                              fit: BoxFit.cover,
+                            )
+                          : null,
+                    ),
+                    child: avatarImage == null
+                        ? Center(
+                            child: Text(
+                              initial,
+                              style: AppTextStyles.headlineMd.copyWith(
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          )
+                        : null,
+                  ),
+                ),
+                if (onGantiFoto != null)
+                  Positioned(
+                    bottom: -2,
+                    right: -2,
+                    child: GestureDetector(
+                      onTap: onGantiFoto,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [AppColors.primaryStart, AppColors.primary],
+                          ),
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        child: const Icon(
+                          Icons.photo_camera_rounded,
+                          size: 12,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(width: 14),
+
+            // Name + NIM + Mahasiswa Aktif chip
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    user.namaPengguna,
+                    style: AppTextStyles.titleMd,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'NIM: ${user.nim}',
+                    style: AppTextStyles.labelSm.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryContainer,
+                      borderRadius: BorderRadius.circular(9999),
+                    ),
+                    child: Text(
+                      'Mahasiswa Aktif',
+                      style: AppTextStyles.labelSm.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            if (onSettings != null) ...[
+              const SizedBox(width: 8),
+              ClayIconButton(
+                icon: Icons.settings_rounded,
+                tooltip: 'Pengaturan profil',
+                onPressed: onSettings,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }
