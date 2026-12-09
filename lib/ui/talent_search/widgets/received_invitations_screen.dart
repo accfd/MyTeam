@@ -1989,7 +1989,7 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
                           ],
                         ),
                       ),
-                      ApplicationStatusBadge(status: app.statusPengajuan),
+                      TeamStatusBadge(status: app.statusPengajuan),
                     ],
                   ),
                 ),
