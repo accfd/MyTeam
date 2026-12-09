@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/clay_widgets.dart';
 import '../../../utils/validators.dart';
 import '../../../data/model/pengalaman_model.dart';
 
-/// Modal Bottom Sheet Tambah / Edit Riwayat Pengalaman (FR-05)
+/// Modal Bottom Sheet Tambah / Edit Riwayat Pengalaman — Stitch "MyTeam — Tambah Riwayat Pengalaman" (FR-05)
 class FormPengalamanDialog extends StatefulWidget {
   final PengalamanModel? item;
   final Future<bool> Function({
@@ -34,6 +35,7 @@ class FormPengalamanDialog extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
+      barrierColor: AppColors.onSurface.withValues(alpha: 0.5),
       builder: (ctx) => FormPengalamanDialog(item: item, onSave: onSave),
     );
   }
@@ -53,10 +55,15 @@ class _FormPengalamanDialogState extends State<FormPengalamanDialog> {
   @override
   void initState() {
     super.initState();
-    _kegiatanCtrl = TextEditingController(text: widget.item?.namaKegiatan ?? '');
+    _kegiatanCtrl =
+        TextEditingController(text: widget.item?.namaKegiatan ?? '');
     _peranCtrl = TextEditingController(text: widget.item?.peran ?? '');
-    _tahunCtrl = TextEditingController(text: '${widget.item?.tahun ?? DateTime.now().year}');
-    _descCtrl = TextEditingController(text: widget.item?.deskripsiPengalaman ?? '');
+    _tahunCtrl = TextEditingController(
+      text: '${widget.item?.tahun ?? DateTime.now().year}',
+    );
+    _descCtrl = TextEditingController(
+      text: widget.item?.deskripsiPengalaman ?? '',
+    );
   }
 
   @override
@@ -80,7 +87,7 @@ class _FormPengalamanDialogState extends State<FormPengalamanDialog> {
       tahun: parsedTahun,
       deskripsi: _descCtrl.text.trim(),
     );
-    setState(() => _isSaving = false);
+    if (mounted) setState(() => _isSaving = false);
 
     if (mounted) {
       if (ok) {
@@ -88,7 +95,7 @@ class _FormPengalamanDialogState extends State<FormPengalamanDialog> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Riwayat pengalaman berhasil disimpan!'),
-            backgroundColor: AppColors.primaryContainer,
+            backgroundColor: AppColors.primary,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -106,157 +113,124 @@ class _FormPengalamanDialogState extends State<FormPengalamanDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 14,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Drag Handle
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Title Header
-              Row(
+    final maxH = MediaQuery.of(context).size.height * 0.9;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxH),
+        child: ClayBottomSheetContainer(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            MediaQuery.of(context).padding.bottom + 20,
+          ),
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.primarySoft,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.history_edu_rounded, color: AppColors.primary, size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.item == null ? 'Tambah Riwayat Pengalaman' : 'Edit Pengalaman',
-                          style: AppTextStyles.titleMd.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
+                  // Header
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primaryContainer,
+                          shape: BoxShape.circle,
                         ),
-                        Text('Kegiatan lomba, riset, atau proyek yang pernah diikuti', style: AppTextStyles.bodySm),
-                      ],
+                        child: const Icon(
+                          Icons.workspace_premium_rounded,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.item == null
+                                  ? 'Tambah Riwayat Pengalaman'
+                                  : 'Edit Riwayat Pengalaman',
+                              style: AppTextStyles.headlineMd,
+                            ),
+                            Text(
+                              'Kegiatan lomba, riset, atau proyek yang pernah diikuti',
+                              style: AppTextStyles.bodyMd.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ClayIconButton(
+                        icon: Icons.close_rounded,
+                        size: 36,
+                        iconSize: 18,
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  ClayTextField(
+                    controller: _kegiatanCtrl,
+                    hint: 'Nama Kegiatan / Lomba / Proyek',
+                    prefixIcon: Icons.emoji_events_rounded,
+                    validator: (v) =>
+                        Validators.validateMinLength(v, 'Nama kegiatan', 3),
+                  ),
+                  const SizedBox(height: 12),
+
+                  ClayTextField(
+                    controller: _peranCtrl,
+                    hint: 'Peran dalam Tim',
+                    prefixIcon: Icons.badge_rounded,
+                    validator: (v) =>
+                        Validators.validateMinLength(v, 'Peran kegiatan', 2),
+                  ),
+                  const SizedBox(height: 12),
+
+                  Text('Tahun Pelaksanaan', style: AppTextStyles.labelMd),
+                  const SizedBox(height: 6),
+                  ClayTextField(
+                    controller: _tahunCtrl,
+                    hint: 'Contoh: 2026',
+                    prefixIcon: Icons.calendar_today_rounded,
+                    keyboardType: TextInputType.number,
+                    validator: Validators.validateTahun,
+                  ),
+                  const SizedBox(height: 12),
+
+                  ClayTextField(
+                    controller: _descCtrl,
+                    hint: 'Deskripsi Pengalaman & Kontribusi',
+                    prefixIcon: Icons.notes_rounded,
+                    maxLines: 3,
+                    validator: (v) => Validators.validateMinLength(
+                      v,
+                      'Deskripsi pengalaman',
+                      5,
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
-                    onPressed: () => Navigator.pop(context),
+                  const SizedBox(height: 20),
+
+                  ClayButton(
+                    label: 'Simpan Pengalaman',
+                    icon: Icons.check_circle_rounded,
+                    isLoading: _isSaving,
+                    onPressed: _isSaving ? null : _submit,
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              const Divider(height: 1, color: AppColors.border),
-              const SizedBox(height: 16),
-
-              // Nama Kegiatan
-              TextFormField(
-                controller: _kegiatanCtrl,
-                style: AppTextStyles.bodyMd,
-                validator: (v) => Validators.validateMinLength(v, 'Nama kegiatan', 3),
-                decoration: InputDecoration(
-                  labelText: 'Nama Kegiatan / Lomba / Proyek',
-                  hintText: 'Contoh: GEMASTIK XVII / PIMNAS 37 / PKM-KC',
-                  prefixIcon: const Icon(Icons.emoji_events_outlined, color: AppColors.textMuted, size: 20),
-                  filled: true,
-                  fillColor: AppColors.background,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Peran dalam Tim (Baris 1)
-              TextFormField(
-                controller: _peranCtrl,
-                style: AppTextStyles.bodyMd,
-                validator: (v) => Validators.validateMinLength(v, 'Peran kegiatan', 2),
-                decoration: InputDecoration(
-                  labelText: 'Peran dalam Tim',
-                  hintText: 'Contoh: Mobile Developer / Ketua Tim',
-                  prefixIcon: const Icon(Icons.person_pin_outlined, color: AppColors.textMuted, size: 20),
-                  filled: true,
-                  fillColor: AppColors.background,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Tahun Pelaksanaan (Baris 2)
-              TextFormField(
-                controller: _tahunCtrl,
-                style: AppTextStyles.bodyMd,
-                keyboardType: TextInputType.number,
-                validator: Validators.validateTahun,
-                decoration: InputDecoration(
-                  labelText: 'Tahun Pelaksanaan',
-                  hintText: 'Contoh: 2025',
-                  prefixIcon: const Icon(Icons.calendar_today_outlined, color: AppColors.textMuted, size: 18),
-                  filled: true,
-                  fillColor: AppColors.background,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Deskripsi Pengalaman
-              TextFormField(
-                controller: _descCtrl,
-                style: AppTextStyles.bodyMd,
-                maxLines: 4,
-                validator: (v) => Validators.validateMinLength(v, 'Deskripsi pengalaman', 10),
-                decoration: InputDecoration(
-                  labelText: 'Deskripsi Pengalaman & Kontribusi',
-                  hintText: 'Jelaskan tugas, teknologi yang digunakan, serta pencapaian selama kegiatan...',
-                  prefixIcon: const Icon(Icons.description_outlined, color: AppColors.textMuted, size: 20),
-                  filled: true,
-                  fillColor: AppColors.background,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Submit Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isSaving ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: _isSaving
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : const Text('Simpan Pengalaman', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
