@@ -385,6 +385,41 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
     );
   }
 
+  int _quotaForPosition(dynamic k) {
+    if (k is Map) {
+      return (k['jumlah_anggota_dibutuhkan'] as num?)?.toInt() ?? 1;
+    }
+    return 1;
+  }
+
+  int _filledCountForPosition(Map<String, dynamic> t, dynamic k) {
+    if (k is! Map) return 0;
+    final posisi = (k['posisi_dibutuhkan'] ?? k['posisi'] ?? '')
+        .toString()
+        .trim()
+        .toLowerCase();
+    final backendFilled = (k['jumlah_terisi'] as num?)?.toInt() ?? 0;
+    if (posisi.isEmpty) return backendFilled;
+
+    final anggota = (t['anggota_tim'] as List<dynamic>? ?? []);
+    var counted = 0;
+    for (final a in anggota) {
+      if (a is Map) {
+        final memberPos = (a['posisi'] ?? '').toString().trim().toLowerCase();
+        if (memberPos == posisi) counted++;
+      }
+    }
+    return counted > backendFilled ? counted : backendFilled;
+  }
+
+  bool _areAllPositionsFull(Map<String, dynamic> t) {
+    final kebutuhan = (t['kebutuhan_tim'] as List<dynamic>? ?? []);
+    if (kebutuhan.isEmpty) return false;
+    return kebutuhan.every(
+      (k) => _filledCountForPosition(t, k) >= _quotaForPosition(k),
+    );
+  }
+
   Widget _buildPositionsSection() {
     final t = _team!;
     final kebutuhan = (t['kebutuhan_tim'] as List<dynamic>? ?? []);
@@ -423,9 +458,9 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
           ...kebutuhan.map((k) {
             final posisi =
                 (k['posisi_dibutuhkan'] ?? k['posisi'] ?? 'Anggota').toString();
-            final jumlah =
-                (k['jumlah_anggota_dibutuhkan'] as num?)?.toInt() ?? 1;
-            final terisi = (k['jumlah_terisi'] as num?)?.toInt() ?? 0;
+            final jumlah = _quotaForPosition(k);
+            final terisi = _filledCountForPosition(t, k);
+            final isFull = jumlah > 0 && terisi >= jumlah;
             final progress =
                 jumlah > 0 ? (terisi / jumlah).clamp(0.0, 1.0) : 0.0;
             final skills = (k['keahlian_dibutuhkan'] ?? '')
@@ -440,7 +475,7 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
               child: ClayCard(
                 borderRadius: 28,
                 padding: const EdgeInsets.all(16),
-                onTap: isDisabled
+                onTap: (isDisabled || isFull)
                     ? null
                     : () => _handleAjukanBergabung(initialPosisi: posisi),
                 child: Column(
@@ -452,13 +487,43 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
                         Expanded(
                           child: Text(posisi, style: AppTextStyles.titleMd),
                         ),
-                        Text(
-                          '$terisi/$jumlah terisi',
-                          style: AppTextStyles.labelSm.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w600,
+                        if (isFull) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryContainer,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 13,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Terisi ($terisi/$jumlah)',
+                                  style: AppTextStyles.labelSm.copyWith(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                        ] else
+                          Text(
+                            '$terisi/$jumlah terisi',
+                            style: AppTextStyles.labelSm.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                       ],
                     ),
                     if (skills.isNotEmpty) ...[
@@ -793,8 +858,10 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
     final hasPending = userStatus['has_pending_application'] == true;
     final statusTim = (t['status_tim'] as String? ?? 'terbuka').toLowerCase();
     final isClosed = statusTim == 'ditutup';
+    final allPositionsFull = _areAllPositionsFull(t);
 
-    final isDisabled = isPembuat || isAnggota || hasPending || isClosed;
+    final isDisabled =
+        isPembuat || isAnggota || hasPending || isClosed || allPositionsFull;
 
     String buttonLabel = 'Ajukan Bergabung';
     if (isPembuat) {
@@ -805,6 +872,8 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
       buttonLabel = 'Menunggu Konfirmasi';
     } else if (isClosed) {
       buttonLabel = 'Perekrutan Telah Ditutup';
+    } else if (allPositionsFull) {
+      buttonLabel = 'Semua Posisi Telah Terisi';
     }
 
     return Container(
@@ -836,7 +905,14 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
   void _handleAjukanBergabung({String? initialPosisi}) {
     if (_team == null) return;
     final t = _team!;
-    final kebutuhan = (t['kebutuhan_tim'] as List<dynamic>? ?? []);
+    final rawKebutuhan = (t['kebutuhan_tim'] as List<dynamic>? ?? []);
+    final availableKebutuhan = rawKebutuhan.where((k) {
+      final quota = _quotaForPosition(k);
+      final filled = _filledCountForPosition(t, k);
+      return filled < quota;
+    }).toList();
+    final kebutuhan =
+        availableKebutuhan.isNotEmpty ? availableKebutuhan : rawKebutuhan;
 
     showModalBottomSheet(
       context: context,
