@@ -6,7 +6,6 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
 import '../../core/widgets/main_header_app_bar.dart';
 import '../../auth/widgets/logout_confirmation_sheet.dart';
-import '../../../data/model/data_diri_model.dart';
 import '../../../data/model/platform_upload_file.dart';
 import '../../../data/model/talent_member_model.dart';
 import '../../../data/model/tim_diikuti_model.dart';
@@ -20,7 +19,6 @@ import 'form_keahlian_dialog.dart';
 import 'form_minat_dialog.dart';
 import 'form_pengalaman_dialog.dart';
 import 'form_medsos_dialog.dart';
-import '../../team_feed/widgets/my_applications_screen.dart';
 import '../../talent_search/widgets/invite_member_bottom_sheet.dart';
 import '../../team_management/utils/media_permission_helper.dart';
 
@@ -172,6 +170,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     return RefreshIndicator(
                       onRefresh: () => _viewModel.loadProfile(
                         idPenggunaOverride: _targetUserId,
+                        silent: true,
                       ),
                       color: AppColors.primary,
                       child: NestedScrollView(
@@ -179,12 +178,56 @@ class _ProfileScreenState extends State<ProfileScreen>
                           SliverToBoxAdapter(
                             child: ProfileHeaderCard(
                               user: profile.pengguna,
-                              onGantiFoto:
-                                  !_isVisiting ? _showGantiFotoDialog : null,
+                              onGantiFoto: null,
                               onSettings:
                                   !_isVisiting ? _showSettingsSheet : null,
                             ),
                           ),
+                          if (_viewModel.isOfflineData)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                                child: ClayInsetBox(
+                                  borderRadius: 16,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.cloud_off_rounded,
+                                        size: 16,
+                                        color: AppColors.onSecondaryContainer,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          'Mode offline · Menampilkan data tersimpan',
+                                          style: AppTextStyles.labelSm.copyWith(
+                                            color: AppColors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: () => _viewModel.loadProfile(
+                                          idPenggunaOverride: _targetUserId,
+                                          silent: true,
+                                        ),
+                                        child: Text(
+                                          'Coba lagi',
+                                          style: AppTextStyles.labelSm.copyWith(
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
                           SliverPersistentHeader(
                             pinned: true,
                             delegate: _SliverTabBarDelegate(_tabController),
@@ -278,76 +321,89 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // ─── TAB 1: TENTANG & KONTAK & TAUTAN ──────────────────────────────────────
+  // ─── TAB 1: DATA DIRI & AKADEMIK, MEDIA SOSIAL, TIM DIIKUTI ───────────────
   Widget _buildTentangTab() {
     final profile = _viewModel.profile!;
     final dataDiri = profile.dataDiri;
     final medsosList = profile.mediaSosial;
     final hasBio = dataDiri?.deskripsiSingkat != null &&
         dataDiri!.deskripsiSingkat.trim().isNotEmpty;
+    final hasKontak =
+        dataDiri?.kontak != null && dataDiri!.kontak.trim().isNotEmpty;
+    final prodi = (dataDiri?.programStudi != null &&
+            dataDiri!.programStudi.isNotEmpty)
+        ? dataDiri.programStudi
+        : 'Sistem Informasi';
+    final fakultas =
+        (dataDiri?.fakultas != null && dataDiri!.fakultas.isNotEmpty)
+            ? dataDiri.fakultas
+            : 'Teknologi Informasi';
+    final ipk = dataDiri != null ? dataDiri.ipk.toStringAsFixed(2) : '0.00';
 
     return ListView(
       padding: EdgeInsets.fromLTRB(20, 8, 20, _bottomScrollPadding),
       children: [
-        // Card: Tentang Saya
+        // Card 1 (FR-01): Data Diri & Akademik (Read-Only Showcase)
         _buildSectionCard(
-          title: 'Tentang Saya',
+          title: 'Data Diri & Akademik',
           icon: Icons.person_rounded,
-          action: !_isVisiting
-              ? _EditActionLink(
-                  label: 'Edit',
-                  icon: Icons.edit_rounded,
-                  onTap: () => EditDataDiriDialog.show(
-                    context,
-                    dataDiri: dataDiri,
-                    onSave: _viewModel.updateDataDiri,
-                  ),
-                )
-              : null,
-          child: Text(
-            hasBio
-                ? dataDiri.deskripsiSingkat
-                : 'Belum ada deskripsi singkat. Tambahkan bio agar calon rekan tim dapat mengenal Anda lebih dekat.',
-            style: AppTextStyles.bodyMd.copyWith(
-              color: hasBio ? AppColors.onSurfaceVariant : AppColors.textMuted,
-              height: 1.55,
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Card: Akademik
-        _buildAkademikCard(dataDiri),
-        const SizedBox(height: 16),
-
-        // Card: Kontak & Tautan
-        _buildSectionCard(
-          title: 'Kontak & Tautan',
-          icon: Icons.alternate_email_rounded,
-          action: !_isVisiting
-              ? _EditActionLink(
-                  label: 'Tambah',
-                  icon: Icons.add_rounded,
-                  onTap: () => FormMedsosDialog.show(
-                    context,
-                    onSave: _viewModel.addMediaSosial,
-                  ),
-                )
-              : null,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // WhatsApp inset row
+              // Sub-bagian: Deskripsi Singkat (Bio)
+              Text(
+                'Tentang Saya',
+                style: AppTextStyles.labelSm.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                hasBio
+                    ? dataDiri.deskripsiSingkat
+                    : 'Belum ada deskripsi singkat. Atur biodata melalui menu Pengaturan Profil.',
+                style: AppTextStyles.bodyMd.copyWith(
+                  color: hasBio ? AppColors.onSurfaceVariant : AppColors.textMuted,
+                  height: 1.55,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Divider(
+                height: 1,
+                color: AppColors.outline.withValues(alpha: 0.45),
+              ),
+              const SizedBox(height: 14),
+
+              // Sub-bagian: Informasi Akademik
+              _buildAkademikRow(
+                icon: Icons.menu_book_rounded,
+                iconBg: AppColors.primaryContainer,
+                iconColor: AppColors.primary,
+                label: 'Program Studi',
+                value: prodi,
+              ),
+              const SizedBox(height: 10),
+              _buildAkademikRow(
+                icon: Icons.account_balance_rounded,
+                iconBg: AppColors.tertiaryContainer,
+                iconColor: AppColors.onTertiaryContainer,
+                label: 'Fakultas',
+                value: fakultas,
+              ),
+              const SizedBox(height: 10),
+              _buildAkademikRow(
+                icon: Icons.grade_rounded,
+                iconBg: AppColors.secondaryContainer,
+                iconColor: AppColors.onSecondaryContainer,
+                label: 'Indeks Prestasi Kumulatif',
+                value: 'IPK: $ipk',
+              ),
+              const SizedBox(height: 10),
+
+              // Sub-bagian: Kontak (WhatsApp / No. HP)
               GestureDetector(
-                onTap: (dataDiri?.kontak != null &&
-                        dataDiri!.kontak.trim().isNotEmpty)
-                    ? () => _openWhatsApp(dataDiri.kontak)
-                    : (!_isVisiting
-                        ? () => EditDataDiriDialog.show(
-                              context,
-                              dataDiri: dataDiri,
-                              onSave: _viewModel.updateDataDiri,
-                            )
-                        : null),
+                onTap: hasKontak ? () => _openWhatsApp(dataDiri.kontak) : null,
                 child: ClayInsetBox(
                   borderRadius: 20,
                   padding: const EdgeInsets.all(12),
@@ -372,37 +428,24 @@ class _ProfileScreenState extends State<ProfileScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'WhatsApp',
+                              'Kontak (WhatsApp)',
                               style: AppTextStyles.labelSm.copyWith(
                                 color: AppColors.onSurfaceVariant,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
                             Text(
-                              (dataDiri?.kontak != null &&
-                                      dataDiri!.kontak.trim().isNotEmpty)
-                                  ? dataDiri.kontak
-                                  : 'Belum diisi',
-                              style: AppTextStyles.bodyMd,
+                              hasKontak ? dataDiri.kontak : 'Belum diisi',
+                              style: AppTextStyles.labelLg.copyWith(
+                                color: hasKontak
+                                    ? AppColors.onSurface
+                                    : AppColors.textMuted,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      if (!_isVisiting)
-                        GestureDetector(
-                          onTap: () => EditDataDiriDialog.show(
-                            context,
-                            dataDiri: dataDiri,
-                            onSave: _viewModel.updateDataDiri,
-                          ),
-                          child: const Icon(
-                            Icons.edit_outlined,
-                            size: 18,
-                            color: AppColors.primary,
-                          ),
-                        )
-                      else if (dataDiri?.kontak != null &&
-                          dataDiri!.kontak.trim().isNotEmpty)
+                      if (hasKontak)
                         const Icon(
                           Icons.open_in_new_rounded,
                           size: 16,
@@ -412,217 +455,103 @@ class _ProfileScreenState extends State<ProfileScreen>
                   ),
                 ),
               ),
-
-              if (medsosList.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                ...medsosList.map((m) {
-                  final lower = m.namaMediaSosial.toLowerCase();
-                  final isGithub =
-                      lower.contains('github') || lower.contains('gitlab');
-                  final isLinkedin = lower.contains('linkedin');
-                  final iconBg = isGithub
-                      ? AppColors.tertiaryContainer
-                      : (isLinkedin
-                          ? AppColors.secondaryContainer
-                          : AppColors.primaryContainer);
-                  final iconFg = isGithub
-                      ? AppColors.onTertiaryContainer
-                      : (isLinkedin
-                          ? AppColors.onSecondaryContainer
-                          : AppColors.primary);
-                  final iconData = isGithub
-                      ? Icons.code_rounded
-                      : (isLinkedin ? Icons.work_rounded : Icons.link_rounded);
-
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: GestureDetector(
-                      onTap: () => _openUrl(m.linkMediaSosial),
-                      child: ClayInsetBox(
-                        borderRadius: 20,
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                color: iconBg,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(iconData, size: 18, color: iconFg),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    m.namaMediaSosial,
-                                    style: AppTextStyles.labelSm.copyWith(
-                                      color: AppColors.onSurfaceVariant,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  Text(
-                                    m.linkMediaSosial,
-                                    style: AppTextStyles.bodyMd,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (!_isVisiting) ...[
-                              const SizedBox(width: 6),
-                              ClayIconButton(
-                                icon: Icons.edit_rounded,
-                                iconColor: AppColors.primary,
-                                size: 32,
-                                iconSize: 15,
-                                onPressed: () => FormMedsosDialog.show(
-                                  context,
-                                  item: m,
-                                  onSave: (nama, link) =>
-                                      _viewModel.updateMediaSosial(
-                                        m.idMediaSosial,
-                                        nama,
-                                        link,
-                                      ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              ClayIconButton(
-                                icon: Icons.delete_outline_rounded,
-                                iconColor: AppColors.onError,
-                                size: 32,
-                                iconSize: 15,
-                                onPressed: () => _confirmDelete(
-                                  judul: 'Tautan',
-                                  itemTitle: m.namaMediaSosial,
-                                  pesan:
-                                      'akan dihapus permanen dari daftar kontak profil Anda.',
-                                  onConfirm: () => _viewModel.deleteMediaSosial(
-                                    m.idMediaSosial,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ],
             ],
           ),
         ),
+        const SizedBox(height: 16),
 
-        if (_isVisiting) ...[
-          const SizedBox(height: 16),
-          _buildTimDiikutiCard(profile.timDiikuti),
-        ],
+        // Card 2 (FR-03): Media Sosial & Portofolio (Read-Only Showcase)
+        _buildSectionCard(
+          title: 'Media Sosial & Portofolio',
+          icon: Icons.alternate_email_rounded,
+          child: medsosList.isEmpty
+              ? _buildEmptyState(
+                  _isVisiting
+                      ? 'Belum ada tautan media sosial atau portofolio.'
+                      : 'Belum ada tautan media sosial. Tambahkan melalui menu Pengaturan Profil.',
+                )
+              : Column(
+                  children: medsosList.asMap().entries.map((entry) {
+                    final isLast = entry.key == medsosList.length - 1;
+                    final m = entry.value;
+                    final lower = m.namaMediaSosial.toLowerCase();
+                    final isGithub =
+                        lower.contains('github') || lower.contains('gitlab');
+                    final isLinkedin = lower.contains('linkedin');
+                    final iconBg = isGithub
+                        ? AppColors.tertiaryContainer
+                        : (isLinkedin
+                            ? AppColors.secondaryContainer
+                            : AppColors.primaryContainer);
+                    final iconFg = isGithub
+                        ? AppColors.onTertiaryContainer
+                        : (isLinkedin
+                            ? AppColors.onSecondaryContainer
+                            : AppColors.primary);
+                    final iconData = isGithub
+                        ? Icons.code_rounded
+                        : (isLinkedin
+                            ? Icons.work_rounded
+                            : Icons.link_rounded);
 
-        if (!_isVisiting) ...[
-          const SizedBox(height: 18),
-          GestureDetector(
-            onTap: () => LogoutConfirmationSheet.show(
-              context,
-              nama: profile.pengguna.namaPengguna,
-              nim: profile.pengguna.nim,
-            ),
-            child: Container(
-              width: double.infinity,
-              height: 52,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(9999),
-                border: Border.all(color: AppColors.error, width: 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.08),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.logout_rounded,
-                    color: AppColors.onError,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Keluar',
-                    style: AppTextStyles.labelLg.copyWith(
-                      color: AppColors.onError,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
+                      child: GestureDetector(
+                        onTap: () => _openUrl(m.linkMediaSosial),
+                        child: ClayInsetBox(
+                          borderRadius: 20,
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: iconBg,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(iconData, size: 18, color: iconFg),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      m.namaMediaSosial,
+                                      style: AppTextStyles.labelSm.copyWith(
+                                        color: AppColors.onSurfaceVariant,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    Text(
+                                      m.linkMediaSosial,
+                                      style: AppTextStyles.bodyMd,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.open_in_new_rounded,
+                                size: 16,
+                                color: AppColors.primary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+        ),
+        const SizedBox(height: 16),
+
+        // Card 3 (FR-07): Tim yang Diikuti (tampil di Profil Saya & Profil Calon Anggota)
+        _buildTimDiikutiCard(profile.timDiikuti),
       ],
-    );
-  }
-
-  Widget _buildAkademikCard(DataDiriModel? dataDiri) {
-    final prodi = (dataDiri?.programStudi != null &&
-            dataDiri!.programStudi.isNotEmpty)
-        ? dataDiri.programStudi
-        : 'Sistem Informasi';
-    final fakultas =
-        (dataDiri?.fakultas != null && dataDiri!.fakultas.isNotEmpty)
-            ? dataDiri.fakultas
-            : 'Teknologi Informasi';
-    final ipk = dataDiri != null ? dataDiri.ipk.toStringAsFixed(2) : '0.00';
-
-    return _buildSectionCard(
-      title: 'Akademik',
-      icon: Icons.school_rounded,
-      action: !_isVisiting
-          ? _EditActionLink(
-              label: 'Edit',
-              icon: Icons.edit_rounded,
-              onTap: () => EditDataDiriDialog.show(
-                context,
-                dataDiri: dataDiri,
-                onSave: _viewModel.updateDataDiri,
-              ),
-            )
-          : null,
-      child: Column(
-        children: [
-          _buildAkademikRow(
-            icon: Icons.menu_book_rounded,
-            iconBg: AppColors.primaryContainer,
-            iconColor: AppColors.primary,
-            label: 'Program Studi',
-            value: prodi,
-          ),
-          const SizedBox(height: 10),
-          _buildAkademikRow(
-            icon: Icons.account_balance_rounded,
-            iconBg: AppColors.tertiaryContainer,
-            iconColor: AppColors.onTertiaryContainer,
-            label: 'Fakultas',
-            value: fakultas,
-          ),
-          const SizedBox(height: 10),
-          _buildAkademikRow(
-            icon: Icons.grade_rounded,
-            iconBg: AppColors.secondaryContainer,
-            iconColor: AppColors.onSecondaryContainer,
-            label: 'Indeks Prestasi Kumulatif',
-            value: 'IPK: $ipk',
-          ),
-        ],
-      ),
     );
   }
 
@@ -670,11 +599,10 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // ─── TAB 2: MINAT ──────────────────────────────────────────────────────────
+  // ─── TAB 2: MINAT (Read-Only Showcase) ─────────────────────────────────────
   Widget _buildMinatTab() {
     final profile = _viewModel.profile!;
     final minatList = profile.minat;
-    final isOwner = !_isVisiting;
 
     return ListView(
       padding: EdgeInsets.fromLTRB(20, 8, 20, _bottomScrollPadding),
@@ -682,18 +610,12 @@ class _ProfileScreenState extends State<ProfileScreen>
         _buildSectionCard(
           title: 'Minat',
           icon: Icons.grid_view_rounded,
-          action: isOwner
-              ? _EditActionLink(
-                  label: 'Tambah',
-                  icon: Icons.add_rounded,
-                  onTap: () => FormMinatDialog.show(
-                    context,
-                    onSave: _viewModel.addMinat,
-                  ),
-                )
-              : null,
           child: minatList.isEmpty
-              ? _buildEmptyState('Belum ada minat bidang yang ditambahkan.')
+              ? _buildEmptyState(
+                  _isVisiting
+                      ? 'Belum ada minat bidang yang ditambahkan.'
+                      : 'Belum ada minat bidang. Tambahkan melalui menu Pengaturan Profil.',
+                )
               : Column(
                   children: List.generate(minatList.length, (i) {
                     final item = minatList[i];
@@ -704,58 +626,21 @@ class _ProfileScreenState extends State<ProfileScreen>
                       child: ClayInsetBox(
                         borderRadius: 20,
                         padding: const EdgeInsets.all(14),
-                        child: Row(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.minat,
-                                    style: AppTextStyles.titleMd,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    item.deskripsiMinat,
-                                    style: AppTextStyles.bodyMd.copyWith(
-                                      color: AppColors.onSurfaceVariant,
-                                      height: 1.5,
-                                    ),
-                                  ),
-                                ],
+                            Text(
+                              item.minat,
+                              style: AppTextStyles.titleMd,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              item.deskripsiMinat,
+                              style: AppTextStyles.bodyMd.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                                height: 1.5,
                               ),
                             ),
-                            if (isOwner) ...[
-                              const SizedBox(width: 8),
-                              ClayIconButton(
-                                icon: Icons.edit_rounded,
-                                iconColor: AppColors.primary,
-                                size: 36,
-                                iconSize: 17,
-                                onPressed: () => FormMinatDialog.show(
-                                  context,
-                                  item: item,
-                                  onSave: (minat, desc) => _viewModel
-                                      .updateMinat(item.idMinat, minat, desc),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              ClayIconButton(
-                                icon: Icons.delete_outline_rounded,
-                                iconColor: AppColors.onError,
-                                size: 36,
-                                iconSize: 17,
-                                onPressed: () => _confirmDelete(
-                                  judul: 'Minat',
-                                  itemTitle: item.minat,
-                                  pesan:
-                                      'akan dihapus permanen dari daftar minat profil Anda.',
-                                  onConfirm: () =>
-                                      _viewModel.deleteMinat(item.idMinat),
-                                ),
-                              ),
-                            ],
                           ],
                         ),
                       ),
@@ -767,11 +652,10 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // ─── TAB 3: KEAHLIAN ───────────────────────────────────────────────────────
+  // ─── TAB 3: KEAHLIAN (Read-Only Showcase) ──────────────────────────────────
   Widget _buildKeahlianTab() {
     final profile = _viewModel.profile!;
     final keahlianList = profile.keahlian;
-    final isOwner = !_isVisiting;
 
     return ListView(
       padding: EdgeInsets.fromLTRB(20, 8, 20, _bottomScrollPadding),
@@ -779,18 +663,12 @@ class _ProfileScreenState extends State<ProfileScreen>
         _buildSectionCard(
           title: 'Keahlian',
           icon: Icons.auto_awesome_rounded,
-          action: isOwner
-              ? _EditActionLink(
-                  label: 'Tambah',
-                  icon: Icons.add_rounded,
-                  onTap: () => FormKeahlianDialog.show(
-                    context,
-                    onSave: _viewModel.addKeahlian,
-                  ),
-                )
-              : null,
           child: keahlianList.isEmpty
-              ? _buildEmptyState('Belum ada keahlian yang ditambahkan.')
+              ? _buildEmptyState(
+                  _isVisiting
+                      ? 'Belum ada keahlian yang ditambahkan.'
+                      : 'Belum ada keahlian. Tambahkan melalui menu Pengaturan Profil.',
+                )
               : Column(
                   children: List.generate(keahlianList.length, (i) {
                     final item = keahlianList[i];
@@ -801,58 +679,21 @@ class _ProfileScreenState extends State<ProfileScreen>
                       child: ClayInsetBox(
                         borderRadius: 20,
                         padding: const EdgeInsets.all(14),
-                        child: Row(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    item.keahlian,
-                                    style: AppTextStyles.titleMd,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    item.deskripsiKeahlian,
-                                    style: AppTextStyles.bodyMd.copyWith(
-                                      color: AppColors.onSurfaceVariant,
-                                      height: 1.5,
-                                    ),
-                                  ),
-                                ],
+                            Text(
+                              item.keahlian,
+                              style: AppTextStyles.titleMd,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              item.deskripsiKeahlian,
+                              style: AppTextStyles.bodyMd.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                                height: 1.5,
                               ),
                             ),
-                            if (isOwner) ...[
-                              const SizedBox(width: 8),
-                              ClayIconButton(
-                                icon: Icons.edit_rounded,
-                                iconColor: AppColors.primary,
-                                size: 36,
-                                iconSize: 17,
-                                onPressed: () => FormKeahlianDialog.show(
-                                  context,
-                                  item: item,
-                                  onSave: (k, desc) => _viewModel
-                                      .updateKeahlian(item.idKeahlian, k, desc),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              ClayIconButton(
-                                icon: Icons.delete_outline_rounded,
-                                iconColor: AppColors.onError,
-                                size: 36,
-                                iconSize: 17,
-                                onPressed: () => _confirmDelete(
-                                  judul: 'Keahlian',
-                                  itemTitle: item.keahlian,
-                                  pesan:
-                                      'akan dihapus permanen dari daftar keahlian profil Anda.',
-                                  onConfirm: () => _viewModel
-                                      .deleteKeahlian(item.idKeahlian),
-                                ),
-                              ),
-                            ],
                           ],
                         ),
                       ),
@@ -864,11 +705,10 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // ─── TAB 4: PENGALAMAN ─────────────────────────────────────────────────────
+  // ─── TAB 4: PENGALAMAN (Read-Only Showcase) ────────────────────────────────
   Widget _buildPengalamanTab() {
     final profile = _viewModel.profile!;
     final pengalamanList = profile.pengalaman;
-    final isOwner = !_isVisiting;
 
     return ListView(
       padding: EdgeInsets.fromLTRB(20, 8, 20, _bottomScrollPadding),
@@ -876,29 +716,12 @@ class _ProfileScreenState extends State<ProfileScreen>
         _buildSectionCard(
           title: 'Pengalaman',
           icon: Icons.workspace_premium_rounded,
-          action: isOwner
-              ? _EditActionLink(
-                  label: 'Tambah',
-                  icon: Icons.add_rounded,
-                  onTap: () => FormPengalamanDialog.show(
-                    context,
-                    onSave: ({
-                      required namaKegiatan,
-                      required peran,
-                      required tahun,
-                      required deskripsi,
-                    }) =>
-                        _viewModel.addPengalaman(
-                          namaKegiatan,
-                          peran,
-                          tahun,
-                          deskripsi,
-                        ),
-                  ),
-                )
-              : null,
           child: pengalamanList.isEmpty
-              ? _buildEmptyState('Belum ada riwayat pengalaman.')
+              ? _buildEmptyState(
+                  _isVisiting
+                      ? 'Belum ada riwayat pengalaman.'
+                      : 'Belum ada riwayat pengalaman. Tambahkan melalui menu Pengaturan Profil.',
+                )
               : Column(
                   children: List.generate(pengalamanList.length, (i) {
                     final item = pengalamanList[i];
@@ -912,91 +735,33 @@ class _ProfileScreenState extends State<ProfileScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Text(
+                              item.namaKegiatan,
+                              style: AppTextStyles.titleMd,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Peran: ${item.peran}',
+                              style: AppTextStyles.labelSm.copyWith(
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
                             Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item.namaKegiatan,
-                                        style: AppTextStyles.titleMd,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        'Peran: ${item.peran}',
-                                        style: AppTextStyles.labelSm.copyWith(
-                                          color: AppColors.primary,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.calendar_today_rounded,
-                                            size: 13,
-                                            color: AppColors.onSurfaceVariant,
-                                          ),
-                                          const SizedBox(width: 5),
-                                          Text(
-                                            'Tahun ${item.tahun}',
-                                            style: AppTextStyles.labelSm
-                                                .copyWith(
-                                                  color:
-                                                      AppColors.onSurfaceVariant,
-                                                  fontWeight: FontWeight.w500,
-                                                ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
+                                const Icon(
+                                  Icons.calendar_today_rounded,
+                                  size: 13,
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  'Tahun ${item.tahun}',
+                                  style: AppTextStyles.labelSm.copyWith(
+                                    color: AppColors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
-                                if (isOwner) ...[
-                                  const SizedBox(width: 8),
-                                  ClayIconButton(
-                                    icon: Icons.edit_rounded,
-                                    iconColor: AppColors.primary,
-                                    size: 36,
-                                    iconSize: 17,
-                                    onPressed: () => FormPengalamanDialog.show(
-                                      context,
-                                      item: item,
-                                      onSave: ({
-                                        required namaKegiatan,
-                                        required peran,
-                                        required tahun,
-                                        required deskripsi,
-                                      }) =>
-                                          _viewModel.updatePengalaman(
-                                            item.idPengalaman,
-                                            namaKegiatan,
-                                            peran,
-                                            tahun,
-                                            deskripsi,
-                                          ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  ClayIconButton(
-                                    icon: Icons.delete_outline_rounded,
-                                    iconColor: AppColors.onError,
-                                    size: 36,
-                                    iconSize: 17,
-                                    onPressed: () => _confirmDelete(
-                                      judul: 'Pengalaman',
-                                      itemTitle: item.namaKegiatan,
-                                      pesan:
-                                          'akan dihapus permanen dari daftar pengalaman profil Anda.',
-                                      onConfirm: () =>
-                                          _viewModel.deletePengalaman(
-                                            item.idPengalaman,
-                                          ),
-                                    ),
-                                  ),
-                                ],
                               ],
                             ),
                             if (item.deskripsiPengalaman.isNotEmpty) ...[
@@ -1025,26 +790,42 @@ class _ProfileScreenState extends State<ProfileScreen>
       title: 'Tim yang Diikuti',
       icon: Icons.groups_rounded,
       child: timList.isEmpty
-          ? _buildEmptyState('Mahasiswa belum tergabung dalam tim manapun.')
+          ? _buildEmptyState(
+              _isVisiting
+                  ? 'Mahasiswa belum tergabung dalam tim manapun.'
+                  : 'Anda belum membuat atau tergabung dalam tim manapun.',
+            )
           : Column(
-              children: timList.map((t) {
+              children: timList.asMap().entries.map((entry) {
+                final isLast = entry.key == timList.length - 1;
+                final t = entry.value;
+                final isKetua = t.posisi.toLowerCase().contains('ketua');
+                final hasKegiatan = t.namaKegiatan.trim().isNotEmpty;
+
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
                   child: ClayInsetBox(
                     borderRadius: 20,
                     padding: const EdgeInsets.all(12),
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Container(
                           width: 40,
                           height: 40,
-                          decoration: const BoxDecoration(
-                            color: AppColors.primaryContainer,
+                          decoration: BoxDecoration(
+                            color: isKetua
+                                ? AppColors.secondaryContainer
+                                : AppColors.primaryContainer,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            Icons.group_work_rounded,
-                            color: AppColors.primary,
+                          child: Icon(
+                            isKetua
+                                ? Icons.workspace_premium_rounded
+                                : Icons.group_work_rounded,
+                            color: isKetua
+                                ? AppColors.onSecondaryContainer
+                                : AppColors.primary,
                             size: 20,
                           ),
                         ),
@@ -1053,12 +834,70 @@ class _ProfileScreenState extends State<ProfileScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(t.namaTim, style: AppTextStyles.titleMd),
                               Text(
-                                '${t.kategoriKegiatan} · ${t.posisi}',
-                                style: AppTextStyles.bodySm.copyWith(
-                                  color: AppColors.onSurfaceVariant,
+                                t.namaTim,
+                                style: AppTextStyles.titleMd,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (hasKegiatan) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  t.namaKegiatan,
+                                  style: AppTextStyles.bodySm.copyWith(
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
+                              ],
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  if (t.kategoriKegiatan.trim().isNotEmpty)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.tertiaryContainer,
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                      ),
+                                      child: Text(
+                                        t.kategoriKegiatan,
+                                        style: AppTextStyles.labelSm.copyWith(
+                                          color:
+                                              AppColors.onTertiaryContainer,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isKetua
+                                          ? AppColors.secondaryContainer
+                                          : AppColors.primaryContainer,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      t.posisi,
+                                      style: AppTextStyles.labelSm.copyWith(
+                                        color: isKetua
+                                            ? AppColors.onSecondaryContainer
+                                            : AppColors.primary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -1217,7 +1056,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     await _openUrl('https://wa.me/$phone');
   }
 
-  // ─── SETTINGS SHEET ────────────────────────────────────────────────────────
+  // ─── SETTINGS SHEET (PUSAT KELOLA PROFIL 1-TO-1 FR) ───────────────────────
   void _showSettingsSheet() {
     final profile = _viewModel.profile;
     showModalBottomSheet(
@@ -1250,48 +1089,110 @@ class _ProfileScreenState extends State<ProfileScreen>
               Flexible(
                 child: SingleChildScrollView(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 8),
+                        child: Text(
+                          'Kelola Profil',
+                          style: AppTextStyles.labelSm.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      // FR-01
+                      _buildSettingsTile(
+                        icon: Icons.person_rounded,
+                        iconColor: AppColors.primary,
+                        iconBg: AppColors.primaryContainer,
+                        title: 'Edit Data Diri & Akademik',
+                        subtitle: 'Perbarui bio, prodi, fakultas, IPK, dan kontak',
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          EditDataDiriDialog.show(
+                            context,
+                            dataDiri: _viewModel.profile?.dataDiri,
+                            onSave: _viewModel.updateDataDiri,
+                          );
+                        },
+                      ),
+                      // FR-02
                       _buildSettingsTile(
                         icon: Icons.photo_camera_rounded,
                         iconColor: AppColors.primary,
                         iconBg: AppColors.primaryContainer,
-                        title: 'Perbarui Foto Profil',
-                        subtitle: 'Ganti avatar atau unggah foto baru',
+                        title: 'Ubah Foto Profil',
+                        subtitle: 'Unggah & potong foto 1:1 atau pilih avatar',
                         onTap: () {
                           Navigator.pop(ctx);
                           _showGantiFotoDialog();
                         },
                       ),
+                      // FR-03
                       _buildSettingsTile(
-                        icon: Icons.person_rounded,
-                        iconColor: AppColors.primary,
-                        iconBg: AppColors.primaryContainer,
-                        title: 'Edit Biodata & Akademik',
-                        subtitle: 'Perbarui bio, prodi, IPK, dan WhatsApp',
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          EditDataDiriDialog.show(
-                            context,
-                            dataDiri: profile?.dataDiri,
-                            onSave: _viewModel.updateDataDiri,
-                          );
-                        },
-                      ),
-                      _buildSettingsTile(
-                        icon: Icons.assignment_rounded,
+                        icon: Icons.alternate_email_rounded,
                         iconColor: AppColors.onTertiaryContainer,
                         iconBg: AppColors.tertiaryContainer,
-                        title: 'Status Pengajuan Saya',
-                        subtitle: 'Pantau respon pengajuan bergabung tim',
+                        title: 'Kelola Media Sosial & Portofolio',
+                        subtitle: 'Tambah, ubah, atau hapus tautan profil',
                         onTap: () {
                           Navigator.pop(ctx);
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const MyApplicationsScreen(),
-                            ),
-                          );
+                          _showManageMedsosSheet();
                         },
+                      ),
+                      // FR-04
+                      _buildSettingsTile(
+                        icon: Icons.grid_view_rounded,
+                        iconColor: AppColors.primary,
+                        iconBg: AppColors.primaryContainer,
+                        title: 'Kelola Minat Bidang',
+                        subtitle: 'Atur daftar minat lomba & kegiatan',
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _showManageMinatSheet();
+                        },
+                      ),
+                      // FR-05
+                      _buildSettingsTile(
+                        icon: Icons.auto_awesome_rounded,
+                        iconColor: AppColors.onSecondaryContainer,
+                        iconBg: AppColors.secondaryContainer,
+                        title: 'Kelola Keahlian (Skill)',
+                        subtitle: 'Atur daftar keahlian teknis & non-teknis',
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _showManageKeahlianSheet();
+                        },
+                      ),
+                      // FR-06
+                      _buildSettingsTile(
+                        icon: Icons.workspace_premium_rounded,
+                        iconColor: AppColors.onTertiaryContainer,
+                        iconBg: AppColors.tertiaryContainer,
+                        title: 'Kelola Riwayat Pengalaman',
+                        subtitle: 'Atur daftar pengalaman kegiatan & peran',
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _showManagePengalamanSheet();
+                        },
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Divider(
+                          height: 1,
+                          color: AppColors.outline.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 8),
+                        child: Text(
+                          'Akun & Aplikasi',
+                          style: AppTextStyles.labelSm.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                       _buildSettingsTile(
                         icon: Icons.info_outline_rounded,
@@ -1328,6 +1229,404 @@ class _ProfileScreenState extends State<ProfileScreen>
           ),
         ),
       ),
+    );
+  }
+
+  // ─── REUSABLE & REACTIVE CRUD MANAGEMENT SHEETS (FR-03 s.d. FR-06) ────────
+  void _showManageListSheet({
+    required String title,
+    required VoidCallback onAdd,
+    required String emptyMessage,
+    required List<Widget> Function() buildItems,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: AppColors.onSurface.withValues(alpha: 0.5),
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+        ),
+        child: ClayBottomSheetContainer(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: ListenableBuilder(
+            listenable: _viewModel,
+            builder: (context, _) {
+              final items = buildItems();
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: AppTextStyles.headlineMd,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _EditActionLink(
+                        label: 'Tambah',
+                        icon: Icons.add_rounded,
+                        onTap: onAdd,
+                      ),
+                      const SizedBox(width: 8),
+                      ClayIconButton(
+                        icon: Icons.close_rounded,
+                        size: 36,
+                        iconSize: 18,
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Flexible(
+                    child: items.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: _buildEmptyState(emptyMessage),
+                          )
+                        : SingleChildScrollView(
+                            child: Column(children: items),
+                          ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showManageMedsosSheet() {
+    _showManageListSheet(
+      title: 'Kelola Media Sosial',
+      emptyMessage:
+          'Belum ada tautan media sosial. Tekan Tambah untuk menambahkan LinkedIn, GitHub, atau portofolio.',
+      onAdd: () => FormMedsosDialog.show(
+        context,
+        onSave: _viewModel.addMediaSosial,
+      ),
+      buildItems: () {
+        final list = _viewModel.profile?.mediaSosial ?? const [];
+        return list.asMap().entries.map((entry) {
+          final isLast = entry.key == list.length - 1;
+          final m = entry.value;
+          return Padding(
+            padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
+            child: ClayInsetBox(
+              borderRadius: 20,
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(m.namaMediaSosial, style: AppTextStyles.titleMd),
+                        const SizedBox(height: 2),
+                        Text(
+                          m.linkMediaSosial,
+                          style: AppTextStyles.bodySm.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ClayIconButton(
+                    icon: Icons.edit_rounded,
+                    iconColor: AppColors.primary,
+                    size: 34,
+                    iconSize: 16,
+                    onPressed: () => FormMedsosDialog.show(
+                      context,
+                      item: m,
+                      onSave: (nama, link) => _viewModel.updateMediaSosial(
+                        m.idMediaSosial,
+                        nama,
+                        link,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  ClayIconButton(
+                    icon: Icons.delete_outline_rounded,
+                    iconColor: AppColors.onError,
+                    size: 34,
+                    iconSize: 16,
+                    onPressed: () => _confirmDelete(
+                      judul: 'Tautan',
+                      itemTitle: m.namaMediaSosial,
+                      pesan:
+                          'akan dihapus permanen dari daftar media sosial profil Anda.',
+                      onConfirm: () =>
+                          _viewModel.deleteMediaSosial(m.idMediaSosial),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }).toList();
+      },
+    );
+  }
+
+  void _showManageMinatSheet() {
+    _showManageListSheet(
+      title: 'Kelola Minat Bidang',
+      emptyMessage:
+          'Belum ada minat bidang. Tekan Tambah untuk menambahkan minat kegiatan atau lomba Anda.',
+      onAdd: () => FormMinatDialog.show(
+        context,
+        onSave: _viewModel.addMinat,
+      ),
+      buildItems: () {
+        final list = _viewModel.profile?.minat ?? const [];
+        return list.asMap().entries.map((entry) {
+          final isLast = entry.key == list.length - 1;
+          final item = entry.value;
+          return Padding(
+            padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
+            child: ClayInsetBox(
+              borderRadius: 20,
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.minat, style: AppTextStyles.titleMd),
+                        const SizedBox(height: 4),
+                        Text(
+                          item.deskripsiMinat,
+                          style: AppTextStyles.bodySm.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ClayIconButton(
+                    icon: Icons.edit_rounded,
+                    iconColor: AppColors.primary,
+                    size: 34,
+                    iconSize: 16,
+                    onPressed: () => FormMinatDialog.show(
+                      context,
+                      item: item,
+                      onSave: (minat, desc) =>
+                          _viewModel.updateMinat(item.idMinat, minat, desc),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  ClayIconButton(
+                    icon: Icons.delete_outline_rounded,
+                    iconColor: AppColors.onError,
+                    size: 34,
+                    iconSize: 16,
+                    onPressed: () => _confirmDelete(
+                      judul: 'Minat',
+                      itemTitle: item.minat,
+                      pesan:
+                          'akan dihapus permanen dari daftar minat profil Anda.',
+                      onConfirm: () => _viewModel.deleteMinat(item.idMinat),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }).toList();
+      },
+    );
+  }
+
+  void _showManageKeahlianSheet() {
+    _showManageListSheet(
+      title: 'Kelola Keahlian',
+      emptyMessage:
+          'Belum ada keahlian. Tekan Tambah untuk menambahkan keahlian teknis atau non-teknis Anda.',
+      onAdd: () => FormKeahlianDialog.show(
+        context,
+        onSave: _viewModel.addKeahlian,
+      ),
+      buildItems: () {
+        final list = _viewModel.profile?.keahlian ?? const [];
+        return list.asMap().entries.map((entry) {
+          final isLast = entry.key == list.length - 1;
+          final item = entry.value;
+          return Padding(
+            padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
+            child: ClayInsetBox(
+              borderRadius: 20,
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.keahlian, style: AppTextStyles.titleMd),
+                        const SizedBox(height: 4),
+                        Text(
+                          item.deskripsiKeahlian,
+                          style: AppTextStyles.bodySm.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ClayIconButton(
+                    icon: Icons.edit_rounded,
+                    iconColor: AppColors.primary,
+                    size: 34,
+                    iconSize: 16,
+                    onPressed: () => FormKeahlianDialog.show(
+                      context,
+                      item: item,
+                      onSave: (k, desc) =>
+                          _viewModel.updateKeahlian(item.idKeahlian, k, desc),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  ClayIconButton(
+                    icon: Icons.delete_outline_rounded,
+                    iconColor: AppColors.onError,
+                    size: 34,
+                    iconSize: 16,
+                    onPressed: () => _confirmDelete(
+                      judul: 'Keahlian',
+                      itemTitle: item.keahlian,
+                      pesan:
+                          'akan dihapus permanen dari daftar keahlian profil Anda.',
+                      onConfirm: () =>
+                          _viewModel.deleteKeahlian(item.idKeahlian),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }).toList();
+      },
+    );
+  }
+
+  void _showManagePengalamanSheet() {
+    _showManageListSheet(
+      title: 'Kelola Pengalaman',
+      emptyMessage:
+          'Belum ada riwayat pengalaman. Tekan Tambah untuk menambahkan pengalaman kegiatan Anda.',
+      onAdd: () => FormPengalamanDialog.show(
+        context,
+        onSave: ({
+          required namaKegiatan,
+          required peran,
+          required tahun,
+          required deskripsi,
+        }) =>
+            _viewModel.addPengalaman(namaKegiatan, peran, tahun, deskripsi),
+      ),
+      buildItems: () {
+        final list = _viewModel.profile?.pengalaman ?? const [];
+        return list.asMap().entries.map((entry) {
+          final isLast = entry.key == list.length - 1;
+          final item = entry.value;
+          return Padding(
+            padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
+            child: ClayInsetBox(
+              borderRadius: 20,
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.namaKegiatan, style: AppTextStyles.titleMd),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${item.peran} · Tahun ${item.tahun}',
+                          style: AppTextStyles.labelSm.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        if (item.deskripsiPengalaman.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            item.deskripsiPengalaman,
+                            style: AppTextStyles.bodySm.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ClayIconButton(
+                    icon: Icons.edit_rounded,
+                    iconColor: AppColors.primary,
+                    size: 34,
+                    iconSize: 16,
+                    onPressed: () => FormPengalamanDialog.show(
+                      context,
+                      item: item,
+                      onSave: ({
+                        required namaKegiatan,
+                        required peran,
+                        required tahun,
+                        required deskripsi,
+                      }) =>
+                          _viewModel.updatePengalaman(
+                        item.idPengalaman,
+                        namaKegiatan,
+                        peran,
+                        tahun,
+                        deskripsi,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  ClayIconButton(
+                    icon: Icons.delete_outline_rounded,
+                    iconColor: AppColors.onError,
+                    size: 34,
+                    iconSize: 16,
+                    onPressed: () => _confirmDelete(
+                      judul: 'Pengalaman',
+                      itemTitle: item.namaKegiatan,
+                      pesan:
+                          'akan dihapus permanen dari daftar pengalaman profil Anda.',
+                      onConfirm: () =>
+                          _viewModel.deletePengalaman(item.idPengalaman),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }).toList();
+      },
     );
   }
 

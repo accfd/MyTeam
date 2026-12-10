@@ -10,15 +10,33 @@ import '../model/profile_detail_model.dart';
 
 /// Service untuk menangani komunikasi API Akun & Data Riwayat Diri
 class ProfileService {
-  /// Mengambil data profil lengkap & riwayat tim yang diikuti
+  /// Mengambil data profil lengkap & riwayat tim yang diikuti (sekaligus menyimpan cache lokal)
   static Future<ProfileDetailModel> getProfileDetail(String idPengguna) async {
     final response = await ApiClient.get('${ApiEndpoints.profileDetail}/$idPengguna');
 
     if (response.statusCode == 200) {
+      await StorageService.saveProfileCache(idPengguna, response.body);
       final data = jsonDecode(response.body);
       return ProfileDetailModel.fromJson(data);
     } else {
       throw Exception('Gagal memuat profil: ${response.statusCode}');
+    }
+  }
+
+  /// Membaca data profil tersimpan dari cache lokal (untuk tampilan instan & mode offline)
+  static Future<ProfileDetailModel?> getCachedProfileDetail(
+    String idPengguna,
+  ) async {
+    try {
+      final cachedRaw = await StorageService.getProfileCache(idPengguna);
+      if (cachedRaw == null || cachedRaw.isEmpty) return null;
+      final data = jsonDecode(cachedRaw);
+      if (data is Map<String, dynamic>) {
+        return ProfileDetailModel.fromJson(data);
+      }
+      return null;
+    } catch (_) {
+      return null;
     }
   }
 

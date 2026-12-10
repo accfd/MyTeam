@@ -7,6 +7,7 @@ class StorageService {
   static const String _keyNim = 'myteam_nim';
   static const String _keyNama = 'myteam_nama';
   static const String _keyFoto = 'myteam_foto';
+  static const String _keyProfileCachePrefix = 'myteam_profile_cache_';
 
   /// Simpan JWT token ke storage
   static Future<void> saveToken(String token) async {
@@ -81,15 +82,32 @@ class StorageService {
     }
   }
 
-  /// Hapus semua data sesi (logout)
+  /// Simpan cache JSON profil pengguna di storage lokal (Stale-While-Revalidate)
+  static Future<void> saveProfileCache(String userId, String rawJson) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('$_keyProfileCachePrefix$userId', rawJson);
+  }
+
+  /// Ambil cache JSON profil pengguna dari storage lokal (null jika belum ada)
+  static Future<String?> getProfileCache(String userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('$_keyProfileCachePrefix$userId');
+  }
+
+  /// Hapus semua data sesi (logout) beserta cache profil lokal
   static Future<void> clearSession() async {
     final prefs = await SharedPreferences.getInstance();
+    final cacheKeys = prefs
+        .getKeys()
+        .where((k) => k.startsWith(_keyProfileCachePrefix))
+        .toList();
     await Future.wait([
       prefs.remove(_keyToken),
       prefs.remove(_keyUserId),
       prefs.remove(_keyNim),
       prefs.remove(_keyNama),
       prefs.remove(_keyFoto),
+      ...cacheKeys.map(prefs.remove),
     ]);
   }
 }

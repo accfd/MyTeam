@@ -122,62 +122,70 @@ router.get('/detail/:id_pengguna', async (req, res) => {
   try {
     const { id_pengguna } = req.params;
 
-    const [user] = await db.query(
-      'SELECT id_pengguna, nim, nama_pengguna, foto_profil FROM Pengguna WHERE id_pengguna = ?',
-      [id_pengguna]
-    );
+    const [
+      [user],
+      [dataDiri],
+      [medsos],
+      [minat],
+      [keahlian],
+      [pengalaman],
+      [tim]
+    ] = await Promise.all([
+      db.query(
+        'SELECT id_pengguna, nim, nama_pengguna, foto_profil FROM Pengguna WHERE id_pengguna = ?',
+        [id_pengguna]
+      ),
+      db.query('SELECT * FROM Data_Diri WHERE id_pengguna = ?', [id_pengguna]),
+      db.query(
+        'SELECT id_media_sosial, nama_media_sosial, link_media_sosial FROM Media_Sosial WHERE id_pengguna = ? ORDER BY created_at ASC',
+        [id_pengguna]
+      ),
+      db.query(
+        'SELECT id_minat, minat, deskripsi_minat FROM Data_Minat WHERE id_pengguna = ? ORDER BY created_at ASC',
+        [id_pengguna]
+      ),
+      db.query(
+        'SELECT id_keahlian, keahlian, deskripsi_keahlian FROM Data_Keahlian WHERE id_pengguna = ? ORDER BY created_at ASC',
+        [id_pengguna]
+      ),
+      db.query(
+        'SELECT id_pengalaman, nama_kegiatan, peran, tahun, deskripsi_pengalaman FROM Data_Pengalaman WHERE id_pengguna = ? ORDER BY tahun DESC, created_at DESC',
+        [id_pengguna]
+      ),
+      // Tim yang diikuti (FR-06/FR-07: mencakup tim yang dibuat sendiri sebagai Ketua Tim & tim yang diikuti sebagai anggota)
+      db.query(`
+        SELECT 
+          dt.id_tim AS id_anggota_tim, 
+          dt.id_tim, 
+          dt.nama_tim, 
+          dt.nama_kegiatan, 
+          dt.kategori_kegiatan, 
+          'Ketua Tim' AS posisi,
+          dt.created_at AS waktu
+        FROM Data_Tim dt
+        WHERE dt.id_pengguna = ?
+
+        UNION
+
+        SELECT 
+          at.id_anggota_tim, 
+          dt.id_tim, 
+          dt.nama_tim, 
+          dt.nama_kegiatan, 
+          dt.kategori_kegiatan, 
+          at.posisi,
+          at.joined_at AS waktu
+        FROM Anggota_Tim at
+        JOIN Data_Tim dt ON at.id_tim = dt.id_tim
+        WHERE at.id_pengguna = ? AND dt.id_pengguna != ?
+
+        ORDER BY waktu DESC
+      `, [id_pengguna, id_pengguna, id_pengguna])
+    ]);
 
     if (user.length === 0) {
       return res.status(404).json({ success: false, message: 'Pengguna tidak ditemukan.' });
     }
-
-    const [dataDiri] = await db.query('SELECT * FROM Data_Diri WHERE id_pengguna = ?', [id_pengguna]);
-    const [medsos] = await db.query(
-      'SELECT id_media_sosial, nama_media_sosial, link_media_sosial FROM Media_Sosial WHERE id_pengguna = ? ORDER BY created_at ASC',
-      [id_pengguna]
-    );
-    const [minat] = await db.query(
-      'SELECT id_minat, minat, deskripsi_minat FROM Data_Minat WHERE id_pengguna = ? ORDER BY created_at ASC',
-      [id_pengguna]
-    );
-    const [keahlian] = await db.query(
-      'SELECT id_keahlian, keahlian, deskripsi_keahlian FROM Data_Keahlian WHERE id_pengguna = ? ORDER BY created_at ASC',
-      [id_pengguna]
-    );
-    const [pengalaman] = await db.query(
-      'SELECT id_pengalaman, nama_kegiatan, peran, tahun, deskripsi_pengalaman FROM Data_Pengalaman WHERE id_pengguna = ? ORDER BY tahun DESC, created_at DESC',
-      [id_pengguna]
-    );
-
-    // Tim yang diikuti (FR-06: mencakup tim yang dibuat sendiri sebagai Ketua Tim & tim yang diikuti sebagai anggota)
-    const [tim] = await db.query(`
-      SELECT 
-        dt.id_tim AS id_anggota_tim, 
-        dt.id_tim, 
-        dt.nama_tim, 
-        dt.nama_kegiatan, 
-        dt.kategori_kegiatan, 
-        'Ketua Tim' AS posisi,
-        dt.created_at AS waktu
-      FROM Data_Tim dt
-      WHERE dt.id_pengguna = ?
-
-      UNION
-
-      SELECT 
-        at.id_anggota_tim, 
-        dt.id_tim, 
-        dt.nama_tim, 
-        dt.nama_kegiatan, 
-        dt.kategori_kegiatan, 
-        at.posisi,
-        at.joined_at AS waktu
-      FROM Anggota_Tim at
-      JOIN Data_Tim dt ON at.id_tim = dt.id_tim
-      WHERE at.id_pengguna = ? AND dt.id_pengguna != ?
-
-      ORDER BY waktu DESC
-    `, [id_pengguna, id_pengguna, id_pengguna]);
 
     return res.status(200).json({
       success: true,

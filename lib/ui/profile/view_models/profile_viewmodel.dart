@@ -7,31 +7,61 @@ import '../../../data/services/profile_service.dart';
 /// ViewModel untuk mengelola state dan logika bisnis fitur Profil Mahasiswa (MVVM)
 class ProfileViewModel extends ChangeNotifier {
   bool _isLoading = true;
+  bool _isOfflineData = false;
   String? _errorMessage;
   ProfileDetailModel? _profile;
   String _currentUserId = '';
 
   bool get isLoading => _isLoading;
+  bool get isOfflineData => _isOfflineData;
   String? get errorMessage => _errorMessage;
   ProfileDetailModel? get profile => _profile;
   String get currentUserId => _currentUserId;
 
-  Future<void> loadProfile({String? idPenggunaOverride}) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+  Future<void> loadProfile({
+    String? idPenggunaOverride,
+    bool silent = false,
+  }) async {
+    final sessionUserId = await StorageService.getUserId() ?? 'usr_fuadi_01';
+    final targetId = idPenggunaOverride ?? sessionUserId;
+    if (_currentUserId != targetId) {
+      _currentUserId = targetId;
+      _profile = null;
+    }
+
+    // Stale-While-Revalidate: tampilkan cache lokal secara instan jika tersedia
+    if (!silent && _profile == null) {
+      final cached = await ProfileService.getCachedProfileDetail(_currentUserId);
+      if (cached != null) {
+        _profile = cached;
+        _isLoading = false;
+        notifyListeners();
+      }
+    }
+
+    if (_profile == null) {
+      _isLoading = true;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
-      final sessionUserId = await StorageService.getUserId() ?? 'usr_fuadi_01';
-      _currentUserId = idPenggunaOverride ?? sessionUserId;
-
       _profile = await ProfileService.getProfileDetail(_currentUserId);
+      _isOfflineData = false;
+      _errorMessage = null;
       _isLoading = false;
       notifyListeners();
     } catch (e) {
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      _isLoading = false;
-      notifyListeners();
+      if (_profile != null) {
+        // Data cache sudah tampil — pertahankan data & tandai mode offline
+        _isOfflineData = true;
+        _isLoading = false;
+        notifyListeners();
+      } else {
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -51,7 +81,7 @@ class ProfileViewModel extends ChangeNotifier {
       fakultas: fakultas,
       ipk: ipk,
     );
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 
@@ -63,7 +93,7 @@ class ProfileViewModel extends ChangeNotifier {
     );
     if (success) {
       await StorageService.saveFoto(fotoUrl);
-      await loadProfile();
+      await loadProfile(silent: true);
     }
     return success;
   }
@@ -78,7 +108,7 @@ class ProfileViewModel extends ChangeNotifier {
       );
       if (fotoUrl != null) {
         await StorageService.saveFoto(fotoUrl);
-        await loadProfile();
+        await loadProfile(silent: true);
         return true;
       }
       return false;
@@ -96,7 +126,7 @@ class ProfileViewModel extends ChangeNotifier {
       namaMediaSosial: nama,
       linkMediaSosial: link,
     );
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 
@@ -106,13 +136,13 @@ class ProfileViewModel extends ChangeNotifier {
       namaMediaSosial: nama,
       linkMediaSosial: link,
     );
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 
   Future<bool> deleteMediaSosial(String id) async {
     final success = await ProfileService.deleteMediaSosial(id);
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 
@@ -123,7 +153,7 @@ class ProfileViewModel extends ChangeNotifier {
       minat: minat,
       deskripsiMinat: desc,
     );
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 
@@ -133,13 +163,13 @@ class ProfileViewModel extends ChangeNotifier {
       minat: minat,
       deskripsiMinat: desc,
     );
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 
   Future<bool> deleteMinat(String id) async {
     final success = await ProfileService.deleteMinat(id);
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 
@@ -150,7 +180,7 @@ class ProfileViewModel extends ChangeNotifier {
       keahlian: keahlian,
       deskripsiKeahlian: desc,
     );
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 
@@ -160,13 +190,13 @@ class ProfileViewModel extends ChangeNotifier {
       keahlian: keahlian,
       deskripsiKeahlian: desc,
     );
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 
   Future<bool> deleteKeahlian(String id) async {
     final success = await ProfileService.deleteKeahlian(id);
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 
@@ -179,7 +209,7 @@ class ProfileViewModel extends ChangeNotifier {
       tahun: tahun,
       deskripsiPengalaman: desc,
     );
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 
@@ -191,13 +221,13 @@ class ProfileViewModel extends ChangeNotifier {
       tahun: tahun,
       deskripsiPengalaman: desc,
     );
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 
   Future<bool> deletePengalaman(String id) async {
     final success = await ProfileService.deletePengalaman(id);
-    if (success) await loadProfile();
+    if (success) await loadProfile(silent: true);
     return success;
   }
 }

@@ -45,38 +45,39 @@ MyTeam bertujuan menyediakan aplikasi mobile bagi mahasiswa Universitas Andalas 
 ### 2.1 Functional Requirements (Berdasarkan PIC Modul)
 
 #### Modul 1: Pengelolaan Data Riwayat Diri (Profil) & Autentikasi — PIC: Fuadi Dhiyaulhaq
-- **FR-01:** Pengguna dapat mengelola data diri berupa deskripsi singkat, kontak, program studi, fakultas, dan IPK.
-- **FR-02:** Pengguna dapat mengelola media sosial berupa nama media sosial dan tautannya.
-- **FR-03:** Pengguna dapat mengelola minat berupa nama minat dan deskripsinya.
-- **FR-04:** Pengguna dapat mengelola keahlian berupa nama keahlian dan deskripsinya.
-- **FR-05:** Pengguna dapat mengelola pengalaman berupa nama kegiatan, peran, tahun, dan deskripsi pengalaman.
-- **FR-06:** Pengguna dapat melihat informasi tim yang diikuti berupa nama tim, nama kegiatan, kategori kegiatan, dan posisi.
-- **FR-07:** Sistem dapat mengirimkan notifikasi terkait aktivitas data riwayat diri (pembaruan data profil).
+- **FR-01:** Pengguna dapat mengelola data diri dan informasi akademik (deskripsi singkat, kontak, program studi, fakultas, dan IPK).
+- **FR-02:** Pengguna dapat memperbarui foto profil dengan mengunggah gambar dari kamera atau galeri (dilengkapi pengaturan posisi, perbesaran, rotasi, dan pemotongan lingkaran 1:1) maupun memilih preset avatar yang tersedia.
+- **FR-03:** Pengguna dapat mengelola tautan media sosial dan portofolio (menambah, melihat, mengubah, menghapus, serta membuka tautan).
+- **FR-04:** Pengguna dapat mengelola data minat bidang kegiatan atau lomba beserta deskripsinya (menambah, melihat, mengubah, dan menghapus).
+- **FR-05:** Pengguna dapat mengelola data keahlian (skill) beserta deskripsinya (menambah, melihat, mengubah, dan menghapus).
+- **FR-06:** Pengguna dapat mengelola riwayat pengalaman kegiatan beserta peran, tahun, dan deskripsinya (menambah, melihat, mengubah, dan menghapus).
+- **FR-07:** Pengguna dapat melihat detail profil lengkap serta daftar tim yang dibuat maupun diikuti beserta posisi masing-masing.
+- **FR-08:** Pengguna dapat menerima notifikasi otomatis (dalam aplikasi dan push notification) setiap kali terdapat aktivitas pembaruan data riwayat diri atau foto profil.
 
 #### Modul 2: Pembuatan dan Pengelolaan Tim — PIC: Nayla Puspita Sari
-- **FR-08:** Pengguna dapat membuat tim baru dengan mengisi informasi tim (nama tim, kegiatan, kategori, deskripsi, kebutuhan posisi) dan mengunggah dokumen pendukung seperti poster atau panduan kegiatan secara native.
-- **FR-09:** Pengguna dapat melihat daftar tim yang dibuatnya dan tim yang diikutinya sebagai anggota, serta melihat detail tim tersebut. Aksi mengubah dan menghapus tim hanya tersedia bagi pemilik tim.
-- **FR-10:** Pengguna dapat mengubah informasi dan dokumen pendukung pada tim yang telah dibuat, kecuali kategori kegiatan.
-- **FR-11:** Pengguna dapat menghapus tim yang telah dibuat beserta dependensi terkaitnya.
-- **FR-12:** Pengguna (pembuat tim) menerima notifikasi ketika terdapat pengajuan bergabung ke tim yang dibuatnya.
+- **FR-09:** Pengguna dapat membuat tim baru dengan mengisi informasi tim (nama tim, kegiatan, kategori, deskripsi, kebutuhan posisi) dan mengunggah dokumen pendukung seperti poster atau panduan kegiatan secara native.
+- **FR-10:** Pengguna dapat melihat daftar tim yang dibuatnya dan tim yang diikutinya sebagai anggota, serta melihat detail tim tersebut. Aksi mengubah dan menghapus tim hanya tersedia bagi pemilik tim.
+- **FR-11:** Pengguna dapat mengubah informasi dan dokumen pendukung pada tim yang telah dibuat, kecuali kategori kegiatan.
+- **FR-12:** Pengguna dapat menghapus tim yang telah dibuat beserta dependensi terkaitnya.
+- **FR-13:** Pengguna (pembuat tim) menerima notifikasi ketika terdapat pengajuan bergabung ke tim yang dibuatnya.
 
 #### Modul 3: Pencarian Tim & Pengajuan Bergabung — PIC: Rafa Gian Atthari
-- **FR-13:** Pengguna sebagai pencari tim dapat melihat feed tim atau kegiatan terbaru yang tersedia.
-- **FR-14:** Pengguna sebagai pencari tim dapat melakukan pencarian dan penyaringan tim berdasarkan nama kegiatan, kategori kegiatan, keahlian yang dibutuhkan, dan kriteria lainnya.
-- **FR-15:** Pengguna sebagai pencari tim dapat melihat detail tim dari hasil pencarian (termasuk deskripsi, poster/panduan, posisi tersedia).
-- **FR-16:** Pengguna sebagai pencari tim dapat mengajukan permintaan untuk bergabung ke tim yang dipilih dengan menyertakan posisi yang dilamar dan pesan pengajuan.
-- **FR-17:** Pembuat tim dapat melihat daftar pengajuan bergabung ke tim yang dibuatnya.
-- **FR-18:** Pembuat tim dapat melihat detail pengajuan bergabung (posisi dilamar, pesan pengajuan, dan kartu profil ringkas calon anggota).
-- **FR-19:** Pembuat tim dapat menerima atau menolak pengajuan bergabung.
-- **FR-20:** Pengguna dapat melihat status pengajuan bergabung dan menerima notifikasi ketika status pengajuan berubah (menunggu, diterima, ditolak).
+- **FR-14:** Pengguna sebagai pencari tim dapat melihat feed tim atau kegiatan terbaru yang tersedia.
+- **FR-15:** Pengguna sebagai pencari tim dapat melakukan pencarian dan penyaringan tim berdasarkan nama kegiatan, kategori kegiatan, keahlian yang dibutuhkan, dan kriteria lainnya.
+- **FR-16:** Pengguna sebagai pencari tim dapat melihat detail tim dari hasil pencarian (termasuk deskripsi, poster/panduan, posisi tersedia).
+- **FR-17:** Pengguna sebagai pencari tim dapat mengajukan permintaan untuk bergabung ke tim yang dipilih dengan menyertakan posisi yang dilamar dan pesan pengajuan.
+- **FR-18:** Pembuat tim dapat melihat daftar pengajuan bergabung ke tim yang dibuatnya.
+- **FR-19:** Pembuat tim dapat melihat detail pengajuan bergabung (posisi dilamar, pesan pengajuan, dan kartu profil ringkas calon anggota).
+- **FR-20:** Pembuat tim dapat menerima atau menolak pengajuan bergabung.
+- **FR-21:** Pengguna dapat melihat status pengajuan bergabung dan menerima notifikasi ketika status pengajuan berubah (menunggu, diterima, ditolak).
 
 #### Modul 4: Pencarian Anggota & Pengajuan Anggota (Talent Scouting & Undangan) — PIC: Diva Ramadhani
-- **FR-21:** Pengguna sebagai pencari anggota dapat mencari calon anggota dengan kata kunci nama, program studi, atau NIM; memfilter berdasarkan keahlian dan minat; serta melihat jumlah pengalaman yang dimiliki setiap calon anggota.
-- **FR-22:** Pengguna sebagai pencari anggota dapat melihat detail profil calon anggota dari hasil pencarian untuk menilai kecocokan.
-- **FR-23:** Pembuat tim dapat mengundang calon anggota dengan memilih posisi yang masih memiliki kuota pada tim miliknya dan mengirimkan pesan undangan.
-- **FR-24:** Calon anggota dapat melihat detail tim dan posisi yang ditawarkan pada undangan, lalu menerima atau menolak undangan. Jika diterima dan kuota posisi masih tersedia, calon anggota langsung ditambahkan sebagai anggota tim pada posisi tersebut. Jika kuota telah penuh ketika undangan diterima, sistem otomatis mengubah status undangan menjadi ditolak (kuota penuh).
-- **FR-24b:** Pembuat tim dapat melihat daftar undangan terkirim beserta posisi yang ditawarkan dan statusnya.
-- **FR-25:** Calon anggota menerima notifikasi ketika mendapat undangan, dan pembuat tim menerima notifikasi ketika calon anggota merespons (menerima atau menolak) undangan.
+- **FR-22:** Pengguna sebagai pencari anggota dapat mencari calon anggota dengan kata kunci nama, program studi, atau NIM; memfilter berdasarkan keahlian dan minat; serta melihat jumlah pengalaman yang dimiliki setiap calon anggota.
+- **FR-23:** Pengguna sebagai pencari anggota dapat melihat detail profil calon anggota dari hasil pencarian untuk menilai kecocokan.
+- **FR-24:** Pembuat tim dapat mengundang calon anggota dengan memilih posisi yang masih memiliki kuota pada tim miliknya dan mengirimkan pesan undangan.
+- **FR-25:** Calon anggota dapat melihat detail tim dan posisi yang ditawarkan pada undangan, lalu menerima atau menolak undangan. Jika diterima dan kuota posisi masih tersedia, calon anggota langsung ditambahkan sebagai anggota tim pada posisi tersebut. Jika kuota telah penuh ketika undangan diterima, sistem otomatis mengubah status undangan menjadi ditolak (kuota penuh).
+- **FR-25b:** Pembuat tim dapat melihat daftar undangan terkirim beserta posisi yang ditawarkan dan statusnya.
+- **FR-26:** Calon anggota menerima notifikasi ketika mendapat undangan, dan pembuat tim menerima notifikasi ketika calon anggota merespons (menerima atau menolak) undangan.
 
 ### 2.2 Non-functional Requirements
 - **NFR-01:** Halaman utama harus dapat ditampilkan dalam waktu ≤ 3 detik pada kondisi jaringan normal.
@@ -149,18 +150,18 @@ graph TD
 
 | Interaksi Antar Modul | Aliran Data & Integrasi Fungsional | Kode User Flow Terkait | Kode FR Terkait | Entitas Basis Data Terlibat |
 | :--- | :--- | :---: | :---: | :--- |
-| **Modul 1 ↔ Modul 2** | • **M1 → M2:** `id_pengguna` yang terautentikasi menjadi pemilik/pembuat pada entitas tim.<br>• **M2 → M1:** Ketika pengguna resmi menjadi `Anggota_Tim` (baik lewat `Alur B` atau `Alur D`), riwayat tim otomatis muncul di layar profil bagian *"Tim yang Diikuti"* (FR-06). | Alur B, Alur D | FR-01, FR-06, FR-08, FR-09 | `Pengguna`, `Data_Tim`, `Anggota_Tim` |
-| **Modul 1 ↔ Modul 3** | • **M1 → M3:** Saat pencari tim mengajukan lamaran ke tim (`Alur A`), pembuat tim dapat mengklik kartu pelamar untuk menginspeksi profil akademik, keahlian, dan riwayat pengalaman (FR-18).<br>• **M3 → M1:** Saat status lamaran berubah (diterima/ditolak), sistem mengirimkan entri notifikasi ke akun pelamar (FR-20). | Alur A, Alur B | FR-01 s/d FR-05, FR-16, FR-18, FR-20 | `Pengguna`, `Data_Diri`, `Data_Keahlian`, `Data_Pengalaman`, `Pengajuan_Bergabung_Tim`, `Notifikasi` |
-| **Modul 1 ↔ Modul 4** | • **M1 → M4:** Modul 4 mengekstrak kumpulan profil mahasiswa aktif (nama, IPK, keahlian, minat, pengalaman) sebagai sumber data pencarian calon anggota (FR-21, FR-22).<br>• **M4 → M1:** Ketika undangan dikirim atau direspons, sistem mengirimkan notifikasi ke akun mahasiswa terkait (FR-25). | Alur C, Alur D | FR-01 s/d FR-05, FR-21, FR-22, FR-25 | `Pengguna`, `Data_Diri`, `Data_Minat`, `Data_Keahlian`, `Data_Pengalaman`, `Pengajuan_Anggota`, `Notifikasi` |
-| **Modul 2 ↔ Modul 3** | • **M2 → M3:** Data tim aktif yang dibuat pada Modul 2 menjadi sumber data utama yang disajikan pada Feed dan hasil filter Modul 3 (FR-13, FR-14, FR-15).<br>• **M3 → M2:** Aksi *"Terima Pengajuan"* pada Modul 3 akan membuat *record* baru pada tabel `Anggota_Tim` dan memutakhirkan sisa kuota pada `Kebutuhan_Tim` di Modul 2. | Alur A, Alur B | FR-08, FR-09, FR-14, FR-16, FR-19 | `Data_Tim`, `Kebutuhan_Tim`, `Dokumen_Pendukung`, `Pengajuan_Bergabung_Tim`, `Anggota_Tim` |
-| **Modul 2 ↔ Modul 4** | • **M2 → M4:** Saat pembuat tim menekan tombol *"Undang Calon Anggota"*, Modul 4 mengambil daftar tim aktif milik pengguna dari Modul 2 beserta daftar posisi yang kuotanya masih tersedia (FR-23).<br>• **M4 → M2:** Saat calon anggota menerima undangan (`Alur D`), sistem melakukan validasi ketersediaan kuota ke Modul 2. Jika valid, calon anggota resmi tercatat di tabel `Anggota_Tim` dan kuota posisi berkurang. | Alur C, Alur D | FR-08, FR-09, FR-23, FR-24 | `Data_Tim`, `Kebutuhan_Tim`, `Pengajuan_Anggota`, `Anggota_Tim` |
-| **Modul 3 ↔ Modul 4** | • **M3 ↔ M4:** Mencegah terjadinya *double joining* atau inkonsistensi status. Jika seorang pengguna telah diterima di suatu tim melalui jalur Modul 3 (`Alur A`/`Alur B`), maka jika terdapat undangan terbuka di tim yang sama dari Modul 4 (`Alur D`), sistem otomatis memvalidasi atau membatalkan pengajuan yang redundan. | Alur A, Alur B, Alur C, Alur D | FR-19, FR-24 | `Pengajuan_Bergabung_Tim`, `Pengajuan_Anggota`, `Anggota_Tim` |
+| **Modul 1 ↔ Modul 2** | • **M1 → M2:** `id_pengguna` yang terautentikasi menjadi pemilik/pembuat pada entitas tim.<br>• **M2 → M1:** Ketika pengguna resmi menjadi `Anggota_Tim` (baik lewat `Alur B` atau `Alur D`), riwayat tim otomatis muncul di layar profil bagian *"Tim yang Diikuti"* (FR-07). | Alur B, Alur D | FR-01, FR-07, FR-09, FR-10 | `Pengguna`, `Data_Tim`, `Anggota_Tim` |
+| **Modul 1 ↔ Modul 3** | • **M1 → M3:** Saat pencari tim mengajukan lamaran ke tim (`Alur A`), pembuat tim dapat mengklik kartu pelamar untuk menginspeksi profil akademik, keahlian, dan riwayat pengalaman (FR-19).<br>• **M3 → M1:** Saat status lamaran berubah (diterima/ditolak), sistem mengirimkan entri notifikasi ke akun pelamar (FR-21). | Alur A, Alur B | FR-01 s/d FR-06, FR-17, FR-19, FR-21 | `Pengguna`, `Data_Diri`, `Data_Keahlian`, `Data_Pengalaman`, `Pengajuan_Bergabung_Tim`, `Notifikasi` |
+| **Modul 1 ↔ Modul 4** | • **M1 → M4:** Modul 4 mengekstrak kumpulan profil mahasiswa aktif (nama, IPK, keahlian, minat, pengalaman) sebagai sumber data pencarian calon anggota (FR-22, FR-23).<br>• **M4 → M1:** Ketika undangan dikirim atau direspons, sistem mengirimkan notifikasi ke akun mahasiswa terkait (FR-26). | Alur C, Alur D | FR-01 s/d FR-06, FR-22, FR-23, FR-26 | `Pengguna`, `Data_Diri`, `Data_Minat`, `Data_Keahlian`, `Data_Pengalaman`, `Pengajuan_Anggota`, `Notifikasi` |
+| **Modul 2 ↔ Modul 3** | • **M2 → M3:** Data tim aktif yang dibuat pada Modul 2 menjadi sumber data utama yang disajikan pada Feed dan hasil filter Modul 3 (FR-14, FR-15, FR-16).<br>• **M3 → M2:** Aksi *"Terima Pengajuan"* pada Modul 3 akan membuat *record* baru pada tabel `Anggota_Tim` dan memutakhirkan sisa kuota pada `Kebutuhan_Tim` di Modul 2. | Alur A, Alur B | FR-09, FR-10, FR-15, FR-17, FR-20 | `Data_Tim`, `Kebutuhan_Tim`, `Dokumen_Pendukung`, `Pengajuan_Bergabung_Tim`, `Anggota_Tim` |
+| **Modul 2 ↔ Modul 4** | • **M2 → M4:** Saat pembuat tim menekan tombol *"Undang Calon Anggota"*, Modul 4 mengambil daftar tim aktif milik pengguna dari Modul 2 beserta daftar posisi yang kuotanya masih tersedia (FR-24).<br>• **M4 → M2:** Saat calon anggota menerima undangan (`Alur D`), sistem melakukan validasi ketersediaan kuota ke Modul 2. Jika valid, calon anggota resmi tercatat di tabel `Anggota_Tim` dan kuota posisi berkurang. | Alur C, Alur D | FR-09, FR-10, FR-24, FR-25 | `Data_Tim`, `Kebutuhan_Tim`, `Pengajuan_Anggota`, `Anggota_Tim` |
+| **Modul 3 ↔ Modul 4** | • **M3 ↔ M4:** Mencegah terjadinya *double joining* atau inkonsistensi status. Jika seorang pengguna telah diterima di suatu tim melalui jalur Modul 3 (`Alur A`/`Alur B`), maka jika terdapat undangan terbuka di tim yang sama dari Modul 4 (`Alur D`), sistem otomatis memvalidasi atau membatalkan pengajuan yang redundan. | Alur A, Alur B, Alur C, Alur D | FR-20, FR-25 | `Pengajuan_Bergabung_Tim`, `Pengajuan_Anggota`, `Anggota_Tim` |
 
 ### 2.6 Data Requirements
 
 | Data / Entity | Key Information | Purpose |
 | :--- | :--- | :--- |
-| **Pengguna** | `id_pengguna`, `nim`, `kata_sandi`, `nama_pengguna`, `foto_profil` | Menyimpan data akun mahasiswa yang digunakan untuk masuk ke aplikasi dan sebagai induk dari seluruh data profil, tim, pengajuan, dan notifikasi. |
+| **Pengguna** | `id_pengguna`, `nim`, `kata_sandi`, `nama_pengguna`, `foto_profil`, `foto_profil_data` | Menyimpan data akun mahasiswa beserta foto profil persisten (`LONGBLOB`) yang digunakan untuk masuk ke aplikasi dan sebagai induk dari seluruh data profil, tim, pengajuan, dan notifikasi. |
 | **Data_Diri** | `id_pengguna`, `deskripsi_singkat`, `kontak`, `program_studi`, `fakultas`, `ipk` | Menyimpan informasi diri dan pendidikan mahasiswa (relasi satu-ke-satu dengan Pengguna). |
 | **Media_Sosial** | `id_media_sosial`, `id_pengguna`, `nama_media_sosial`, `link_media_sosial` | Menyimpan tautan media sosial mahasiswa sebagai kontak tambahan pada profil. |
 | **Data_Minat** | `id_minat`, `id_pengguna`, `minat`, `deskripsi_minat` | Menyimpan minat mahasiswa yang menjadi dasar pencarian dan penilaian kesesuaian. |
