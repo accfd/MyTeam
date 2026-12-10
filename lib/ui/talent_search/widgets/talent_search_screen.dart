@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../config/app_config.dart';
 import '../../../data/model/talent_member_model.dart';
-import '../../../data/services/team_feed_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
-import '../../notifications/widgets/notifications_modal.dart';
+import '../../core/widgets/main_header_app_bar.dart';
 import '../view_models/talent_search_viewmodel.dart';
 import 'member_detail_screen.dart';
 
@@ -25,20 +24,11 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
   final _searchCtrl = TextEditingController();
   final _viewModel = TalentSearchViewModel();
   String? _selectedProdi;
-  int _unreadNotifCount = 0;
 
   @override
   void initState() {
     super.initState();
     _viewModel.init();
-    _loadUnread();
-  }
-
-  Future<void> _loadUnread() async {
-    try {
-      final count = await TeamFeedService.fetchUnreadNotificationCount();
-      if (mounted) setState(() => _unreadNotifCount = count);
-    } catch (_) {}
   }
 
   @override
@@ -328,105 +318,51 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return SafeArea(
-      bottom: false,
-      child: ListenableBuilder(
-        listenable: _viewModel,
-        builder: (context, _) {
-          final visible = _visibleMembers;
-          return RefreshIndicator(
-            color: AppColors.primary,
-            onRefresh: () async {
-              await Future.wait([
-                _viewModel.loadMembers(
-                  q: _searchCtrl.text.trim().isNotEmpty
-                      ? _searchCtrl.text.trim()
-                      : null,
-                ),
-                _loadUnread(),
-              ]);
-            },
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: BouncingScrollPhysics(),
-              ),
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                SliverToBoxAdapter(child: _buildHeader()),
-                SliverToBoxAdapter(child: _buildSearchRow()),
-                SliverToBoxAdapter(child: _buildResultsHeading(visible.length)),
-                SliverToBoxAdapter(child: _buildBody(visible)),
-                const SliverToBoxAdapter(child: SizedBox(height: 112)),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 14),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppColors.primaryButtonGradient,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.34),
-                  blurRadius: 16,
-                  spreadRadius: -4,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.school_outlined,
-              color: Colors.white,
-              size: 20,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MainHeaderAppBar(
+          subtitle: 'Cari Talenta & Calon Anggota',
+          onRefresh: () => _viewModel.loadMembers(
+            q: _searchCtrl.text.trim().isNotEmpty
+                ? _searchCtrl.text.trim()
+                : null,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Cari Talenta', style: AppTextStyles.headlineLg),
-                Text(
-                  'Calon anggota tim Unand',
-                  style: AppTextStyles.labelSm.copyWith(
-                    color: AppColors.onSurfaceVariant,
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: ListenableBuilder(
+            listenable: _viewModel,
+            builder: (context, _) {
+              final visible = _visibleMembers;
+              return RefreshIndicator(
+                color: AppColors.primary,
+                onRefresh: () async {
+                  await _viewModel.loadMembers(
+                    q: _searchCtrl.text.trim().isNotEmpty
+                        ? _searchCtrl.text.trim()
+                        : null,
+                  );
+                },
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
                   ),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  slivers: [
+                    SliverToBoxAdapter(child: _buildSearchRow()),
+                    SliverToBoxAdapter(
+                        child: _buildResultsHeading(visible.length)),
+                    SliverToBoxAdapter(child: _buildBody(visible)),
+                    const SliverToBoxAdapter(child: SizedBox(height: 112)),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          ClayIconButton(
-            icon: Icons.refresh_rounded,
-            tooltip: 'Muat ulang',
-            onPressed: () => _viewModel.loadMembers(
-              q: _searchCtrl.text.trim().isNotEmpty
-                  ? _searchCtrl.text.trim()
-                  : null,
-            ),
-          ),
-          const SizedBox(width: 8),
-          ClayIconButton(
-            icon: Icons.notifications_outlined,
-            tooltip: 'Notifikasi',
-            badgeCount: _unreadNotifCount,
-            onPressed: () async {
-              await NotificationsModal.show(context);
-              await _loadUnread();
+              );
             },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

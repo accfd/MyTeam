@@ -78,26 +78,37 @@ class _MainHeaderAppBarState extends State<MainHeaderAppBar> {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
           child: Row(
             children: [
-              // Lingkaran Navy Clay dengan ikon school
+              // Lingkaran Clay berisi Logo Aplikasi MyTeam
               Container(
                 width: 40,
                 height: 40,
+                padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: AppColors.primaryButtonGradient,
+                  color: Colors.white,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    width: 1.5,
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.34),
-                      blurRadius: 16,
-                      spreadRadius: -4,
-                      offset: const Offset(0, 6),
+                      color: AppColors.primary.withValues(alpha: 0.16),
+                      blurRadius: 14,
+                      spreadRadius: -2,
+                      offset: const Offset(0, 5),
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.school_outlined,
-                  color: Colors.white,
-                  size: 20,
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/images/logo-MyTeam.png',
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.groups_rounded,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),

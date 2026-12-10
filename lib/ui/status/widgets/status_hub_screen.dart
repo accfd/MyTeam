@@ -4,6 +4,7 @@ import '../../../data/model/invitation_model.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
+import '../../core/widgets/main_header_app_bar.dart';
 import '../../talent_search/widgets/team_detail_view_screen.dart';
 import '../view_models/status_viewmodel.dart';
 
@@ -206,32 +207,19 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: ListenableBuilder(
-        listenable: _viewModel,
-        builder: (context, _) {
-          final pendingInvites = _viewModel.pendingInvitationsCount;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Header "Status"
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 14),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Status', style: AppTextStyles.headlineLg),
-                    ClayIconButton(
-                      icon: Icons.refresh_rounded,
-                      size: 40,
-                      iconSize: 20,
-                      tooltip: 'Segarkan',
-                      onPressed: _viewModel.loadAll,
-                    ),
-                  ],
-                ),
-              ),
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) {
+        final pendingInvites = _viewModel.pendingInvitationsCount;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Header seragam (MainHeaderAppBar) sama seperti Profil
+            MainHeaderAppBar(
+              subtitle: 'Status Undangan',
+              onRefresh: _viewModel.loadAll,
+            ),
+            const SizedBox(height: 6),
 
               // Clay segmented control (Undangan Terkirim | Undangan Masuk)
               Padding(
@@ -264,8 +252,7 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
             ],
           );
         },
-      ),
-    );
+      );
   }
 
   Widget _buildSegmentedTab({

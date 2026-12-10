@@ -153,19 +153,9 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (!widget.showAppBar)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Tim Saya', style: AppTextStyles.headlineLg),
-                          ClayIconButton(
-                            icon: Icons.refresh_rounded,
-                            tooltip: 'Muat ulang',
-                            onPressed: _vm.loadMyTeams,
-                          ),
-                        ],
-                      ),
+                    MainHeaderAppBar(
+                      subtitle: 'Tim Saya',
+                      onRefresh: _vm.loadMyTeams,
                     ),
                   _buildDraftBannerCard(),
                   const SizedBox(height: 12),
