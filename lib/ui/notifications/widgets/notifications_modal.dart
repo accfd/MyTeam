@@ -3,9 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../data/services/fcm_notification_service.dart';
 import '../../../data/services/team_feed_service.dart';
+import '../../../routing/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
+import '../../status/widgets/status_hub_screen.dart';
+import '../../team_feed/widgets/my_applications_screen.dart';
 import '../../team_feed/widgets/team_applications_screen.dart';
 
 /// Modal Pusat Notifikasi — mengikuti desain Stitch ("MyTeam — Notifikasi")
@@ -85,25 +88,61 @@ class _NotificationsModalState extends State<NotificationsModal> {
       } catch (_) {}
     }
 
-    final type = (notif['tipe'] ?? notif['jenis_notifikasi'])?.toString();
-    final idTim = notif['id_tim']?.toString();
-    final namaTim = notif['nama_tim']?.toString();
+    final type = (notif['tipe'] ?? notif['jenis_notifikasi'])?.toString().trim();
+    final idTim = notif['id_tim']?.toString().trim();
+    final namaTim = notif['nama_tim']?.toString().trim();
 
-    if (type == 'pengajuan_masuk' &&
-        idTim != null &&
-        idTim.isNotEmpty &&
-        mounted) {
-      final navigator = Navigator.of(context);
-      navigator.pop();
-      navigator.push(
-        MaterialPageRoute(
-          builder: (_) => TeamApplicationsScreen(
-            idTim: idTim,
-            teamName: namaTim,
-          ),
-        ),
-      );
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+
+    switch (type) {
+      case 'pengajuan_masuk':
+        if (idTim != null && idTim.isNotEmpty) {
+          navigator.pop();
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => TeamApplicationsScreen(
+                idTim: idTim,
+                teamName: namaTim,
+              ),
+            ),
+          );
+        }
+        return;
+      case 'pengajuan_diterima':
+      case 'lamaran_diterima':
+      case 'pengajuan_ditolak':
+      case 'lamaran_ditolak':
+        navigator.pop();
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const MyApplicationsScreen()),
+        );
+        return;
+      case 'undangan_masuk':
+      case 'undangan_tim':
+      case 'respon_undangan':
+        navigator.pop();
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const StatusHubScreen()),
+        );
+        return;
+      case 'riwayat_diri_diperbarui':
+        navigator.pop();
+        navigator.pushNamed(AppRouter.profile);
+        return;
     }
+  }
+
+  String _titleForType(String? type) {
+    return switch (type) {
+      'pengajuan_masuk' => 'Lamaran Baru Masuk',
+      'pengajuan_diterima' || 'lamaran_diterima' => 'Lamaran Diterima',
+      'pengajuan_ditolak' || 'lamaran_ditolak' => 'Lamaran Ditolak',
+      'undangan_masuk' || 'undangan_tim' => 'Undangan Gabung Tim',
+      'respon_undangan' => 'Respon Undangan Tim',
+      'riwayat_diri_diperbarui' => 'Profil Diperbarui',
+      _ => 'Pembaruan Tim',
+    };
   }
 
   bool _isToday(String? raw) {
@@ -333,14 +372,20 @@ class _NotificationsModalState extends State<NotificationsModal> {
   }
 
   Widget _buildNotifCard(Map<String, dynamic> notif) {
-    final type = (notif['tipe'] ?? notif['jenis_notifikasi'])?.toString();
-    final pesan = (notif['pesan'] ?? notif['judul'] ?? 'Pembaruan baru')
-        .toString();
+    final type = (notif['tipe'] ?? notif['jenis_notifikasi'])?.toString().trim();
+    final rawPesan =
+        notif['pesan_notifikasi'] ?? notif['pesan'] ?? notif['judul'];
+    final pesan = (rawPesan == null || rawPesan.toString().trim().isEmpty)
+        ? 'Pembaruan baru'
+        : rawPesan.toString().trim();
+    final namaTim = notif['nama_tim']?.toString().trim() ?? '';
     final rawTime =
         (notif['created_at'] ?? notif['waktu_notifikasi'])?.toString();
     final readVal = notif['status_dibaca'] ?? notif['dibaca'];
     final isRead = readVal == true || readVal == 1;
     final style = _styleForType(type);
+    final timeText = _relativeTime(rawTime);
+    final metaText = namaTim.isNotEmpty ? '$namaTim • $timeText' : timeText;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -366,12 +411,23 @@ class _NotificationsModalState extends State<NotificationsModal> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    pesan,
-                    style: AppTextStyles.bodyMd,
+                    _titleForType(type),
+                    style: AppTextStyles.bodyMd.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurface,
+                    ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
-                    _relativeTime(rawTime),
+                    pesan,
+                    style: AppTextStyles.bodyMd.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    metaText,
                     style: AppTextStyles.labelSm.copyWith(
                       color: AppColors.onSurfaceVariant,
                     ),
