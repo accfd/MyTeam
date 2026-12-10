@@ -7,42 +7,68 @@ const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const { sendPushToUser } = require('../utils/fcmSender');
 
-// Konfigurasi Multer untuk Upload Foto Profil
+// Konfigurasi Multer MemoryStorage agar aman di Vercel Serverless dan tetap bisa disimpan ke DB & disk lokal
 const isVercel = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME;
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    const dir = isVercel
-      ? path.join(require('os').tmpdir(), 'storage', 'profiles')
-      : path.join(__dirname, '../../storage/profiles');
-    try {
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      cb(null, dir);
-    } catch (err) {
-      cb(err);
+const storage = multer.memoryStorage();
+
+let hasEnsuredFotoProfilDataColumn = false;
+async function ensureFotoProfilDataColumn() {
+  if (hasEnsuredFotoProfilDataColumn) return;
+  try {
+    await db.query('ALTER TABLE Pengguna ADD COLUMN foto_profil_data LONGBLOB NULL');
+  } catch (err) {
+    // 1060 = ER_DUP_FIELDNAME (kolom sudah ada)
+    if (err.errno !== 1060 && !String(err.message || '').includes('Duplicate column')) {
+      console.error('Gagal memastikan kolom foto_profil_data:', err.message);
     }
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const userId = req.userId || 'user';
-    cb(null, `${userId}_${Date.now()}${ext}`);
   }
-});
+  hasEnsuredFotoProfilDataColumn = true;
+}
+
+function saveProfileFileLocallyIfDev(filename, buffer) {
+  if (isVercel || !buffer) return;
+  try {
+    const dir = path.join(__dirname, '../../storage/profiles');
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, filename), buffer);
+  } catch (err) {
+    console.error('Gagal menyimpan salinan foto profil lokal:', err.message);
+  }
+}
 
 const upload = multer({
   storage,
-  limits: { fileSize: 2 * 1024 * 1024 }, // Max 2MB
+  limits: { fileSize: 5 * 1024 * 1024 }, // Max 5 MB
   fileFilter: (req, file, cb) => {
     const allowed = /jpeg|jpg|png|webp/;
-    const extname = allowed.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = allowed.test(file.mimetype);
-    if (extname && mimetype) {
+    const extname = allowed.test(path.extname(file.originalname || '').toLowerCase());
+    const mimetype = /image\/(jpeg|jpg|png|webp)/.test(file.mimetype || '');
+    if (extname || mimetype) {
       return cb(null, true);
     }
     cb(new Error('Format file tidak didukung. Harap upload gambar (JPG, PNG, atau WebP).'));
   }
 });
+
+// Middleware penanganan upload agar respon error Multer selalu berformat JSON
+const handleUpload = (req, res, next) => {
+  upload.single('foto_profil')(req, res, (err) => {
+    if (err) {
+      console.error('Multer profile upload error:', err);
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(413).json({
+          success: false,
+          message: 'Ukuran foto profil melebihi batas maksimal 5 MB.'
+        });
+      }
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'Gagal memproses berkas foto profil.'
+      });
+    }
+    next();
+  });
+};
 
 // Helper: Ekstraksi ID Pengguna dari Header Authorization JWT / Query / Body
 const getAuthUserId = (req) => {
@@ -243,26 +269,38 @@ router.put('/data-diri', async (req, res) => {
 // =============================================================================
 // Upload / Update Foto Profil Pengguna
 // =============================================================================
-router.post('/foto-profil', injectUserId, upload.single('foto_profil'), async (req, res) => {
+router.post('/foto-profil', injectUserId, handleUpload, async (req, res) => {
   try {
-    const id_pengguna = req.userId;
+    const id_pengguna = req.body?.id_pengguna || (req.userId !== 'usr_unknown' ? req.userId : null);
     if (!id_pengguna || id_pengguna === 'usr_unknown') {
       return res.status(401).json({ success: false, message: 'Pengguna tidak teridentifikasi.' });
     }
 
+    await ensureFotoProfilDataColumn();
+
     let fotoUrl = '';
     if (req.file) {
-      // Simpan URL relatif atau host-based
-      const host = req.get('host');
-      const protocol = req.protocol;
-      fotoUrl = `${protocol}://${host}/storage/profiles/${req.file.filename}`;
+      const rawExt = path.extname(req.file.originalname || '').toLowerCase();
+      const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+      const ext = allowedExts.includes(rawExt) ? rawExt : '.jpg';
+      const filename = `${id_pengguna}_${Date.now()}${ext}`;
+      fotoUrl = `profiles/${filename}`;
+
+      saveProfileFileLocallyIfDev(filename, req.file.buffer);
+      await db.query(
+        'UPDATE Pengguna SET foto_profil = ?, foto_profil_data = ? WHERE id_pengguna = ?',
+        [fotoUrl, req.file.buffer, id_pengguna]
+      );
     } else if (req.body.foto_url) {
       fotoUrl = req.body.foto_url;
+      await db.query(
+        'UPDATE Pengguna SET foto_profil = ?, foto_profil_data = NULL WHERE id_pengguna = ?',
+        [fotoUrl, id_pengguna]
+      );
     } else {
       return res.status(422).json({ success: false, message: 'Berkas foto profil wajib diunggah.' });
     }
 
-    await db.query('UPDATE Pengguna SET foto_profil = ? WHERE id_pengguna = ?', [fotoUrl, id_pengguna]);
     await createProfileNotification(id_pengguna, 'Foto profil Anda berhasil diperbarui.');
 
     return res.status(200).json({
@@ -284,7 +322,11 @@ router.put('/foto-profil', async (req, res) => {
       return res.status(400).json({ success: false, message: 'id_pengguna dan foto_url wajib disertakan.' });
     }
 
-    await db.query('UPDATE Pengguna SET foto_profil = ? WHERE id_pengguna = ?', [foto_url, id_pengguna]);
+    await ensureFotoProfilDataColumn();
+    await db.query(
+      'UPDATE Pengguna SET foto_profil = ?, foto_profil_data = NULL WHERE id_pengguna = ?',
+      [foto_url, id_pengguna]
+    );
     await createProfileNotification(id_pengguna, 'Foto profil Anda berhasil diperbarui.');
 
     return res.status(200).json({

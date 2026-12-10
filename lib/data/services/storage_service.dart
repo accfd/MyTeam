@@ -71,6 +71,16 @@ class StorageService {
     return prefs.getString(_keyFoto);
   }
 
+  /// Simpan atau perbarui foto profil pengguna di storage lokal
+  static Future<void> saveFoto(String? fotoProfil) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (fotoProfil != null && fotoProfil.isNotEmpty) {
+      await prefs.setString(_keyFoto, fotoProfil);
+    } else {
+      await prefs.remove(_keyFoto);
+    }
+  }
+
   /// Hapus semua data sesi (logout)
   static Future<void> clearSession() async {
     final prefs = await SharedPreferences.getInstance();

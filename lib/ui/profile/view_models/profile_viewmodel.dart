@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../data/services/storage_service.dart';
+import '../../../data/model/platform_upload_file.dart';
 import '../../../data/model/profile_detail_model.dart';
 import '../../../data/services/profile_service.dart';
 
@@ -60,18 +61,23 @@ class ProfileViewModel extends ChangeNotifier {
       idPengguna: _currentUserId,
       fotoUrl: fotoUrl,
     );
-    if (success) await loadProfile();
+    if (success) {
+      await StorageService.saveFoto(fotoUrl);
+      await loadProfile();
+    }
     return success;
   }
 
   // Upload Foto Berkas (Kamera / Galeri)
-  Future<bool> uploadFotoProfilFile(String filePath) async {
+  Future<bool> uploadFotoProfilFile(PlatformUploadFile file) async {
     try {
+      _errorMessage = null;
       final fotoUrl = await ProfileService.uploadFotoProfilFile(
-        filePath: filePath,
+        file: file,
         idPengguna: _currentUserId,
       );
       if (fotoUrl != null) {
+        await StorageService.saveFoto(fotoUrl);
         await loadProfile();
         return true;
       }

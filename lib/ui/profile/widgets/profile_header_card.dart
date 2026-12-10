@@ -18,25 +18,60 @@ class ProfileHeaderCard extends StatelessWidget {
     this.onSettings,
   });
 
-  ImageProvider? _getAvatarImage(String? foto) {
+  String? _resolveAvatarSource(String? foto) {
     if (foto == null || foto.trim().isEmpty) return null;
     final trimmed = foto.trim();
-    if (trimmed.startsWith('assets/')) return AssetImage(trimmed);
+    if (trimmed.startsWith('assets/')) return trimmed;
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return NetworkImage(trimmed);
+      return trimmed;
     }
     if (trimmed.startsWith('profiles/') || trimmed.startsWith('storage/')) {
       final cleanPath =
           trimmed.startsWith('storage/') ? trimmed : 'storage/$trimmed';
       final rootUrl = AppConfig.baseUrl.replaceAll('/api/v1', '');
-      return NetworkImage('$rootUrl/$cleanPath');
+      return '$rootUrl/$cleanPath';
     }
     return null;
   }
 
+  Widget _buildAvatarFallback(String initial) {
+    return Center(
+      child: Text(
+        initial,
+        style: AppTextStyles.headlineMd.copyWith(
+          color: AppColors.primary,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvatarContent(String? resolvedSource, String initial) {
+    if (resolvedSource == null) return _buildAvatarFallback(initial);
+    if (resolvedSource.startsWith('assets/')) {
+      return ClipOval(
+        child: Image.asset(
+          resolvedSource,
+          width: 64,
+          height: 64,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _buildAvatarFallback(initial),
+        ),
+      );
+    }
+    return ClipOval(
+      child: Image.network(
+        resolvedSource,
+        width: 64,
+        height: 64,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _buildAvatarFallback(initial),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final avatarImage = _getAvatarImage(user.fotoProfil);
+    final resolvedSource = _resolveAvatarSource(user.fotoProfil);
     final initial = user.namaPengguna.trim().isNotEmpty
         ? user.namaPengguna.trim()[0].toUpperCase()
         : '?';
@@ -68,23 +103,8 @@ class ProfileHeaderCard extends StatelessWidget {
                           offset: const Offset(0, 4),
                         ),
                       ],
-                      image: avatarImage != null
-                          ? DecorationImage(
-                              image: avatarImage,
-                              fit: BoxFit.cover,
-                            )
-                          : null,
                     ),
-                    child: avatarImage == null
-                        ? Center(
-                            child: Text(
-                              initial,
-                              style: AppTextStyles.headlineMd.copyWith(
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          )
-                        : null,
+                    child: _buildAvatarContent(resolvedSource, initial),
                   ),
                 ),
                 if (onGantiFoto != null)

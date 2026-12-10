@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import '../../config/app_config.dart';
 import '../../config/api_endpoints.dart';
 import 'legacy_api_client.dart';
 import 'storage_service.dart';
+import '../model/platform_upload_file.dart';
 import '../model/profile_detail_model.dart';
 
 /// Service untuk menangani komunikasi API Akun & Data Riwayat Diri
@@ -58,9 +60,9 @@ class ProfileService {
     return response.statusCode == 200;
   }
 
-  /// Upload Berkas Foto Profil dari Kamera atau Galeri (Multipart/Form-Data)
+  /// Upload Berkas Foto Profil dari Kamera atau Galeri (Multipart/Form-Data berbasis bytes)
   static Future<String?> uploadFotoProfilFile({
-    required String filePath,
+    required PlatformUploadFile file,
     required String idPengguna,
   }) async {
     final token = await StorageService.getToken();
@@ -71,7 +73,24 @@ class ProfileService {
       request.headers['Authorization'] = 'Bearer $token';
     }
     request.fields['id_pengguna'] = idPengguna;
-    request.files.add(await http.MultipartFile.fromPath('foto_profil', filePath));
+
+    // Tentukan MIME type secara eksplisit agar multer di backend tidak menolak upload
+    final ext = file.name.split('.').last.toLowerCase();
+    final mimeType = switch (ext) {
+      'png' => MediaType('image', 'png'),
+      'webp' => MediaType('image', 'webp'),
+      'jpg' || 'jpeg' => MediaType('image', 'jpeg'),
+      _ => MediaType('image', 'jpeg'),
+    };
+
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'foto_profil',
+        file.bytes,
+        filename: file.name,
+        contentType: mimeType,
+      ),
+    );
 
     final streamed = await request.send();
     final response = await http.Response.fromStream(streamed);
@@ -81,7 +100,14 @@ class ProfileService {
       final fotoUrl = data['data']?['foto_profil'] as String?;
       return fotoUrl;
     } else {
-      throw Exception('Gagal mengunggah foto profil (${response.statusCode})');
+      String errMsg = 'Gagal mengunggah foto profil (${response.statusCode})';
+      try {
+        final body = jsonDecode(response.body);
+        if (body is Map && body['message'] != null) {
+          errMsg = body['message'].toString();
+        }
+      } catch (_) {}
+      throw Exception(errMsg);
     }
   }
 

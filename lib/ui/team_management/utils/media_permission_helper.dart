@@ -166,6 +166,63 @@ class MediaPermissionHelper {
     return _pickFromStorage(context);
   }
 
+  /// Memilih satu gambar (Kamera / Galeri) dengan pengecekan izin OS & kompresi 1080px,
+  /// mengembalikan [PlatformUploadFile] berbasis bytes (aman untuk Android 13+, iOS, & Web).
+  static Future<PlatformUploadFile?> pickSingleImage(
+    BuildContext context,
+    ImageSource source,
+  ) async {
+    final hasPermission = source == ImageSource.camera
+        ? await ensureCameraPermission(context)
+        : await ensureStoragePermission(context);
+    if (!hasPermission || !context.mounted) return null;
+
+    try {
+      final picker = ImagePicker();
+      final photo = await picker.pickImage(
+        source: source,
+        maxWidth: 1080,
+        maxHeight: 1080,
+        imageQuality: 85,
+      );
+      if (photo == null || !context.mounted) return null;
+
+      final bytes = await photo.readAsBytes();
+      if (bytes.isEmpty || !context.mounted) return null;
+
+      const maxProfileBytes = 5 * 1024 * 1024;
+      if (bytes.length > maxProfileBytes) {
+        _showDeniedSnackBar(
+          context,
+          'Ukuran foto profil melebihi batas maksimal 5 MB.',
+        );
+        return null;
+      }
+
+      final rawName = photo.name.trim();
+      final lower = rawName.toLowerCase();
+      final hasSupportedExt = lower.endsWith('.jpg') ||
+          lower.endsWith('.jpeg') ||
+          lower.endsWith('.png') ||
+          lower.endsWith('.webp');
+      final normalizedName = hasSupportedExt
+          ? rawName
+          : 'avatar_${DateTime.now().millisecondsSinceEpoch}.jpg';
+
+      return PlatformUploadFile(
+        name: normalizedName,
+        bytes: bytes,
+        path: kIsWeb ? null : photo.path,
+        jenis: 'foto_profil',
+      );
+    } catch (e) {
+      if (context.mounted) {
+        _showDeniedSnackBar(context, 'Gagal mengambil foto: $e');
+      }
+      return null;
+    }
+  }
+
   static Future<PlatformUploadFile?> _pickFromCamera(
     BuildContext context,
   ) async {

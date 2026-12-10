@@ -7,11 +7,13 @@ import '../../core/widgets/clay_widgets.dart';
 import '../../core/widgets/main_header_app_bar.dart';
 import '../../auth/widgets/logout_confirmation_sheet.dart';
 import '../../../data/model/data_diri_model.dart';
+import '../../../data/model/platform_upload_file.dart';
 import '../../../data/model/talent_member_model.dart';
 import '../../../data/model/tim_diikuti_model.dart';
 import '../../../data/services/storage_service.dart';
 import '../view_models/profile_viewmodel.dart';
 import 'profile_header_card.dart';
+import 'profile_photo_crop_screen.dart';
 import 'profile_skeleton.dart';
 import 'edit_data_diri_dialog.dart';
 import 'form_keahlian_dialog.dart';
@@ -20,6 +22,7 @@ import 'form_pengalaman_dialog.dart';
 import 'form_medsos_dialog.dart';
 import '../../team_feed/widgets/my_applications_screen.dart';
 import '../../talent_search/widgets/invite_member_bottom_sheet.dart';
+import '../../team_management/utils/media_permission_helper.dart';
 
 /// Layar Profil Mahasiswa & Calon Anggota — Stitch "MyTeam — Profil Saya & Profil Calon Anggota" (FR-01 s/d FR-07)
 class ProfileScreen extends StatefulWidget {
@@ -1582,16 +1585,22 @@ class _ProfileScreenState extends State<ProfileScreen>
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(modalCtx);
     try {
-      final picker = ImagePicker();
-      final XFile? pickedFile = await picker.pickImage(
-        source: source,
-        maxWidth: 1080,
-        maxHeight: 1080,
-        imageQuality: 85,
+      nav.pop();
+      final pickedFile = await MediaPermissionHelper.pickSingleImage(
+        context,
+        source,
       );
 
-      if (pickedFile == null) return;
-      nav.pop();
+      if (pickedFile == null || !mounted) return;
+
+      // Buka layar atur/potong foto profil (gaya WhatsApp/Instagram) sebelum upload
+      final croppedFile = await Navigator.of(context).push<PlatformUploadFile>(
+        MaterialPageRoute(
+          builder: (_) => ProfilePhotoCropScreen(sourceFile: pickedFile),
+        ),
+      );
+
+      if (croppedFile == null || !mounted) return;
 
       messenger.showSnackBar(
         const SnackBar(
@@ -1601,7 +1610,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         ),
       );
 
-      final success = await _viewModel.uploadFotoProfilFile(pickedFile.path);
+      final success = await _viewModel.uploadFotoProfilFile(croppedFile);
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(

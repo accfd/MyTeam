@@ -48,6 +48,34 @@ app.get('/storage/teams/:filename', async (req, res) => {
   }
 });
 
+// Fallback penyajian foto profil dari database (penting untuk Vercel Serverless yang bersifat stateless)
+app.get('/storage/profiles/:filename', async (req, res) => {
+  try {
+    const db = require('./src/config/db');
+    const filename = req.params.filename;
+    const [rows] = await db.query(
+      'SELECT foto_profil, foto_profil_data FROM Pengguna WHERE foto_profil = ? OR foto_profil = ? LIMIT 1',
+      [`profiles/${filename}`, `storage/profiles/${filename}`]
+    );
+    if (!rows.length || !rows[0].foto_profil_data) {
+      return res.status(404).json({ success: false, message: 'Foto profil tidak ditemukan.' });
+    }
+    const ext = path.extname(filename || rows[0].foto_profil || '').toLowerCase();
+    const mimeMap = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp'
+    };
+    res.setHeader('Content-Type', mimeMap[ext] || 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.send(rows[0].foto_profil_data);
+  } catch (err) {
+    console.error('Error serving profile photo from DB:', err.message);
+    return res.status(500).json({ success: false, message: 'Gagal memuat foto profil.' });
+  }
+});
+
 // Rute Pengujian Status Server (Health Check)
 app.get('/', (req, res) => {
   res.json({

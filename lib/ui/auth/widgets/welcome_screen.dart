@@ -89,8 +89,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          SizedBox(
-                            height: 146,
+                          Expanded(
                             child: PageView.builder(
                               controller: _pageCtrl,
                               itemCount: _slides.length,
@@ -98,34 +97,40 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                   setState(() => _currentPage = index),
                               itemBuilder: (context, index) {
                                 final slide = _slides[index];
-                                return Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 4),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        slide.title,
-                                        textAlign: TextAlign.center,
-                                        style: AppTextStyles.displayLgMobile,
-                                      ),
-                                      const SizedBox(height: 12),
-                                      Text(
-                                        slide.subtitle,
-                                        textAlign: TextAlign.center,
-                                        style: AppTextStyles.bodyMd.copyWith(
-                                          color: AppColors.onSurfaceVariant,
+                                return Center(
+                                  child: SingleChildScrollView(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 8,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          slide.title,
+                                          textAlign: TextAlign.center,
+                                          style: AppTextStyles.displayLgMobile,
                                         ),
-                                        maxLines: 3,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          slide.subtitle,
+                                          textAlign: TextAlign.center,
+                                          style: AppTextStyles.bodyMd.copyWith(
+                                            color: AppColors.onSurfaceVariant,
+                                          ),
+                                          maxLines: 3,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 );
                               },
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           // Page indicator dots
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -171,6 +176,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                               );
                             }),
                           ),
+                          const SizedBox(height: 20),
                         ],
                       ),
                     ),
