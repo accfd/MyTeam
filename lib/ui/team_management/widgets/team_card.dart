@@ -364,7 +364,7 @@ class TeamCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (onEdit != null || onDelete != null) ...[
+                    if (team.isOwner && (onEdit != null || onDelete != null)) ...[
                       _buildPopupMenu(context),
                       const SizedBox(width: 4),
                     ],

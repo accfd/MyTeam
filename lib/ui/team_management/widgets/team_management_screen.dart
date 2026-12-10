@@ -669,8 +669,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                   child: TeamCard(
                     team: team,
                     onTap: () => _navigateToDetail(team.idTim),
-                    onEdit: () => _openEditModal(team),
-                    onDelete: () => _confirmDelete(team.idTim, team.namaTim),
                   ),
                 ),
               ),
