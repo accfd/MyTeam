@@ -5,6 +5,7 @@ import '../../../data/services/team_feed_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
+import '../../profile/widgets/profile_screen.dart';
 import 'team_application_bottom_sheet.dart';
 
 /// Halaman Detail Tim untuk Pencari Tim — mengikuti desain Stitch ("MyTeam — Detail Tim")
@@ -615,6 +616,8 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
           child: Column(
             children: [
               _buildMemberRow(
+                idPengguna:
+                    (pembuat['id_pengguna'] ?? t['id_pengguna'])?.toString(),
                 nama: namaKetua,
                 posisi: 'Ketua Tim',
                 prodi: prodiKetua,
@@ -626,6 +629,7 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
                   children: [
                     const Divider(height: 1, color: AppColors.outlineVariant),
                     _buildMemberRow(
+                      idPengguna: a['id_pengguna']?.toString(),
                       nama: (a['nama_pengguna'] ?? 'Anggota').toString(),
                       posisi: (a['posisi'] ?? 'Anggota Tim').toString(),
                       prodi: a['program_studi']?.toString(),
@@ -642,7 +646,19 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
     );
   }
 
+  void _openMemberProfile(String? idPengguna) {
+    final cleanId = idPengguna?.trim();
+    if (cleanId == null || cleanId.isEmpty) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfileScreen(idPenggunaOverride: cleanId),
+      ),
+    );
+  }
+
   Widget _buildMemberRow({
+    String? idPengguna,
     required String nama,
     required String posisi,
     String? prodi,
@@ -650,65 +666,109 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
     required bool isLeader,
   }) {
     final avatar = _getAvatarImage(foto);
+    final canViewProfile = idPengguna != null && idPengguna.trim().isNotEmpty;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2),
-              color: AppColors.primaryContainer,
-            ),
-            child: ClipOval(
-              child: avatar != null
-                  ? Image(
-                      image: avatar,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _initialsAvatar(nama),
-                    )
-                  : _initialsAvatar(nama),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  nama,
-                  style: AppTextStyles.labelLg.copyWith(
-                    color: AppColors.onSurface,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                  color: AppColors.primaryContainer,
                 ),
-                Text(
-                  (prodi != null && prodi.isNotEmpty)
-                      ? prodi
-                      : (isLeader ? 'Pemilik Tim' : 'Anggota Tim'),
-                  style: AppTextStyles.labelSm.copyWith(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: ClipOval(
+                  child: avatar != null
+                      ? Image(
+                          image: avatar,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => _initialsAvatar(nama),
+                        )
+                      : _initialsAvatar(nama),
                 ),
-              ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      nama,
+                      style: AppTextStyles.labelLg.copyWith(
+                        color: AppColors.onSurface,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      (prodi != null && prodi.isNotEmpty)
+                          ? prodi
+                          : (isLeader ? 'Pemilik Tim' : 'Anggota Tim'),
+                      style: AppTextStyles.labelSm.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ClayChip(
+                label: posisi,
+                backgroundColor: isLeader
+                    ? AppColors.tertiaryContainer
+                    : AppColors.primaryContainer,
+                textColor: isLeader
+                    ? AppColors.onTertiaryContainer
+                    : AppColors.onPrimaryContainer,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              ),
+            ],
+          ),
+          if (canViewProfile) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: GestureDetector(
+                onTap: () => _openMemberProfile(idPengguna),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryContainer.withValues(alpha: 0.7),
+                    borderRadius: BorderRadius.circular(9999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Lihat Profil',
+                        style: AppTextStyles.labelSm.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 13,
+                        color: AppColors.primary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          ClayChip(
-            label: posisi,
-            backgroundColor: isLeader
-                ? AppColors.tertiaryContainer
-                : AppColors.primaryContainer,
-            textColor: isLeader
-                ? AppColors.onTertiaryContainer
-                : AppColors.onPrimaryContainer,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          ),
+          ],
         ],
       ),
     );

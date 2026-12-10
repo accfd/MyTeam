@@ -6,6 +6,7 @@ import '../../../data/services/legacy_api_client.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
+import '../../profile/widgets/profile_screen.dart';
 
 /// Detail Tim dari Undangan Masuk — mengikuti desain Stitch ("MyTeam — Detail Tim Undangan")
 class TeamDetailViewScreen extends StatefulWidget {
@@ -472,6 +473,7 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
               child: Column(
                 children: anggota.asMap().entries.map((entry) {
                   final a = entry.value;
+                  final idPengguna = a['id_pengguna']?.toString().trim() ?? '';
                   final nama = a['nama_pengguna']?.toString() ?? 'Anggota';
                   final posisi = a['posisi']?.toString() ?? 'Anggota Tim';
                   return Column(
@@ -483,27 +485,82 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
                         ),
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            CircleAvatar(
-                              radius: 18,
-                              backgroundColor: AppColors.primaryContainer,
-                              child: _initial(nama),
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: AppColors.primaryContainer,
+                                  child: _initial(nama),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    nama,
+                                    style: AppTextStyles.labelLg.copyWith(
+                                      color: AppColors.onSurface,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ClayChip(
+                                  label: posisi,
+                                  backgroundColor: AppColors.primaryContainer,
+                                  textColor: AppColors.onPrimaryContainer,
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                nama,
-                                style: AppTextStyles.labelLg.copyWith(
-                                  color: AppColors.onSurface,
+                            if (idPengguna.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: GestureDetector(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => ProfileScreen(
+                                          idPenggunaOverride: idPengguna,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primaryContainer
+                                          .withValues(alpha: 0.7),
+                                      borderRadius: BorderRadius.circular(9999),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          'Lihat Profil',
+                                          style: AppTextStyles.labelSm.copyWith(
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(
+                                          Icons.arrow_forward_rounded,
+                                          size: 13,
+                                          color: AppColors.primary,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
-                            ClayChip(
-                              label: posisi,
-                              backgroundColor: AppColors.primaryContainer,
-                              textColor: AppColors.onPrimaryContainer,
-                            ),
+                            ],
                           ],
                         ),
                       ),

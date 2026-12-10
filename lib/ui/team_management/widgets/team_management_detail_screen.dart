@@ -13,6 +13,7 @@ import 'team_status_badge.dart';
 import 'team_management_edit_modal.dart';
 import '../../team_feed/widgets/team_applications_screen.dart';
 import '../../talent_search/widgets/talent_search_screen.dart';
+import '../../profile/widgets/profile_screen.dart';
 
 /// Halaman Detail Tim Ketua — Stitch "MyTeam — Detail Tim Ketua" (FR-09)
 class TeamManagementDetailScreen extends StatefulWidget {
@@ -408,63 +409,133 @@ class _TeamManagementDetailScreenState
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 10,
                                   ),
-                                  child: Row(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      _buildMemberAvatar(member),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              member.namaPengguna ?? 'Anggota',
-                                              style: AppTextStyles.labelLg,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
+                                      Row(
+                                        children: [
+                                          _buildMemberAvatar(member),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  member.namaPengguna ??
+                                                      'Anggota',
+                                                  style: AppTextStyles.labelLg,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                                if (member.programStudi !=
+                                                        null &&
+                                                    member.programStudi!
+                                                        .isNotEmpty)
+                                                  Text(
+                                                    member.programStudi!,
+                                                    style: AppTextStyles.labelSm
+                                                        .copyWith(
+                                                          color: AppColors
+                                                              .onSurfaceVariant,
+                                                          fontWeight:
+                                                              FontWeight.w400,
+                                                        ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                              ],
                                             ),
-                                            if (member.programStudi != null &&
-                                                member.programStudi!.isNotEmpty)
-                                              Text(
-                                                member.programStudi!,
-                                                style: AppTextStyles.labelSm
-                                                    .copyWith(
-                                                      color: AppColors
-                                                          .onSurfaceVariant,
-                                                      fontWeight:
-                                                          FontWeight.w400,
-                                                    ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: isLeader
+                                                  ? AppColors.tertiaryContainer
+                                                  : AppColors.primaryContainer,
+                                              borderRadius:
+                                                  BorderRadius.circular(9999),
+                                            ),
+                                            child: Text(
+                                              member.posisi.isEmpty
+                                                  ? (isLeader
+                                                      ? 'Ketua'
+                                                      : 'Anggota')
+                                                  : member.posisi,
+                                              style: AppTextStyles.labelSm
+                                                  .copyWith(
+                                                    color: isLeader
+                                                        ? AppColors
+                                                            .onTertiaryContainer
+                                                        : AppColors.primary,
+                                                  ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      if (member.idPengguna
+                                          .trim()
+                                          .isNotEmpty) ...[
+                                        const SizedBox(height: 8),
+                                        Align(
+                                          alignment: Alignment.centerRight,
+                                          child: GestureDetector(
+                                            onTap: () {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (_) => ProfileScreen(
+                                                    idPenggunaOverride:
+                                                        member.idPengguna,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 5,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: AppColors
+                                                    .primaryContainer
+                                                    .withValues(alpha: 0.7),
+                                                borderRadius:
+                                                    BorderRadius.circular(9999),
                                               ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isLeader
-                                              ? AppColors.tertiaryContainer
-                                              : AppColors.primaryContainer,
-                                          borderRadius: BorderRadius.circular(
-                                            9999,
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    'Lihat Profil',
+                                                    style: AppTextStyles.labelSm
+                                                        .copyWith(
+                                                          color:
+                                                              AppColors.primary,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  const Icon(
+                                                    Icons.arrow_forward_rounded,
+                                                    size: 13,
+                                                    color: AppColors.primary,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                        child: Text(
-                                          member.posisi.isEmpty
-                                              ? (isLeader ? 'Ketua' : 'Anggota')
-                                              : member.posisi,
-                                          style: AppTextStyles.labelSm.copyWith(
-                                            color: isLeader
-                                                ? AppColors.onTertiaryContainer
-                                                : AppColors.primary,
-                                          ),
-                                        ),
-                                      ),
+                                      ],
                                     ],
                                   ),
                                 ),
