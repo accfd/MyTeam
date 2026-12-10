@@ -30,15 +30,31 @@ class TeamManagementViewModel extends ChangeNotifier {
   bool get isSaving => _isSaving;
   String? get saveError => _saveError;
 
-  // FR-09: Muat daftar tim
+  // FR-09: Muat daftar tim (Stale-While-Revalidate)
   Future<void> loadMyTeams() async {
-    _setListLoading(true);
+    if (_myTeams.isEmpty) {
+      final cached = await TeamManagementService.getCachedMyTeams();
+      if (cached != null && cached.isNotEmpty) {
+        _myTeams = cached;
+        _listError = null;
+        notifyListeners();
+      }
+    }
+
+    if (_myTeams.isEmpty) {
+      _setListLoading(true);
+    }
+
     try {
       _myTeams = await TeamManagementService.getMyTeams();
+      _listError = null;
     } catch (e) {
-      _listError = _clean(e);
+      if (_myTeams.isEmpty) {
+        _listError = _clean(e);
+      }
     } finally {
-      _setListLoading(false);
+      _isLoadingList = false;
+      notifyListeners();
     }
   }
 

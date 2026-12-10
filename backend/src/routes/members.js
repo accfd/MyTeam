@@ -45,25 +45,53 @@ router.get('/search', async (req, res) => {
     const [members] = await db.query(query, params);
 
     const filtered = [];
-    for (const member of members) {
-      const [khl] = await db.query('SELECT keahlian FROM Data_Keahlian WHERE id_pengguna = ?', [member.id_pengguna]);
-      const [mnt] = await db.query('SELECT minat FROM Data_Minat WHERE id_pengguna = ?', [member.id_pengguna]);
-      const [expCount] = await db.query('SELECT COUNT(*) AS total FROM Data_Pengalaman WHERE id_pengguna = ?', [member.id_pengguna]);
+    if (members.length > 0) {
+      const memberIds = members.map(m => m.id_pengguna);
+      const ph = memberIds.map(() => '?').join(', ');
 
-      const memberKeahlian = khl.map(k => k.keahlian);
-      const memberMinat = mnt.map(m => m.minat);
+      const [
+        [allKeahlian],
+        [allMinat],
+        [allExpCounts]
+      ] = await Promise.all([
+        db.query(`SELECT id_pengguna, keahlian FROM Data_Keahlian WHERE id_pengguna IN (${ph})`, memberIds),
+        db.query(`SELECT id_pengguna, minat FROM Data_Minat WHERE id_pengguna IN (${ph})`, memberIds),
+        db.query(`SELECT id_pengguna, COUNT(*) AS total FROM Data_Pengalaman WHERE id_pengguna IN (${ph}) GROUP BY id_pengguna`, memberIds)
+      ]);
 
-      if (keahlian && !memberKeahlian.some(k => k.toLowerCase().includes(keahlian.toLowerCase()))) {
-        continue;
+      const khlMap = new Map();
+      for (const r of allKeahlian) {
+        if (!khlMap.has(r.id_pengguna)) khlMap.set(r.id_pengguna, []);
+        khlMap.get(r.id_pengguna).push(r.keahlian);
       }
-      if (minat && !memberMinat.some(m => m.toLowerCase().includes(minat.toLowerCase()))) {
-        continue;
+
+      const mntMap = new Map();
+      for (const r of allMinat) {
+        if (!mntMap.has(r.id_pengguna)) mntMap.set(r.id_pengguna, []);
+        mntMap.get(r.id_pengguna).push(r.minat);
       }
 
-      member.keahlian = memberKeahlian;
-      member.minat = memberMinat;
-      member.total_pengalaman = expCount[0]?.total ?? 0;
-      filtered.push(member);
+      const expMap = new Map();
+      for (const r of allExpCounts) {
+        expMap.set(r.id_pengguna, Number(r.total) || 0);
+      }
+
+      for (const member of members) {
+        const memberKeahlian = khlMap.get(member.id_pengguna) || [];
+        const memberMinat = mntMap.get(member.id_pengguna) || [];
+
+        if (keahlian && !memberKeahlian.some(k => k.toLowerCase().includes(keahlian.toLowerCase()))) {
+          continue;
+        }
+        if (minat && !memberMinat.some(m => m.toLowerCase().includes(minat.toLowerCase()))) {
+          continue;
+        }
+
+        member.keahlian = memberKeahlian;
+        member.minat = memberMinat;
+        member.total_pengalaman = expMap.get(member.id_pengguna) ?? 0;
+        filtered.push(member);
+      }
     }
 
     const totalRecords = filtered.length;

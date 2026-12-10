@@ -96,12 +96,31 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadTeams({String? search}) async {
-    setState(() {
-      _loadingTeams = true;
-      _teamError = null;
-    });
+    final query = search ?? _searchCtrl.text.trim();
+    final isDefaultFeed = query.isEmpty &&
+        _selectedKategori == 'Semua' &&
+        (_selectedKeahlian == null || _selectedKeahlian!.trim().isEmpty);
+
+    // Stale-While-Revalidate: tampilkan cache feed lokal secara instan jika tersedia
+    if (isDefaultFeed && _teams.isEmpty) {
+      final cached = await TeamService.getCachedFeed();
+      if (cached != null && cached.isNotEmpty && mounted) {
+        setState(() {
+          _teams = cached;
+          _loadingTeams = false;
+          _teamError = null;
+        });
+      }
+    }
+
+    if (_teams.isEmpty && mounted) {
+      setState(() {
+        _loadingTeams = true;
+        _teamError = null;
+      });
+    }
+
     try {
-      final query = search ?? _searchCtrl.text.trim();
       final teams = await TeamService.fetchFeed(
         token: _token,
         search: query.isNotEmpty ? query : null,
@@ -111,9 +130,14 @@ class _HomeScreenState extends State<HomeScreen> {
             ? _selectedKeahlian!.trim()
             : null,
       );
-      if (mounted) setState(() => _teams = teams);
-    } catch (e) {
       if (mounted) {
+        setState(() {
+          _teams = teams;
+          _teamError = null;
+        });
+      }
+    } catch (e) {
+      if (mounted && _teams.isEmpty) {
         setState(
           () => _teamError = e.toString().replaceFirst('Exception: ', ''),
         );

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import '../../config/api_endpoints.dart';
 import 'legacy_api_client.dart';
+import 'local_cache_service.dart';
 import '../model/talent_member_model.dart';
 
 class TalentSearchService {
@@ -22,12 +23,38 @@ class TalentSearchService {
     );
     final json = jsonDecode(resp.body) as Map<String, dynamic>;
     if (resp.statusCode == 200 && json['success'] == true) {
+      final isDefault = (q == null || q.isEmpty) &&
+          (keahlian == null || keahlian.isEmpty) &&
+          (minat == null || minat.isEmpty) &&
+          page == 1;
+      if (isDefault) {
+        await LocalCacheService.instance
+            .write('members_search_default', resp.body);
+      }
       final data = json['data'] as List<dynamic>;
       return data
           .map((e) => TalentMemberModel.fromJson(e as Map<String, dynamic>))
           .toList();
     }
     throw Exception(json['message'] ?? 'Gagal memuat data anggota.');
+  }
+
+  /// Membaca cache lokal daftar calon anggota (untuk tampilan instan & mode offline)
+  static Future<List<TalentMemberModel>?> getCachedMembers() async {
+    try {
+      final raw =
+          await LocalCacheService.instance.read('members_search_default');
+      if (raw == null || raw.isEmpty) return null;
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      if (json['success'] == true && json['data'] is List) {
+        return (json['data'] as List<dynamic>)
+            .map((e) => TalentMemberModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<Map<String, dynamic>> getMemberDetail(String idPengguna) async {

@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import 'local_cache_service.dart';
 
 /// Service untuk menyimpan dan membaca sesi pengguna (JWT token) secara lokal.
 class StorageService {
@@ -108,6 +109,7 @@ class StorageService {
       prefs.remove(_keyNama),
       prefs.remove(_keyFoto),
       ...cacheKeys.map(prefs.remove),
+      LocalCacheService.instance.clearAll(),
     ]);
   }
 }

@@ -4,6 +4,7 @@ import 'package:http_parser/http_parser.dart';
 import '../../config/app_config.dart';
 import '../../config/api_endpoints.dart';
 import 'legacy_api_client.dart';
+import 'local_cache_service.dart';
 import 'storage_service.dart';
 import '../model/team_model.dart';
 import '../model/platform_upload_file.dart';
@@ -16,11 +17,29 @@ class TeamManagementService {
     final data = jsonDecode(response.body);
 
     if (response.statusCode == 200 && data['success'] == true) {
+      await LocalCacheService.instance.write('my_teams', response.body);
       return (data['data'] as List<dynamic>? ?? [])
           .map((e) => TeamModel.fromJson(e as Map<String, dynamic>))
           .toList();
     }
     throw Exception(data['message'] ?? 'Gagal memuat daftar tim Anda.');
+  }
+
+  /// Membaca cache lokal daftar Tim Saya (untuk tampilan instan & mode offline)
+  static Future<List<TeamModel>?> getCachedMyTeams() async {
+    try {
+      final raw = await LocalCacheService.instance.read('my_teams');
+      if (raw == null || raw.isEmpty) return null;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      if (data['success'] == true && data['data'] is List) {
+        return (data['data'] as List<dynamic>)
+            .map((e) => TeamModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
   }
 
   // FR-09: Detail tim (termasuk anggota & dokumen)

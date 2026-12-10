@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../../config/app_config.dart';
 import '../../config/api_endpoints.dart';
 import 'storage_service.dart';
+import 'local_cache_service.dart';
 import 'legacy_api_client.dart';
 import '../model/feed_team_model.dart';
 import '../model/team_application_model.dart';
@@ -148,12 +149,32 @@ class TeamFeedService {
 
     final json = jsonDecode(resp.body) as Map<String, dynamic>;
     if (resp.statusCode == 200 && json['success'] == true) {
+      if (params.isEmpty) {
+        await LocalCacheService.instance.write('feed_teams_default', resp.body);
+      }
       final data = json['data'] as List<dynamic>;
       return data
           .map((e) => FeedTeamModel.fromJson(e as Map<String, dynamic>))
           .toList();
     }
     throw Exception(json['message'] ?? 'Gagal memuat data tim.');
+  }
+
+  /// Membaca cache lokal Feed Tim (untuk tampilan instan & mode offline)
+  static Future<List<FeedTeamModel>?> getCachedFeed() async {
+    try {
+      final raw = await LocalCacheService.instance.read('feed_teams_default');
+      if (raw == null || raw.isEmpty) return null;
+      final json = jsonDecode(raw) as Map<String, dynamic>;
+      if (json['success'] == true && json['data'] is List) {
+        return (json['data'] as List<dynamic>)
+            .map((e) => FeedTeamModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// GET /api/v1/members/search

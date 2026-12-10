@@ -44,13 +44,33 @@ class TalentSearchViewModel extends ChangeNotifier {
   Future<void> loadMembers({String? q, String? keahlian, String? minat}) async {
     if (_isDisposed) return;
 
-    _isLoading = true;
-    _errorMessage = null;
-    _notifyListeners();
+    final effectiveKeahlian = keahlian ?? _activeFilterKeahlian;
+    final effectiveMinat = minat ?? _activeFilterMinat;
+    final isDefaultQuery = (q == null || q.trim().isEmpty) &&
+        effectiveKeahlian == null &&
+        effectiveMinat == null;
+
+    // Stale-While-Revalidate: tampilkan cache daftar anggota secara instan
+    if (isDefaultQuery && _members.isEmpty) {
+      final cached = await TalentSearchService.getCachedMembers();
+      if (_isDisposed) return;
+      if (cached != null && cached.isNotEmpty) {
+        _members = _myUserId.isNotEmpty
+            ? cached.where((m) => m.idPengguna != _myUserId).toList()
+            : cached;
+        _rebuildFilterOptions(_members);
+        _errorMessage = null;
+        _notifyListeners();
+      }
+    }
+
+    if (_members.isEmpty || !isDefaultQuery) {
+      _isLoading = true;
+      _errorMessage = null;
+      _notifyListeners();
+    }
 
     try {
-      final effectiveKeahlian = keahlian ?? _activeFilterKeahlian;
-      final effectiveMinat = minat ?? _activeFilterMinat;
       final results = await TalentSearchService.searchMembers(
         q: q,
         keahlian: effectiveKeahlian,
@@ -60,14 +80,15 @@ class TalentSearchViewModel extends ChangeNotifier {
       _members = _myUserId.isNotEmpty
           ? results.where((m) => m.idPengguna != _myUserId).toList()
           : results;
+      _errorMessage = null;
 
-      if ((q == null || q.trim().isEmpty) &&
-          effectiveKeahlian == null &&
-          effectiveMinat == null) {
+      if (isDefaultQuery) {
         _rebuildFilterOptions(_members);
       }
     } catch (e) {
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      if (_members.isEmpty) {
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      }
     } finally {
       _isLoading = false;
       _notifyListeners();

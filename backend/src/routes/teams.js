@@ -131,28 +131,47 @@ router.get('/feed', async (req, res) => {
 
     const [teams] = await db.query(query, params);
 
-    for (const team of teams) {
-      const [kebutuhan] = await db.query(
-        'SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim = ?',
-        [team.id_tim]
-      );
-      const [dokumen] = await db.query(
-        `SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC`,
-        [team.id_tim]
-      );
-      const [[anggotaCount]] = await db.query(
-        'SELECT COUNT(*) AS total FROM Anggota_Tim WHERE id_tim = ?',
-        [team.id_tim]
-      );
+    if (teams.length > 0) {
+      const teamIds = teams.map(t => t.id_tim);
+      const ph = teamIds.map(() => '?').join(', ');
 
-      team.pembuat_tim = {
-        id_pengguna: team.id_pengguna,
-        nama_pengguna: team.nama_pengguna,
-        foto_profil: team.foto_profil
-      };
-      team.kebutuhan_tim = kebutuhan;
-      team.dokumen_pendukung = dokumen;
-      team.total_anggota_saat_ini = Number(anggotaCount?.total) || 0;
+      const [
+        [allKebutuhan],
+        [allDokumen],
+        [allCounts]
+      ] = await Promise.all([
+        db.query(`SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim IN (${ph})`, teamIds),
+        db.query(`SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim IN (${ph}) ORDER BY urutan ASC`, teamIds),
+        db.query(`SELECT id_tim, COUNT(*) AS total FROM Anggota_Tim WHERE id_tim IN (${ph}) GROUP BY id_tim`, teamIds)
+      ]);
+
+      const kebutuhanMap = new Map();
+      for (const row of allKebutuhan) {
+        if (!kebutuhanMap.has(row.id_tim)) kebutuhanMap.set(row.id_tim, []);
+        kebutuhanMap.get(row.id_tim).push(row);
+      }
+
+      const dokumenMap = new Map();
+      for (const row of allDokumen) {
+        if (!dokumenMap.has(row.id_tim)) dokumenMap.set(row.id_tim, []);
+        dokumenMap.get(row.id_tim).push(row);
+      }
+
+      const countMap = new Map();
+      for (const row of allCounts) {
+        countMap.set(row.id_tim, Number(row.total) || 0);
+      }
+
+      for (const team of teams) {
+        team.pembuat_tim = {
+          id_pengguna: team.id_pengguna,
+          nama_pengguna: team.nama_pengguna,
+          foto_profil: team.foto_profil
+        };
+        team.kebutuhan_tim = kebutuhanMap.get(team.id_tim) || [];
+        team.dokumen_pendukung = dokumenMap.get(team.id_tim) || [];
+        team.total_anggota_saat_ini = countMap.get(team.id_tim) || 0;
+      }
     }
 
     return res.json({
@@ -187,18 +206,33 @@ router.get('/feed/:id_tim', async (req, res) => {
     }
 
     const team = teams[0];
-    const [kebutuhan] = await db.query('SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim = ?', [id_tim]);
-    const [dokumen] = await db.query(`SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC`, [id_tim]);
-    const [anggota] = await db.query(`
-      SELECT at.*, 
-             p.nama_pengguna, p.foto_profil, p.nim,
-             dd.program_studi, dd.fakultas
-      FROM Anggota_Tim at
-      JOIN Pengguna p ON at.id_pengguna = p.id_pengguna
-      LEFT JOIN Data_Diri dd ON p.id_pengguna = dd.id_pengguna
-      WHERE at.id_tim = ?
-      ORDER BY at.joined_at ASC
-    `, [id_tim]);
+    const [
+      [kebutuhan],
+      [dokumen],
+      [anggota],
+      pendingRes
+    ] = await Promise.all([
+      db.query('SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim = ?', [id_tim]),
+      db.query(`SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC`, [id_tim]),
+      db.query(`
+        SELECT at.*, 
+               p.nama_pengguna, p.foto_profil, p.nim,
+               dd.program_studi, dd.fakultas
+        FROM Anggota_Tim at
+        JOIN Pengguna p ON at.id_pengguna = p.id_pengguna
+        LEFT JOIN Data_Diri dd ON p.id_pengguna = dd.id_pengguna
+        WHERE at.id_tim = ?
+        ORDER BY at.joined_at ASC
+      `, [id_tim]),
+      currentUserId
+        ? db.query(`
+            SELECT id_pengajuan_bergabung_tim 
+            FROM Pengajuan_Bergabung_Tim 
+            WHERE id_tim = ? AND id_pengguna = ? AND status_pengajuan = 'menunggu'
+            LIMIT 1
+          `, [id_tim, currentUserId])
+        : Promise.resolve([[]])
+    ]);
 
     team.kebutuhan_tim = kebutuhan;
     team.dokumen_pendukung = dokumen;
@@ -215,16 +249,7 @@ router.get('/feed/:id_tim', async (req, res) => {
       kontak: team.kontak
     };
 
-    let hasPending = false;
-    if (currentUserId) {
-      const [pendingApps] = await db.query(`
-        SELECT id_pengajuan_bergabung_tim 
-        FROM Pengajuan_Bergabung_Tim 
-        WHERE id_tim = ? AND id_pengguna = ? AND status_pengajuan = 'menunggu'
-        LIMIT 1
-      `, [id_tim, currentUserId]);
-      hasPending = pendingApps.length > 0;
-    }
+    const hasPending = pendingRes[0].length > 0;
 
     const isPembuat = currentUserId ? (team.id_pengguna === currentUserId) : false;
     const isAnggota = currentUserId ? anggota.some(a => a.id_pengguna === currentUserId) : false;
@@ -263,28 +288,60 @@ router.get('/my-teams', async (req, res) => {
       ORDER BY dt.created_at DESC
     `, [id_pengguna, id_pengguna, id_pengguna]);
 
-    for (const team of rows) {
-      const [kebutuhan] = await db.query('SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim = ?', [team.id_tim]);
-      const [dokumen] = await db.query(`SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim = ? ORDER BY urutan ASC`, [team.id_tim]);
-      const [anggota] = await db.query(`
-        SELECT at.*, p.nama_pengguna, p.foto_profil, dd.program_studi
-        FROM Anggota_Tim at
-        JOIN Pengguna p ON at.id_pengguna = p.id_pengguna
-        LEFT JOIN Data_Diri dd ON p.id_pengguna = dd.id_pengguna
-        WHERE at.id_tim = ?
-      `, [team.id_tim]);
+    if (rows.length > 0) {
+      const teamIds = rows.map(t => t.id_tim);
+      const ph = teamIds.map(() => '?').join(', ');
 
-      team.kebutuhan_tim = kebutuhan;
-      team.dokumen_pendukung = dokumen;
-      team.anggota_tim = anggota;
-      if (team.peran === 'pemilik') {
-        const [[pendingRow]] = await db.query(
-          "SELECT COUNT(*) AS total FROM Pengajuan_Bergabung_Tim WHERE id_tim = ? AND status_pengajuan = 'menunggu'",
-          [team.id_tim]
-        );
-        team.pending_applications_count = Number(pendingRow?.total) || 0;
-      } else {
-        team.pending_applications_count = 0;
+      const [
+        [allKebutuhan],
+        [allDokumen],
+        [allAnggota],
+        [allPending]
+      ] = await Promise.all([
+        db.query(`SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim IN (${ph})`, teamIds),
+        db.query(`SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim IN (${ph}) ORDER BY urutan ASC`, teamIds),
+        db.query(`
+          SELECT at.*, p.nama_pengguna, p.foto_profil, dd.program_studi
+          FROM Anggota_Tim at
+          JOIN Pengguna p ON at.id_pengguna = p.id_pengguna
+          LEFT JOIN Data_Diri dd ON p.id_pengguna = dd.id_pengguna
+          WHERE at.id_tim IN (${ph})
+        `, teamIds),
+        db.query(
+          `SELECT id_tim, COUNT(*) AS total FROM Pengajuan_Bergabung_Tim WHERE id_tim IN (${ph}) AND status_pengajuan = 'menunggu' GROUP BY id_tim`,
+          teamIds
+        )
+      ]);
+
+      const kebutuhanMap = new Map();
+      for (const r of allKebutuhan) {
+        if (!kebutuhanMap.has(r.id_tim)) kebutuhanMap.set(r.id_tim, []);
+        kebutuhanMap.get(r.id_tim).push(r);
+      }
+
+      const dokumenMap = new Map();
+      for (const r of allDokumen) {
+        if (!dokumenMap.has(r.id_tim)) dokumenMap.set(r.id_tim, []);
+        dokumenMap.get(r.id_tim).push(r);
+      }
+
+      const anggotaMap = new Map();
+      for (const r of allAnggota) {
+        if (!anggotaMap.has(r.id_tim)) anggotaMap.set(r.id_tim, []);
+        anggotaMap.get(r.id_tim).push(r);
+      }
+
+      const pendingMap = new Map();
+      for (const r of allPending) {
+        pendingMap.set(r.id_tim, Number(r.total) || 0);
+      }
+
+      for (const team of rows) {
+        team.kebutuhan_tim = kebutuhanMap.get(team.id_tim) || [];
+        team.dokumen_pendukung = dokumenMap.get(team.id_tim) || [];
+        team.anggota_tim = anggotaMap.get(team.id_tim) || [];
+        team.pending_applications_count =
+          team.peran === 'pemilik' ? (pendingMap.get(team.id_tim) || 0) : 0;
       }
     }
 
