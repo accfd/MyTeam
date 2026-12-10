@@ -173,11 +173,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
         ),
       ),
       floatingActionButton: Padding(
-        padding: EdgeInsets.only(
-          bottom: widget.showAppBar
-              ? MediaQuery.of(context).padding.bottom + 94
-              : 16,
-        ),
+        padding: EdgeInsets.only(bottom: widget.showAppBar ? 118 : 12),
         child: _buildFAB(),
       ),
     );
