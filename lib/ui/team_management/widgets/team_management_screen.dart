@@ -3,8 +3,11 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
 import '../../core/widgets/main_header_app_bar.dart';
+import '../../../data/model/my_application_model.dart';
 import '../../../data/model/team_model.dart';
 import '../../../data/services/team_draft_service.dart';
+import '../../../data/services/team_feed_service.dart';
+import '../../team_feed/widgets/team_feed_detail_screen.dart';
 import '../view_models/team_management_viewmodel.dart';
 import 'team_card.dart';
 import 'team_drafts_modal.dart';
@@ -24,7 +27,12 @@ class TeamManagementScreen extends StatefulWidget {
 class _TeamManagementScreenState extends State<TeamManagementScreen> {
   final _vm = TeamManagementViewModel();
   List<TeamDraftModel> _savedDrafts = [];
+  List<MyApplicationModel> _myApplications = [];
+  bool _isLoadingApps = false;
   String _selectedRoleFilter = 'Dibuat'; // 'Dibuat' | 'Diikuti'
+  String _appStatusFilter = 'Semua'; // 'Semua' | 'Menunggu' | 'Diterima' | 'Ditolak'
+
+  static const _statusFilters = ['Semua', 'Menunggu', 'Diterima', 'Ditolak'];
 
   @override
   void initState() {
@@ -32,9 +40,32 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
     _checkDraft();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _vm.loadMyTeams();
+        _loadAllData();
       }
     });
+  }
+
+  Future<void> _loadAllData() async {
+    await Future.wait([
+      _vm.loadMyTeams(),
+      _loadMyApplications(),
+    ]);
+  }
+
+  Future<void> _loadMyApplications() async {
+    if (!mounted) return;
+    setState(() => _isLoadingApps = true);
+    try {
+      final result = await TeamFeedService.getMyApplications();
+      if (mounted) {
+        setState(() {
+          _myApplications = result.applications;
+          _isLoadingApps = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _isLoadingApps = false);
+    }
   }
 
   Future<void> _checkDraft() async {
@@ -137,7 +168,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
       appBar: widget.showAppBar
           ? MainHeaderAppBar(
               subtitle: 'Tim Saya',
-              onRefresh: _vm.loadMyTeams,
+              onRefresh: _loadAllData,
             )
           : null,
       body: ClayBackground(
@@ -147,24 +178,32 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
           child: ListenableBuilder(
             listenable: _vm,
             builder: (context, _) {
-              if (_vm.isLoadingList) return _buildLoading();
-              if (_vm.listError != null) return _buildError(_vm.listError!);
+              if (_vm.isLoadingList && _vm.myTeams.isEmpty) {
+                return _buildLoading();
+              }
+              if (_vm.listError != null &&
+                  _vm.myTeams.isEmpty &&
+                  _myApplications.isEmpty) {
+                return _buildError(_vm.listError!);
+              }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (!widget.showAppBar)
                     MainHeaderAppBar(
                       subtitle: 'Tim Saya',
-                      onRefresh: _vm.loadMyTeams,
+                      onRefresh: _loadAllData,
                     ),
                   _buildDraftBannerCard(),
                   const SizedBox(height: 12),
                   _buildRoleSegmentedControl(),
                   const SizedBox(height: 12),
                   Expanded(
-                    child: _vm.myTeams.isEmpty
-                        ? _buildEmpty()
-                        : _buildTeamList(),
+                    child: _selectedRoleFilter == 'Diikuti'
+                        ? _buildDiikutiTab()
+                        : (_vm.myTeams.isEmpty && _myApplications.isEmpty
+                            ? _buildEmpty()
+                            : _buildTeamList()),
                   ),
                 ],
               );
@@ -361,7 +400,12 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
 
   Widget _buildRoleSegmentedControl() {
     final totalOwned = _vm.myTeams.where((t) => t.isOwner).length;
-    final totalJoined = _vm.myTeams.length - totalOwned;
+    final joinedTeams = _vm.myTeams.where((t) => !t.isOwner).toList();
+    final joinedTeamIds = joinedTeams.map((t) => t.idTim).toSet();
+    final extraAppsCount = _myApplications
+        .where((a) => !a.isDiterima || !joinedTeamIds.contains(a.idTim))
+        .length;
+    final totalDiikuti = joinedTeams.length + extraAppsCount;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -377,8 +421,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
             const SizedBox(width: 4),
             _buildSegmentTab(
               keyName: 'Diikuti',
-              label: totalJoined > 0
-                  ? 'Tim Diikuti ($totalJoined)'
+              label: totalDiikuti > 0
+                  ? 'Tim Diikuti ($totalDiikuti)'
                   : 'Tim Diikuti',
             ),
           ],
@@ -427,6 +471,382 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildDiikutiTab() {
+    final joinedTeams = _vm.myTeams.where((t) => !t.isOwner).toList();
+    final filteredApps = _myApplications.where((a) {
+      if (_appStatusFilter == 'Semua') return true;
+      return a.statusPengajuan.toLowerCase() == _appStatusFilter.toLowerCase();
+    }).toList();
+
+    final showJoinedTeams =
+        (_appStatusFilter == 'Semua' || _appStatusFilter == 'Diterima') &&
+            joinedTeams.isNotEmpty;
+
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: _loadAllData,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: EdgeInsets.fromLTRB(20, 4, 20, widget.showAppBar ? 130 : 32),
+        children: [
+          // Filter Status: Semua | Menunggu | Diterima | Ditolak
+          SizedBox(
+            height: 38,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _statusFilters.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final f = _statusFilters[index];
+                final active = _appStatusFilter == f;
+                int count = 0;
+                if (f == 'Semua') {
+                  final joinedIds = joinedTeams.map((t) => t.idTim).toSet();
+                  count = joinedTeams.length +
+                      _myApplications
+                          .where(
+                              (a) => !a.isDiterima || !joinedIds.contains(a.idTim))
+                          .length;
+                } else if (f == 'Diterima') {
+                  final joinedIds = joinedTeams.map((t) => t.idTim).toSet();
+                  count = joinedTeams.length +
+                      _myApplications
+                          .where(
+                              (a) => a.isDiterima && !joinedIds.contains(a.idTim))
+                          .length;
+                } else {
+                  count = _myApplications
+                      .where(
+                        (a) => a.statusPengajuan.toLowerCase() == f.toLowerCase(),
+                      )
+                      .length;
+                }
+                final label = count > 0 ? '$f ($count)' : f;
+
+                return GestureDetector(
+                  onTap: () => setState(() => _appStatusFilter = f),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(9999),
+                      gradient: active
+                          ? const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                AppColors.primaryStart,
+                                AppColors.primary,
+                              ],
+                            )
+                          : null,
+                      color: active ? null : Colors.white,
+                      border: Border.all(
+                        color: active
+                            ? Colors.transparent
+                            : AppColors.outline.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Text(
+                      label,
+                      style: AppTextStyles.labelSm.copyWith(
+                        color: active
+                            ? Colors.white
+                            : AppColors.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          if (_isLoadingApps && joinedTeams.isEmpty && _myApplications.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 48),
+              child: Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              ),
+            )
+          else if (!showJoinedTeams && filteredApps.isEmpty)
+            ClayCard(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primaryContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.groups_outlined,
+                      size: 36,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    _appStatusFilter == 'Semua'
+                        ? 'Belum Mengikuti Tim'
+                        : 'Tidak Ada Pengajuan $_appStatusFilter',
+                    style: AppTextStyles.titleMd,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _appStatusFilter == 'Semua'
+                        ? 'Ajukan bergabung di Beranda atau terima undangan masuk pada tab Status.'
+                        : 'Belum ada tim atau pengajuan bergabung dengan status "$_appStatusFilter".',
+                    style: AppTextStyles.bodySm.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            if (showJoinedTeams) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 2, bottom: 10),
+                child: Row(
+                  children: [
+                    Text(
+                      'Tim Aktif Diikuti',
+                      style: AppTextStyles.labelMd.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.check_rounded,
+                            size: 12,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            'Diterima',
+                            style: AppTextStyles.labelSm.copyWith(
+                              color: Colors.white,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ...joinedTeams.map(
+                (team) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: TeamCard(
+                    team: team,
+                    onTap: () => _navigateToDetail(team.idTim),
+                    onEdit: () => _openEditModal(team),
+                    onDelete: () => _confirmDelete(team.idTim, team.namaTim),
+                  ),
+                ),
+              ),
+            ],
+            if (filteredApps.isNotEmpty) ...[
+              if (showJoinedTeams) const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsets.only(left: 2, bottom: 10),
+                child: Text(
+                  'Status Pengajuan Bergabung',
+                  style: AppTextStyles.labelMd.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              ...filteredApps.map(
+                (app) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _buildMyApplicationStatusCard(app),
+                ),
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMyApplicationStatusCard(MyApplicationModel app) {
+    final Color badgeBg;
+    final Color badgeFg;
+    final IconData badgeIcon;
+    final String badgeLabel;
+
+    if (app.isDiterima) {
+      badgeBg = AppColors.primary;
+      badgeFg = Colors.white;
+      badgeIcon = Icons.check_rounded;
+      badgeLabel = 'Diterima';
+    } else if (app.isDitolak) {
+      badgeBg = AppColors.error;
+      badgeFg = AppColors.onError;
+      badgeIcon = Icons.close_rounded;
+      badgeLabel = 'Ditolak';
+    } else {
+      badgeBg = AppColors.secondary;
+      badgeFg = AppColors.onSecondary;
+      badgeIcon = Icons.schedule_rounded;
+      badgeLabel = 'Menunggu';
+    }
+
+    return ClayCard(
+      borderRadius: 24,
+      padding: const EdgeInsets.all(16),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => TeamFeedDetailScreen(
+              idTim: app.idTim,
+              namaTim: app.namaTim,
+            ),
+          ),
+        );
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      app.namaTim,
+                      style: AppTextStyles.titleMd,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (app.namaKegiatan.trim().isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        app.namaKegiatan,
+                        style: AppTextStyles.bodySm.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(badgeIcon, size: 13, color: badgeFg),
+                    const SizedBox(width: 4),
+                    Text(
+                      badgeLabel,
+                      style: AppTextStyles.labelSm.copyWith(
+                        color: badgeFg,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (app.pesanPengajuan.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            ClayInsetBox(
+              borderRadius: 14,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: Text(
+                  '"${app.pesanPengajuan}"',
+                  style: AppTextStyles.bodySm.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                    fontStyle: FontStyle.italic,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Divider(
+            height: 1,
+            color: AppColors.outline.withValues(alpha: 0.35),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(
+                Icons.work_outline_rounded,
+                size: 15,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  app.posisi,
+                  style: AppTextStyles.labelSm.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                app.formattedDate,
+                style: AppTextStyles.labelSm.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
