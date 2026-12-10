@@ -39,4 +39,6 @@ class ApiEndpoints {
   static const String unreadCount = '/notifications/unread-count';
   static const String readAllNotifications = '/notifications/read-all';
   static String markNotificationRead(String id) => '$notifications/$id/read';
+  static const String registerDevice = '/notifications/register-device';
+  static const String unregisterDevice = '/notifications/unregister-device';
 }

@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../data/services/fcm_notification_service.dart';
 import '../../../data/services/storage_service.dart';
 import '../../../routing/app_router.dart';
 import '../../core/theme/app_colors.dart';
@@ -42,6 +45,13 @@ class _SplashScreenState extends State<SplashScreen>
     await Future.delayed(const Duration(milliseconds: 1600));
     final loggedIn = await StorageService.isLoggedIn();
     if (!mounted) return;
+    if (loggedIn) {
+      try {
+        unawaited(
+          context.read<FcmNotificationService?>()?.syncDeviceRegistration(),
+        );
+      } catch (_) {}
+    }
     Navigator.of(context).pushReplacementNamed(
       loggedIn ? AppRouter.home : AppRouter.welcome,
     );

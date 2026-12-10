@@ -5,6 +5,7 @@ const fs = require('fs');
 const multer = require('multer');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
+const { sendPushToUser } = require('../utils/fcmSender');
 
 // Konfigurasi Multer untuk Upload Foto Profil
 const isVercel = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME;
@@ -78,6 +79,11 @@ const createProfileNotification = async (id_pengguna, pesan) => {
        VALUES (?, ?, 'riwayat_diri_diperbarui', ?, FALSE)`,
       [id_notifikasi, id_pengguna, pesan]
     );
+    await sendPushToUser(id_pengguna, {
+      title: 'Profil Diperbarui',
+      body: pesan,
+      data: { type: 'riwayat_diri_diperbarui' }
+    });
   } catch (err) {
     console.error('Gagal membuat auto-notifikasi FR-07:', err.message);
   }

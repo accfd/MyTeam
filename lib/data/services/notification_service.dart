@@ -49,4 +49,32 @@ class NotificationService {
     }
     return const Result.ok(null);
   }
+
+  Future<Result<void>> registerDevice({
+    required String fid,
+    String platform = 'android',
+  }) async {
+    final result = await _apiClient.post(
+      ApiEndpoints.registerDevice,
+      body: {
+        'fid': fid,
+        'platform': platform,
+      },
+    );
+    if (result is Error<Map<String, dynamic>>) {
+      return Result.error(result.error);
+    }
+    return const Result.ok(null);
+  }
+
+  Future<Result<void>> unregisterDevice({required String fid}) async {
+    final result = await _apiClient.post(
+      ApiEndpoints.unregisterDevice,
+      body: {'fid': fid},
+    );
+    if (result is Error<Map<String, dynamic>>) {
+      return Result.error(result.error);
+    }
+    return const Result.ok(null);
+  }
 }

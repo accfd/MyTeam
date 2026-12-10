@@ -1,6 +1,8 @@
+import 'dart:async';
 import '../../utils/result.dart';
 import '../model/user_model.dart';
 import '../services/auth_service.dart';
+import '../services/fcm_notification_service.dart';
 import '../services/local_storage_service.dart';
 
 /// Kontrak Repository Autentikasi (SSOT sesi pengguna).
@@ -30,11 +32,14 @@ class AuthRepositoryRemote implements AuthRepository {
   AuthRepositoryRemote({
     required AuthService authService,
     required LocalStorageService storageService,
+    FcmNotificationService? fcmService,
   })  : _authService = authService,
-        _storageService = storageService;
+        _storageService = storageService,
+        _fcmService = fcmService;
 
   final AuthService _authService;
   final LocalStorageService _storageService;
+  final FcmNotificationService? _fcmService;
 
   UserModel? _currentUser;
 
@@ -60,6 +65,7 @@ class AuthRepositoryRemote implements AuthRepository {
         token: user.token,
         fotoProfil: user.fotoProfil,
       );
+      unawaited(_fcmService?.syncDeviceRegistration(force: true));
     }
     return result;
   }
@@ -89,12 +95,14 @@ class AuthRepositoryRemote implements AuthRepository {
         token: user.token,
         fotoProfil: user.fotoProfil,
       );
+      unawaited(_fcmService?.syncDeviceRegistration(force: true));
     }
     return result;
   }
 
   @override
   Future<void> logout() async {
+    await _fcmService?.unregisterCurrentDevice();
     _currentUser = null;
     await _storageService.clearSession();
   }

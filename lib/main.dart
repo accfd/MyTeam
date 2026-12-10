@@ -81,8 +81,15 @@ void main() async {
           create: (context) => TeamService(context.read<DataApiClient>()),
         ),
         Provider<NotificationService>(
-          create: (context) =>
-              NotificationService(context.read<DataApiClient>()),
+          lazy: false,
+          create: (context) {
+            final service = NotificationService(context.read<DataApiClient>());
+            fcmService?.attachBackendSync(
+              notificationService: service,
+              storageService: context.read<LocalStorageService>(),
+            );
+            return service;
+          },
         ),
 
         // 2. Repositories (SSOT + Cache)
@@ -90,6 +97,7 @@ void main() async {
           create: (context) => AuthRepositoryRemote(
             authService: context.read<AuthService>(),
             storageService: context.read<LocalStorageService>(),
+            fcmService: context.read<FcmNotificationService?>(),
           ),
         ),
         Provider<TeamRepository>(

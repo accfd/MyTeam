@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const requireAuth = require('../middleware/auth');
 const { getPositionCapacity } = require('../utils/kuota');
+const { sendPushToUser } = require('../utils/fcmSender');
 
 // Helper: Ekstraksi ID Pengguna dari Header Authorization JWT / Query / Body
 const getAuthUserId = (req) => {
@@ -182,6 +183,16 @@ router.post('/join-team', async (req, res) => {
 
     await connection.commit();
     transactionStarted = false;
+
+    await sendPushToUser(team.id_pengguna, {
+      title: 'Lamaran Baru Masuk',
+      body: notifMsg,
+      data: {
+        type: 'pengajuan_masuk',
+        team_id: cleanIdTim,
+        team_name: team.nama_tim || ''
+      }
+    });
 
     return res.status(201).json({
       success: true,
@@ -459,6 +470,16 @@ router.patch('/join-team/:id/status', async (req, res) => {
     await connection.commit();
     transactionStarted = false;
 
+    await sendPushToUser(app.id_pengguna, {
+      title: status_pengajuan === 'diterima' ? 'Lamaran Tim Diterima!' : 'Update Status Lamaran',
+      body: notifMsg,
+      data: {
+        type: status_pengajuan === 'diterima' ? 'pengajuan_diterima' : 'pengajuan_ditolak',
+        team_id: app.id_tim || '',
+        team_name: namaTim
+      }
+    });
+
     return res.status(200).json({
       success: true,
       message: status_pengajuan === 'diterima'
@@ -668,13 +689,25 @@ router.post('/invite-member', requireAuth, async (req, res) => {
       [id_pga, id_tim, id_pengguna, posisi, pesan, 'menunggu']
     );
 
+    const inviteMsg = `Anda menerima undangan untuk bergabung ke "${team.nama_tim}" sebagai ${posisi}.`;
     await connection.query(
       'INSERT INTO Notifikasi (id_notifikasi, id_pengguna, id_pengajuan_anggota, jenis_notifikasi, pesan_notifikasi) VALUES (?, ?, ?, ?, ?)',
-      [`notif_${Date.now()}`, id_pengguna, id_pga, 'undangan_masuk', `Anda menerima undangan untuk bergabung ke "${team.nama_tim}" sebagai ${posisi}.`]
+      [`notif_${Date.now()}`, id_pengguna, id_pga, 'undangan_masuk', inviteMsg]
     );
 
     await connection.commit();
     transactionStarted = false;
+
+    await sendPushToUser(id_pengguna, {
+      title: 'Undangan Gabung Tim',
+      body: inviteMsg,
+      data: {
+        type: 'undangan_masuk',
+        team_id: id_tim || '',
+        team_name: team.nama_tim || ''
+      }
+    });
+
     return res.status(201).json({
       success: true,
       message: 'Undangan berhasil dikirim ke calon anggota',
@@ -787,19 +820,38 @@ router.patch('/received-invitations/:id/status', requireAuth, async (req, res) =
       [finalStatus, id]
     );
 
+    let responTeamOwnerId = null;
+    let responTeamName = '';
+    let responMsg = '';
     const [team] = await connection.query('SELECT id_pengguna, nama_tim FROM Data_Tim WHERE id_tim = ?', [inv.id_tim]);
     if (team.length > 0) {
       const [calon] = await connection.query('SELECT nama_pengguna FROM Pengguna WHERE id_pengguna = ?', [inv.id_pengguna]);
       const namaCalon = calon[0]?.nama_pengguna || 'Calon Anggota';
       const detailPosisi = finalStatus === 'diterima' ? ` sebagai ${inv.posisi}` : '';
+      responTeamOwnerId = team[0].id_pengguna;
+      responTeamName = team[0].nama_tim || '';
+      responMsg = `${namaCalon} telah ${finalStatus} undangan bergabung ke tim "${team[0].nama_tim}"${detailPosisi}.`;
       await connection.query(
         'INSERT INTO Notifikasi (id_notifikasi, id_pengguna, id_pengajuan_anggota, jenis_notifikasi, pesan_notifikasi) VALUES (?, ?, ?, ?, ?)',
-        [`notif_${Date.now()}`, team[0].id_pengguna, id, 'respon_undangan', `${namaCalon} telah ${finalStatus} undangan bergabung ke tim "${team[0].nama_tim}"${detailPosisi}.`]
+        [`notif_${Date.now()}`, responTeamOwnerId, id, 'respon_undangan', responMsg]
       );
     }
 
     await connection.commit();
     transactionStarted = false;
+
+    if (responTeamOwnerId && responMsg) {
+      await sendPushToUser(responTeamOwnerId, {
+        title: 'Respon Undangan Tim',
+        body: responMsg,
+        data: {
+          type: 'respon_undangan',
+          team_id: inv.id_tim || '',
+          team_name: responTeamName
+        }
+      });
+    }
+
     return res.json({
       success: true,
       message: finalMessage,

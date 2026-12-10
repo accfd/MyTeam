@@ -11,6 +11,9 @@ import '../../ui/team_feed/widgets/my_applications_screen.dart';
 import '../../ui/team_feed/widgets/team_applications_screen.dart';
 import '../../ui/team_feed/widgets/team_feed_detail_screen.dart';
 import '../../utils/app_logger.dart';
+import '../../utils/result.dart';
+import 'local_storage_service.dart';
+import 'notification_service.dart';
 
 /// Top-level background/terminated isolate handler untuk FCM.
 /// WAJIB berada di luar class, bukan fungsi anonim, dan diberi anotasi `@pragma('vm:entry-point')`.
@@ -43,6 +46,13 @@ class FcmNotificationService {
 
   /// Sinyal untuk menyinkronkan badge notifikasi saat pesan foreground masuk.
   final ValueNotifier<int> incomingMessageSignal = ValueNotifier<int>(0);
+
+  /// Status apakah FID perangkat sudah tersinkron dengan backend untuk sesi aktif.
+  final ValueNotifier<bool> isDeviceSynced = ValueNotifier<bool>(false);
+
+  NotificationService? _notificationApiService;
+  LocalStorageService? _storageService;
+  String? _lastSyncedUserAndFid;
 
   StreamSubscription<String>? _registrationSub;
   StreamSubscription<RemoteMessage>? _onMessageSub;
@@ -89,6 +99,66 @@ class FcmNotificationService {
     );
   }
 
+  /// Menghubungkan service backend agar FID otomatis disinkronkan dengan akun aktif.
+  void attachBackendSync({
+    required NotificationService notificationService,
+    required LocalStorageService storageService,
+  }) {
+    _notificationApiService = notificationService;
+    _storageService = storageService;
+    unawaited(syncDeviceRegistration());
+  }
+
+  /// Sinkronkan FID perangkat ke backend apabila pengguna sudah login.
+  Future<void> syncDeviceRegistration({bool force = false}) async {
+    final fid = installationId.value?.trim();
+    final api = _notificationApiService;
+    final storage = _storageService;
+    if (fid == null || fid.isEmpty || api == null || storage == null) return;
+
+    final token = await storage.getToken();
+    final userId = await storage.getUserId();
+    if (token == null || token.isEmpty || userId == null || userId.isEmpty) {
+      return;
+    }
+
+    final syncKey = '$userId:$fid';
+    if (!force && _lastSyncedUserAndFid == syncKey && isDeviceSynced.value) {
+      return;
+    }
+
+    final result = await api.registerDevice(fid: fid);
+    if (result is Ok<void>) {
+      _lastSyncedUserAndFid = syncKey;
+      isDeviceSynced.value = true;
+      AppLogger.log(
+        'FID berhasil disinkronkan ke backend untuk $userId',
+        module: 'fcm',
+      );
+    } else if (result is Error<void>) {
+      AppLogger.log(
+        'Gagal menyinkronkan FID ke backend',
+        module: 'fcm',
+        error: result.error,
+      );
+    }
+  }
+
+  /// Menghapus asosiasi FID di backend sebelum sesi pengguna dihapus (logout).
+  Future<void> unregisterCurrentDevice() async {
+    final fid = installationId.value?.trim();
+    final api = _notificationApiService;
+    if (fid != null && fid.isNotEmpty && api != null) {
+      try {
+        await api.unregisterDevice(fid: fid);
+      } catch (e) {
+        AppLogger.log('Gagal menghapus FID perangkat saat logout', module: 'fcm', error: e);
+      }
+    }
+    _lastSyncedUserAndFid = null;
+    isDeviceSynced.value = false;
+  }
+
   /// 2) Dengarkan stream `onRegistered` SEBELUM memanggil `register()`.
   void _listenRegistration() {
     _registrationSub?.cancel();
@@ -96,6 +166,7 @@ class FcmNotificationService {
       (String fid) {
         installationId.value = fid;
         AppLogger.log('Firebase Installation ID (FID): $fid', module: 'fcm');
+        unawaited(syncDeviceRegistration());
       },
       onError: (Object error) {
         AppLogger.log('FCM onRegistered error', module: 'fcm', error: error);
@@ -245,5 +316,6 @@ class FcmNotificationService {
     installationId.dispose();
     authorizationStatus.dispose();
     incomingMessageSignal.dispose();
+    isDeviceSynced.dispose();
   }
 }

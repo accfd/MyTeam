@@ -2,6 +2,51 @@ const express = require('express');
 const router = express.Router();
 const db = require('../config/db');
 const requireAuth = require('../middleware/auth');
+const { registerUserDevice, unregisterUserDevice } = require('../utils/fcmSender');
+
+// POST /api/v1/notifications/register-device (Daftarkan FID perangkat untuk FCM otomatis)
+router.post('/register-device', requireAuth, async (req, res) => {
+  try {
+    const rawFid = typeof req.body?.fid === 'string' ? req.body.fid.trim() : '';
+    const platform = typeof req.body?.platform === 'string' ? req.body.platform.trim() : 'android';
+
+    if (!rawFid || rawFid.length > 255) {
+      return res.status(400).json({
+        success: false,
+        message: 'FID perangkat wajib disertakan dan maksimal 255 karakter.'
+      });
+    }
+
+    await registerUserDevice(req.user.id_pengguna, rawFid, platform || 'android');
+    return res.json({
+      success: true,
+      message: 'Perangkat notifikasi berhasil didaftarkan.'
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// POST /api/v1/notifications/unregister-device (Hapus FID perangkat saat logout)
+router.post('/unregister-device', requireAuth, async (req, res) => {
+  try {
+    const rawFid = typeof req.body?.fid === 'string' ? req.body.fid.trim() : '';
+    if (!rawFid) {
+      return res.status(400).json({
+        success: false,
+        message: 'FID perangkat wajib disertakan.'
+      });
+    }
+
+    await unregisterUserDevice(rawFid, req.user.id_pengguna);
+    return res.json({
+      success: true,
+      message: 'Perangkat notifikasi berhasil dihapus.'
+    });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
 
 // GET /api/v1/notifications (Inbox Notifikasi Universal)
 router.get('/', requireAuth, async (req, res) => {

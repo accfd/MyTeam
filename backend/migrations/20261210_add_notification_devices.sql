@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS Perangkat_Notifikasi (
+  fid VARCHAR(255) NOT NULL PRIMARY KEY,
+  id_pengguna VARCHAR(50) NOT NULL,
+  platform VARCHAR(30) DEFAULT 'android',
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_perangkat_pengguna (id_pengguna)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

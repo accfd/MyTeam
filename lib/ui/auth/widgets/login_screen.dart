@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../data/services/fcm_notification_service.dart';
 import '../../../routing/app_router.dart';
 import '../../../utils/validators.dart';
 import '../../core/theme/app_colors.dart';
@@ -40,6 +43,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!mounted) return;
     if (success) {
+      try {
+        unawaited(
+          context.read<FcmNotificationService?>()?.syncDeviceRegistration(
+                force: true,
+              ),
+        );
+      } catch (_) {}
       Navigator.pushNamedAndRemoveUntil(context, AppRouter.home, (_) => false);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(

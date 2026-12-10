@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../data/services/fcm_notification_service.dart';
 import '../../../data/services/legacy_auth_service.dart';
 import '../../../data/services/storage_service.dart';
 import '../../../routing/app_router.dart';
@@ -64,6 +66,9 @@ class _LogoutConfirmationSheetState extends State<LogoutConfirmationSheet> {
   Future<void> _handleLogout() async {
     setState(() => _isLoggingOut = true);
     try {
+      try {
+        await context.read<FcmNotificationService?>()?.unregisterCurrentDevice();
+      } catch (_) {}
       await AuthService.logout();
       if (!mounted) return;
       Navigator.pop(context);
