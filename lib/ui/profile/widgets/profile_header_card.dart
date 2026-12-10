@@ -137,7 +137,7 @@ class ProfileHeaderCard extends StatelessWidget {
             ),
             const SizedBox(width: 14),
 
-            // Name + NIM + Mahasiswa Aktif chip
+            // Name + NIM
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,29 +149,12 @@ class ProfileHeaderCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Text(
                     'NIM: ${user.nim}',
                     style: AppTextStyles.labelSm.copyWith(
                       color: AppColors.onSurfaceVariant,
                       fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryContainer,
-                      borderRadius: BorderRadius.circular(9999),
-                    ),
-                    child: Text(
-                      'Mahasiswa Aktif',
-                      style: AppTextStyles.labelSm.copyWith(
-                        color: AppColors.primary,
-                      ),
                     ),
                   ),
                 ],

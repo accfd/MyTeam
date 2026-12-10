@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../config/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
+import '../../../data/model/profile_detail_model.dart';
 import '../../../data/model/team_application_model.dart';
+import '../../../data/services/profile_service.dart';
 import '../../../data/services/team_feed_service.dart';
+import '../../profile/widgets/profile_screen.dart';
 import '../../team_management/widgets/team_status_badge.dart';
 
 /// Layar Detail Pengajuan Bergabung & Profil Pelamar — Stitch "MyTeam — Detail Pengajuan" (FR-18 & FR-19)
@@ -25,6 +29,7 @@ class ApplicationDetailScreen extends StatefulWidget {
 
 class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
   TeamApplicationModel? _application;
+  ProfileDetailModel? _applicantProfile;
   bool _isLoading = true;
   String? _errorMessage;
   bool _isSubmittingDecision = false;
@@ -45,11 +50,26 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
     try {
       final detail =
           await TeamFeedService.fetchApplicationDetail(widget.idPengajuan);
-      if (mounted) {
-        setState(() {
-          _application = detail;
-          _isLoading = false;
-        });
+      if (!mounted) return;
+      setState(() {
+        _application = detail;
+        _isLoading = false;
+      });
+
+      // Muat seluruh detail profil pelamar (bio, kontak, medsos, minat, keahlian, pengalaman, tim diikuti)
+      if (detail.idPengguna.trim().isNotEmpty) {
+        final cached =
+            await ProfileService.getCachedProfileDetail(detail.idPengguna);
+        if (cached != null && mounted && _applicantProfile == null) {
+          setState(() => _applicantProfile = cached);
+        }
+        try {
+          final fullProfile =
+              await ProfileService.getProfileDetail(detail.idPengguna);
+          if (mounted) {
+            setState(() => _applicantProfile = fullProfile);
+          }
+        } catch (_) {}
       }
     } catch (e) {
       if (mounted) {
@@ -59,6 +79,39 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
         });
       }
     }
+  }
+
+  Future<void> _openUrl(String urlString) async {
+    try {
+      var formatted = urlString.trim();
+      if (!formatted.startsWith('http://') &&
+          !formatted.startsWith('https://')) {
+        formatted = 'https://$formatted';
+      }
+      final launched = await launchUrl(
+        Uri.parse(formatted),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Tidak dapat membuka tautan: $urlString'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _openWhatsApp(String rawPhone) async {
+    var phone = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (phone.startsWith('0')) {
+      phone = '62${phone.substring(1)}';
+    } else if (phone.startsWith('8')) {
+      phone = '62$phone';
+    }
+    if (phone.isEmpty) return;
+    await _openUrl('https://wa.me/$phone');
   }
 
   Future<void> _handleDecision(String status) async {
@@ -315,15 +368,43 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
   }
 
   Widget _buildContent(TeamApplicationModel app) {
-    final avatar = _resolveAvatar(app.fotoProfil);
+    final full = _applicantProfile;
+    final dataDiri = full?.dataDiri;
+    final fotoSource = full?.pengguna.fotoProfil ?? app.fotoProfil;
+    final avatar = _resolveAvatar(fotoSource);
     final initial = app.namaPengguna.isNotEmpty
         ? app.namaPengguna[0].toUpperCase()
         : '?';
+
+    final prodi = (dataDiri?.programStudi.trim().isNotEmpty == true)
+        ? dataDiri!.programStudi
+        : (app.programStudi ?? '');
+    final fakultas = (dataDiri?.fakultas.trim().isNotEmpty == true)
+        ? dataDiri!.fakultas
+        : (app.fakultas ?? '');
     final subInfo = [
-      if (app.programStudi != null && app.programStudi!.isNotEmpty)
-        app.programStudi!,
-      if (app.fakultas != null && app.fakultas!.isNotEmpty) app.fakultas!,
+      if (prodi.isNotEmpty) prodi,
+      if (fakultas.isNotEmpty) fakultas,
     ].join(' · ');
+
+    final ipkText = dataDiri != null
+        ? dataDiri.ipk.toStringAsFixed(2)
+        : (app.ipk ?? '');
+    final bio = (dataDiri?.deskripsiSingkat.trim().isNotEmpty == true)
+        ? dataDiri!.deskripsiSingkat.trim()
+        : (app.deskripsiSingkat?.trim() ?? '');
+    final kontak = (dataDiri?.kontak.trim().isNotEmpty == true)
+        ? dataDiri!.kontak.trim()
+        : (app.kontak?.trim() ?? '');
+
+    final medsosList = full?.mediaSosial ?? const [];
+    final keahlianList = full?.keahlian ?? const [];
+    final minatList = full?.minat ?? const [];
+    final pengalamanFull = full?.pengalaman ?? const [];
+    final timDiikuti = full?.timDiikuti ?? const [];
+
+    final totalExp =
+        pengalamanFull.isNotEmpty ? pengalamanFull.length : app.pengalaman.length;
 
     return RefreshIndicator(
       color: AppColors.primary,
@@ -331,7 +412,7 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
         children: [
-          // Compact Profile Card
+          // 1. Kartu Profil Ringkas & Lengkap Calon Anggota
           ClayCard(
             padding: const EdgeInsets.all(16),
             borderRadius: 28,
@@ -377,7 +458,7 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
                                   style: AppTextStyles.titleMd,
                                 ),
                               ),
-                              if (app.ipk != null && app.ipk!.isNotEmpty) ...[
+                              if (ipkText.isNotEmpty) ...[
                                 const SizedBox(width: 6),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
@@ -389,7 +470,7 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
                                     borderRadius: BorderRadius.circular(9999),
                                   ),
                                   child: Text(
-                                    'IPK ${app.ipk}',
+                                    'IPK $ipkText',
                                     style: AppTextStyles.labelSm.copyWith(
                                       color: const Color(0xFF2A1C00),
                                     ),
@@ -420,81 +501,233 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
                   ],
                 ),
 
-                if (app.keahlian.isNotEmpty ||
-                    app.minat.isNotEmpty ||
-                    app.pengalaman.isNotEmpty) ...[
+                // Bio / Deskripsi Singkat
+                if (bio.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   const Divider(color: AppColors.outlineVariant, height: 1),
                   const SizedBox(height: 12),
-                  if (app.keahlian.isNotEmpty || app.minat.isNotEmpty)
+                  Text(
+                    'Tentang Pelamar',
+                    style: AppTextStyles.labelSm.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    bio,
+                    style: AppTextStyles.bodyMd.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+
+                // Kontak WhatsApp & Media Sosial
+                if (kontak.isNotEmpty || medsosList.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  const Divider(color: AppColors.outlineVariant, height: 1),
+                  const SizedBox(height: 12),
+                  if (kontak.isNotEmpty)
+                    GestureDetector(
+                      onTap: () => _openWhatsApp(kontak),
+                      child: ClayInsetBox(
+                        borderRadius: 18,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.chat_rounded,
+                              size: 18,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                kontak,
+                                style: AppTextStyles.labelMd,
+                              ),
+                            ),
+                            const Icon(
+                              Icons.open_in_new_rounded,
+                              size: 16,
+                              color: AppColors.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (medsosList.isNotEmpty) ...[
+                    if (kontak.isNotEmpty) const SizedBox(height: 8),
                     Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        ...app.keahlian.take(5).map(
-                              (k) => Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: medsosList.map((m) {
+                        return GestureDetector(
+                          onTap: () => _openUrl(m.linkMediaSosial),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceCard,
+                              borderRadius: BorderRadius.circular(9999),
+                              border: Border.all(
+                                color: AppColors.outline.withValues(alpha: 0.5),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.link_rounded,
+                                  size: 14,
+                                  color: AppColors.primary,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primaryContainer,
-                                  borderRadius: BorderRadius.circular(9999),
-                                ),
-                                child: Text(
-                                  k.keahlian,
+                                const SizedBox(width: 5),
+                                Text(
+                                  m.namaMediaSosial,
                                   style: AppTextStyles.labelSm.copyWith(
                                     color: AppColors.primary,
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
-                        ...app.minat.take(4).map(
-                              (m) => Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.tertiaryContainer,
-                                  borderRadius: BorderRadius.circular(9999),
-                                ),
-                                child: Text(
-                                  m.minat,
-                                  style: AppTextStyles.labelSm.copyWith(
-                                    color: AppColors.onTertiaryContainer,
-                                  ),
-                                ),
-                              ),
-                            ),
-                      ],
-                    ),
-                  if (app.pengalaman.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.workspace_premium_rounded,
-                          size: 18,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${app.pengalaman.length} pengalaman',
-                          style: AppTextStyles.labelSm.copyWith(
-                            color: AppColors.onSurfaceVariant,
                           ),
-                        ),
-                      ],
+                        );
+                      }).toList(),
                     ),
                   ],
                 ],
+
+                // Ringkasan Keahlian, Minat, Jumlah Pengalaman & Tim
+                const SizedBox(height: 14),
+                const Divider(color: AppColors.outlineVariant, height: 1),
+                const SizedBox(height: 12),
+                if (keahlianList.isNotEmpty ||
+                    minatList.isNotEmpty ||
+                    app.keahlian.isNotEmpty ||
+                    app.minat.isNotEmpty) ...[
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      ...(keahlianList.isNotEmpty
+                              ? keahlianList.map((k) => k.keahlian)
+                              : app.keahlian.map((k) => k.keahlian))
+                          .map(
+                        (label) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryContainer,
+                            borderRadius: BorderRadius.circular(9999),
+                          ),
+                          child: Text(
+                            label,
+                            style: AppTextStyles.labelSm.copyWith(
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      ...(minatList.isNotEmpty
+                              ? minatList.map((m) => m.minat)
+                              : app.minat.map((m) => m.minat))
+                          .map(
+                        (label) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.tertiaryContainer,
+                            borderRadius: BorderRadius.circular(9999),
+                          ),
+                          child: Text(
+                            label,
+                            style: AppTextStyles.labelSm.copyWith(
+                              color: AppColors.onTertiaryContainer,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.workspace_premium_rounded,
+                      size: 16,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '$totalExp pengalaman',
+                      style: AppTextStyles.labelSm.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    const Icon(
+                      Icons.groups_rounded,
+                      size: 16,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '${timDiikuti.length} tim diikuti',
+                      style: AppTextStyles.labelSm.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ProfileScreen(
+                              idPenggunaOverride: app.idPengguna,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Lihat Profil',
+                            style: AppTextStyles.labelSm.copyWith(
+                              color: AppColors.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 14,
+                            color: AppColors.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
           const SizedBox(height: 16),
 
-          // Detail Lamaran Card
+          // 2. Detail Lamaran Card (Posisi Dilamar + Pesan Pengajuan)
           ClayCard(
             padding: const EdgeInsets.all(16),
             borderRadius: 28,
@@ -505,43 +738,44 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text('Posisi yang Dilamar', style: AppTextStyles.labelMd),
-                    Flexible(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryContainer,
-                                borderRadius: BorderRadius.circular(9999),
-                              ),
-                              child: Text(
-                                app.posisi,
-                                style: AppTextStyles.labelSm.copyWith(
-                                  color: AppColors.primary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ),
-                          if (!app.isMenunggu) ...[
-                            const SizedBox(width: 6),
-                            TeamStatusBadge(
-                              status: app.statusPengajuan,
-                              compact: true,
-                            ),
-                          ],
-                        ],
+                    if (!app.isMenunggu)
+                      TeamStatusBadge(
+                        status: app.statusPengajuan,
+                        compact: true,
                       ),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.work_outline_rounded,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          app.posisi,
+                          style: AppTextStyles.labelLg.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
                 const Divider(color: AppColors.outlineVariant, height: 1),
                 const SizedBox(height: 12),
                 Text('Pesan Pengajuan', style: AppTextStyles.labelMd),
@@ -562,80 +796,6 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
               ],
             ),
           ),
-
-          // Pengalaman Section
-          if (app.pengalaman.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Text('Pengalaman', style: AppTextStyles.titleMd),
-            const SizedBox(height: 10),
-            ClayCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              borderRadius: 28,
-              child: Column(
-                children: List.generate(app.pengalaman.length, (i) {
-                  final exp = app.pengalaman[i];
-                  return Column(
-                    children: [
-                      if (i > 0)
-                        const Divider(
-                          color: AppColors.outlineVariant,
-                          height: 1,
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: i.isEven
-                                    ? AppColors.secondaryContainer
-                                    : AppColors.tertiaryContainer,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                i.isEven
-                                    ? Icons.emoji_events_rounded
-                                    : Icons.work_outline_rounded,
-                                size: 20,
-                                color: i.isEven
-                                    ? AppColors.onSecondaryContainer
-                                    : AppColors.onTertiaryContainer,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    exp.namaKegiatan,
-                                    style: AppTextStyles.labelLg,
-                                  ),
-                                  if (exp.peran.isNotEmpty || exp.tahun > 0)
-                                    Text(
-                                      [
-                                        if (exp.peran.isNotEmpty) exp.peran,
-                                        if (exp.tahun > 0) '${exp.tahun}',
-                                      ].join(' · '),
-                                      style: AppTextStyles.bodyMd.copyWith(
-                                        color: AppColors.onSurfaceVariant,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  );
-                }),
-              ),
-            ),
-          ],
         ],
       ),
     );

@@ -91,6 +91,10 @@ class _NotificationsModalState extends State<NotificationsModal> {
     final type = (notif['tipe'] ?? notif['jenis_notifikasi'])?.toString().trim();
     final idTim = notif['id_tim']?.toString().trim();
     final namaTim = notif['nama_tim']?.toString().trim();
+    final idPengajuanTim =
+        notif['id_pengajuan_bergabung_tim']?.toString().trim();
+    final idPengajuanAnggota =
+        notif['id_pengajuan_anggota']?.toString().trim();
 
     if (!mounted) return;
     final navigator = Navigator.of(context);
@@ -113,17 +117,49 @@ class _NotificationsModalState extends State<NotificationsModal> {
       case 'lamaran_diterima':
       case 'pengajuan_ditolak':
       case 'lamaran_ditolak':
+        final expectedStatus =
+            (type == 'pengajuan_diterima' || type == 'lamaran_diterima')
+                ? 'diterima'
+                : 'ditolak';
         navigator.pop();
         navigator.push(
-          MaterialPageRoute(builder: (_) => const MyApplicationsScreen()),
+          MaterialPageRoute(
+            builder: (_) => MyApplicationsScreen(
+              highlightApplicationId: idPengajuanTim,
+              highlightTeamId: idTim,
+              highlightTeamName: namaTim,
+              highlightStatus: expectedStatus,
+            ),
+          ),
         );
         return;
       case 'undangan_masuk':
       case 'undangan_tim':
+        navigator.pop();
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => StatusHubScreen(
+              initialSubTab: 1,
+              standalone: true,
+              highlightTeamId: idTim,
+              highlightTeamName: namaTim,
+              highlightInvitationId: idPengajuanAnggota,
+            ),
+          ),
+        );
+        return;
       case 'respon_undangan':
         navigator.pop();
         navigator.push(
-          MaterialPageRoute(builder: (_) => const StatusHubScreen()),
+          MaterialPageRoute(
+            builder: (_) => StatusHubScreen(
+              initialSubTab: 0,
+              standalone: true,
+              highlightTeamId: idTim,
+              highlightTeamName: namaTim,
+              highlightInvitationId: idPengajuanAnggota,
+            ),
+          ),
         );
         return;
       case 'riwayat_diri_diperbarui':

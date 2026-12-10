@@ -12,8 +12,19 @@ import '../view_models/status_viewmodel.dart';
 /// Menggabungkan Undangan Terkirim & Undangan Masuk dengan segmented pill clay.
 class StatusHubScreen extends StatefulWidget {
   final int initialSubTab;
+  final bool standalone;
+  final String? highlightTeamId;
+  final String? highlightTeamName;
+  final String? highlightInvitationId;
 
-  const StatusHubScreen({super.key, this.initialSubTab = 0});
+  const StatusHubScreen({
+    super.key,
+    this.initialSubTab = 0,
+    this.standalone = false,
+    this.highlightTeamId,
+    this.highlightTeamName,
+    this.highlightInvitationId,
+  });
 
   @override
   State<StatusHubScreen> createState() => _StatusHubScreenState();
@@ -205,20 +216,69 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
     }
   }
 
+  /// Memilih TEPAT SATU index item yang paling cocok dengan notifikasi yang ditekan.
+  int _resolveHighlightedIndex<T>(
+    List<T> list, {
+    required String? Function(T item) getInvitationId,
+    required String? Function(T item) getTeamId,
+    required String? Function(T item) getTeamName,
+  }) {
+    if (list.isEmpty) return -1;
+
+    final hInv = widget.highlightInvitationId?.trim();
+    if (hInv != null && hInv.isNotEmpty) {
+      for (var i = 0; i < list.length; i++) {
+        if (getInvitationId(list[i])?.trim() == hInv) return i;
+      }
+    }
+
+    final hTeamId = widget.highlightTeamId?.trim();
+    if (hTeamId != null && hTeamId.isNotEmpty) {
+      for (var i = 0; i < list.length; i++) {
+        if (getTeamId(list[i])?.trim() == hTeamId) return i;
+      }
+    }
+
+    final hName = widget.highlightTeamName?.trim().toLowerCase();
+    if (hName != null && hName.isNotEmpty) {
+      for (var i = 0; i < list.length; i++) {
+        if (getTeamName(list[i])?.trim().toLowerCase() == hName) return i;
+      }
+    }
+    return -1;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
+    final content = ListenableBuilder(
       listenable: _viewModel,
       builder: (context, _) {
         final pendingInvites = _viewModel.pendingInvitationsCount;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header seragam (MainHeaderAppBar) sama seperti Profil
-            MainHeaderAppBar(
-              subtitle: 'Status Undangan',
-              onRefresh: _viewModel.loadAll,
-            ),
+            if (widget.standalone)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                child: ClaySubPageHeader(
+                  title: _activeSegment == 1
+                      ? 'Undangan Masuk'
+                      : 'Status Undangan',
+                  actions: [
+                    ClayIconButton(
+                      icon: Icons.refresh_rounded,
+                      tooltip: 'Segarkan',
+                      onPressed: _viewModel.loadAll,
+                    ),
+                  ],
+                ),
+              )
+            else
+              // Header seragam (MainHeaderAppBar) sama seperti Profil
+              MainHeaderAppBar(
+                subtitle: 'Status Undangan',
+                onRefresh: _viewModel.loadAll,
+              ),
             const SizedBox(height: 6),
 
               // Clay segmented control (Undangan Terkirim | Undangan Masuk)
@@ -253,6 +313,19 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
           );
         },
       );
+
+    if (widget.standalone) {
+      return Scaffold(
+        backgroundColor: AppColors.surface,
+        body: ClayBackground(
+          child: SafeArea(
+            bottom: false,
+            child: content,
+          ),
+        ),
+      );
+    }
+    return content;
   }
 
   Widget _buildSegmentedTab({
@@ -487,13 +560,31 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
                 ],
               ),
             )
-          else
-            ...filteredSent.map(
+          else ...() {
+            final orderedSent = List<Map<String, dynamic>>.from(filteredSent);
+            final matchIdx = _resolveHighlightedIndex<Map<String, dynamic>>(
+              orderedSent,
+              getInvitationId: (a) =>
+                  (a['id_pengajuan_anggota'] ?? a['id_undangan'])?.toString(),
+              getTeamId: (a) => (a['id_tim'] ?? a['tim']?['id_tim'])?.toString(),
+              getTeamName: (a) =>
+                  (a['nama_tim'] ?? a['tim']?['nama_tim'])?.toString(),
+            );
+            Map<String, dynamic>? highlightedSent;
+            if (matchIdx >= 0) {
+              highlightedSent = orderedSent.removeAt(matchIdx);
+              orderedSent.insert(0, highlightedSent);
+            }
+            return orderedSent.map(
               (inv) => Padding(
                 padding: const EdgeInsets.only(bottom: 14),
-                child: _buildSentInvitationCard(inv),
+                child: _buildSentInvitationCard(
+                  inv,
+                  isHighlighted: identical(inv, highlightedSent),
+                ),
               ),
-            ),
+            );
+          }(),
         ],
       ),
     );
@@ -525,7 +616,10 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
     );
   }
 
-  Widget _buildSentInvitationCard(Map<String, dynamic> inv) {
+  Widget _buildSentInvitationCard(
+    Map<String, dynamic> inv, {
+    bool isHighlighted = false,
+  }) {
     final idTim = (inv['id_tim'] ?? inv['tim']?['id_tim'] ?? '').toString();
     final namaTim =
         (inv['nama_tim'] ?? inv['tim']?['nama_tim'] ?? 'Tim').toString();
@@ -582,6 +676,7 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
     return ClayCard(
       borderRadius: 28,
       padding: const EdgeInsets.all(16),
+      borderColor: isHighlighted ? AppColors.primary : null,
       onTap: idTim.isNotEmpty
           ? () {
               Navigator.push(
@@ -773,7 +868,19 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
       );
     }
 
-    final invitations = _viewModel.invitations;
+    final invitations = List<InvitationModel>.from(_viewModel.invitations);
+    final matchIdx = _resolveHighlightedIndex<InvitationModel>(
+      invitations,
+      getInvitationId: (a) => a.idUndangan,
+      getTeamId: (a) => a.idTim,
+      getTeamName: (a) => a.namaTim,
+    );
+    String? highlightedInvId;
+    if (matchIdx >= 0) {
+      final target = invitations.removeAt(matchIdx);
+      invitations.insert(0, target);
+      highlightedInvId = target.idUndangan;
+    }
     if (invitations.isEmpty) {
       return RefreshIndicator(
         onRefresh: _viewModel.loadInvitations,
@@ -822,13 +929,19 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 112),
         itemCount: invitations.length,
         separatorBuilder: (_, _) => const SizedBox(height: 14),
-        itemBuilder: (context, index) =>
-            _buildInvitationCard(invitations[index]),
+        itemBuilder: (context, index) => _buildInvitationCard(
+          invitations[index],
+          isHighlighted: highlightedInvId != null &&
+              invitations[index].idUndangan == highlightedInvId,
+        ),
       ),
     );
   }
 
-  Widget _buildInvitationCard(InvitationModel item) {
+  Widget _buildInvitationCard(
+    InvitationModel item, {
+    bool isHighlighted = false,
+  }) {
     final isPending = item.isMenunggu;
     final isProcessing = _viewModel.isProcessing(item.idUndangan);
     final fotoUrl = _resolveUrl(item.fotoPembuat);
@@ -836,6 +949,7 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
     return ClayCard(
       borderRadius: 28,
       padding: const EdgeInsets.all(16),
+      borderColor: isHighlighted ? AppColors.primary : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

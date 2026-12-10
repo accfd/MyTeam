@@ -274,15 +274,46 @@ class FcmNotificationService {
         }
         break;
       case 'pengajuan_diterima':
+      case 'lamaran_diterima':
       case 'pengajuan_ditolak':
+      case 'lamaran_ditolak':
+        final expectedStatus =
+            (type == 'pengajuan_diterima' || type == 'lamaran_diterima')
+                ? 'diterima'
+                : 'ditolak';
         nav.push(
-          MaterialPageRoute(builder: (_) => const MyApplicationsScreen()),
+          MaterialPageRoute(
+            builder: (_) => MyApplicationsScreen(
+              highlightTeamId: teamId.isNotEmpty ? teamId : null,
+              highlightTeamName: teamName,
+              highlightStatus: expectedStatus,
+            ),
+          ),
         );
         return;
       case 'undangan_masuk':
+      case 'undangan_tim':
+        nav.push(
+          MaterialPageRoute(
+            builder: (_) => StatusHubScreen(
+              initialSubTab: 1,
+              standalone: true,
+              highlightTeamId: teamId.isNotEmpty ? teamId : null,
+              highlightTeamName: teamName,
+            ),
+          ),
+        );
+        return;
       case 'respon_undangan':
         nav.push(
-          MaterialPageRoute(builder: (_) => const StatusHubScreen()),
+          MaterialPageRoute(
+            builder: (_) => StatusHubScreen(
+              initialSubTab: 0,
+              standalone: true,
+              highlightTeamId: teamId.isNotEmpty ? teamId : null,
+              highlightTeamName: teamName,
+            ),
+          ),
         );
         return;
       case 'riwayat_diri_diperbarui':

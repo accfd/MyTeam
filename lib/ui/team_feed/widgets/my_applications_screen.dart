@@ -9,10 +9,18 @@ import 'team_feed_detail_screen.dart';
 /// Layar Status Pengajuan Saya (FR-20) — MyTeam Claymorphism
 class MyApplicationsScreen extends StatefulWidget {
   final String? initialFilter;
+  final String? highlightApplicationId;
+  final String? highlightTeamId;
+  final String? highlightTeamName;
+  final String? highlightStatus;
 
   const MyApplicationsScreen({
     super.key,
     this.initialFilter,
+    this.highlightApplicationId,
+    this.highlightTeamId,
+    this.highlightTeamName,
+    this.highlightStatus,
   });
 
   @override
@@ -61,10 +69,66 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
     }
   }
 
+  /// Memilih TEPAT SATU card pengajuan yang paling cocok dengan notifikasi yang ditekan.
+  String? _resolveHighlightedAppId(List<MyApplicationModel> list) {
+    if (list.isEmpty) return null;
+
+    final hApp = widget.highlightApplicationId?.trim();
+    if (hApp != null && hApp.isNotEmpty) {
+      for (final app in list) {
+        if (app.idPengajuanBergabungTim.trim() == hApp) {
+          return app.idPengajuanBergabungTim;
+        }
+      }
+    }
+
+    final hTeamId = widget.highlightTeamId?.trim();
+    final hName = widget.highlightTeamName?.trim().toLowerCase();
+    final hStatus = widget.highlightStatus?.trim().toLowerCase();
+
+    bool teamMatches(MyApplicationModel app) {
+      if (hTeamId != null && hTeamId.isNotEmpty) {
+        return app.idTim.trim() == hTeamId;
+      }
+      if (hName != null && hName.isNotEmpty) {
+        return app.namaTim.trim().toLowerCase() == hName;
+      }
+      return false;
+    }
+
+    // Prioritaskan yang cocok tim + status (misal 'diterima' vs 'ditolak')
+    if (hStatus != null && hStatus.isNotEmpty) {
+      for (final app in list) {
+        if (teamMatches(app) &&
+            app.statusPengajuan.trim().toLowerCase() == hStatus) {
+          return app.idPengajuanBergabungTim;
+        }
+      }
+    }
+
+    // Fallback: ambil 1 card pertama (terbaru) yang cocok tim-nya
+    for (final app in list) {
+      if (teamMatches(app)) {
+        return app.idPengajuanBergabungTim;
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final summary = _result?.summary ?? const MyApplicationsSummary();
-    final apps = _result?.applications ?? [];
+    final apps = List<MyApplicationModel>.from(_result?.applications ?? []);
+    final highlightedAppId = _resolveHighlightedAppId(apps);
+    if (highlightedAppId != null) {
+      final idx = apps.indexWhere(
+        (a) => a.idPengajuanBergabungTim == highlightedAppId,
+      );
+      if (idx > 0) {
+        final target = apps.removeAt(idx);
+        apps.insert(0, target);
+      }
+    }
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -205,7 +269,12 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
                         ...apps.map(
                           (app) => Padding(
                             padding: const EdgeInsets.only(bottom: 14),
-                            child: _buildAppCard(app),
+                            child: _buildAppCard(
+                              app,
+                              isHighlighted: highlightedAppId != null &&
+                                  app.idPengajuanBergabungTim ==
+                                      highlightedAppId,
+                            ),
                           ),
                         ),
                     ],
@@ -239,7 +308,10 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
     );
   }
 
-  Widget _buildAppCard(MyApplicationModel app) {
+  Widget _buildAppCard(
+    MyApplicationModel app, {
+    bool isHighlighted = false,
+  }) {
     final Color bg;
     final Color fg;
     final IconData icon;
@@ -264,6 +336,7 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
     return ClayCard(
       borderRadius: 28,
       padding: const EdgeInsets.all(16),
+      borderColor: isHighlighted ? AppColors.primary : null,
       onTap: () {
         Navigator.push(
           context,

@@ -87,9 +87,12 @@ class _ProfileScreenState extends State<ProfileScreen>
     final bool isVisitingAppBar = widget.showAppBar && _isVisiting;
     final bool isSelfAppBar = widget.showAppBar && !_isVisiting;
 
+    final isPushedSelf = widget.showAppBar && !_isVisiting && Navigator.canPop(context);
+    final showMainAppBar = isSelfAppBar && !isPushedSelf;
+
     return Scaffold(
       backgroundColor: AppColors.surface,
-      appBar: isSelfAppBar
+      appBar: showMainAppBar
           ? MainHeaderAppBar(
               subtitle: 'Portofolio & Riwayat Diri',
               onRefresh: () =>
@@ -101,10 +104,27 @@ class _ProfileScreenState extends State<ProfileScreen>
           : null,
       body: ClayBackground(
         child: SafeArea(
-          top: !isSelfAppBar,
+          top: !showMainAppBar,
           bottom: false,
           child: Column(
             children: [
+              if (isPushedSelf)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+                  child: ClaySubPageHeader(
+                    title: 'Profil Saya',
+                    actions: [
+                      ClayIconButton(
+                        icon: Icons.refresh_rounded,
+                        tooltip: 'Segarkan Profil',
+                        onPressed: () => _viewModel.loadProfile(
+                          idPenggunaOverride: _targetUserId,
+                          silent: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               if (isVisitingAppBar)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
@@ -1106,8 +1126,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         icon: Icons.person_rounded,
                         iconColor: AppColors.primary,
                         iconBg: AppColors.primaryContainer,
-                        title: 'Edit Data Diri & Akademik',
-                        subtitle: 'Perbarui bio, prodi, fakultas, IPK, dan kontak',
+                        title: 'Data Diri & Akademik',
                         onTap: () {
                           Navigator.pop(ctx);
                           EditDataDiriDialog.show(
@@ -1122,8 +1141,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         icon: Icons.photo_camera_rounded,
                         iconColor: AppColors.primary,
                         iconBg: AppColors.primaryContainer,
-                        title: 'Ubah Foto Profil',
-                        subtitle: 'Unggah & potong foto 1:1 atau pilih avatar',
+                        title: 'Foto Profil',
                         onTap: () {
                           Navigator.pop(ctx);
                           _showGantiFotoDialog();
@@ -1134,8 +1152,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         icon: Icons.alternate_email_rounded,
                         iconColor: AppColors.onTertiaryContainer,
                         iconBg: AppColors.tertiaryContainer,
-                        title: 'Kelola Media Sosial & Portofolio',
-                        subtitle: 'Tambah, ubah, atau hapus tautan profil',
+                        title: 'Media Sosial & Portofolio',
                         onTap: () {
                           Navigator.pop(ctx);
                           _showManageMedsosSheet();
@@ -1146,8 +1163,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         icon: Icons.grid_view_rounded,
                         iconColor: AppColors.primary,
                         iconBg: AppColors.primaryContainer,
-                        title: 'Kelola Minat Bidang',
-                        subtitle: 'Atur daftar minat lomba & kegiatan',
+                        title: 'Minat Bidang',
                         onTap: () {
                           Navigator.pop(ctx);
                           _showManageMinatSheet();
@@ -1158,8 +1174,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         icon: Icons.auto_awesome_rounded,
                         iconColor: AppColors.onSecondaryContainer,
                         iconBg: AppColors.secondaryContainer,
-                        title: 'Kelola Keahlian (Skill)',
-                        subtitle: 'Atur daftar keahlian teknis & non-teknis',
+                        title: 'Keahlian',
                         onTap: () {
                           Navigator.pop(ctx);
                           _showManageKeahlianSheet();
@@ -1170,8 +1185,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         icon: Icons.workspace_premium_rounded,
                         iconColor: AppColors.onTertiaryContainer,
                         iconBg: AppColors.tertiaryContainer,
-                        title: 'Kelola Riwayat Pengalaman',
-                        subtitle: 'Atur daftar pengalaman kegiatan & peran',
+                        title: 'Pengalaman',
                         onTap: () {
                           Navigator.pop(ctx);
                           _showManagePengalamanSheet();
@@ -1187,7 +1201,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       Padding(
                         padding: const EdgeInsets.only(left: 4, bottom: 8),
                         child: Text(
-                          'Akun & Aplikasi',
+                          'Akun',
                           style: AppTextStyles.labelSm.copyWith(
                             color: AppColors.onSurfaceVariant,
                             fontWeight: FontWeight.w700,
@@ -1195,22 +1209,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ),
                       ),
                       _buildSettingsTile(
-                        icon: Icons.info_outline_rounded,
-                        iconColor: AppColors.onSecondaryContainer,
-                        iconBg: AppColors.secondaryContainer,
-                        title: 'Tentang Aplikasi MyTeam',
-                        subtitle: 'MyTeam Mobile • Universitas Andalas',
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _showTentangAplikasiDialog();
-                        },
-                      ),
-                      _buildSettingsTile(
                         icon: Icons.logout_rounded,
                         iconColor: AppColors.onError,
                         iconBg: AppColors.statusDangerBg,
-                        title: 'Keluar dari Akun',
-                        subtitle: 'Akhiri sesi aplikasi pada perangkat ini',
+                        title: 'Keluar',
                         isDestructive: true,
                         onTap: () {
                           Navigator.pop(ctx);
@@ -1635,75 +1637,41 @@ class _ProfileScreenState extends State<ProfileScreen>
     required Color iconColor,
     required Color iconBg,
     required String title,
-    required String subtitle,
     required VoidCallback onTap,
     bool isDestructive = false,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: ClayInsetBox(
-        borderRadius: 20,
-        padding: EdgeInsets.zero,
-        child: ListTile(
-          onTap: onTap,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          leading: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-            child: Icon(icon, color: iconColor, size: 20),
-          ),
-          title: Text(
-            title,
-            style: AppTextStyles.labelLg.copyWith(
-              color: isDestructive ? AppColors.onError : AppColors.onSurface,
-            ),
-          ),
-          subtitle: Text(
-            subtitle,
-            style: AppTextStyles.bodySm.copyWith(
-              color: AppColors.onSurfaceVariant,
-            ),
-          ),
-          trailing: Icon(
-            Icons.chevron_right_rounded,
-            color: isDestructive ? AppColors.onError : AppColors.primary,
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showTentangAplikasiDialog() {
-    showDialog(
-      context: context,
-      barrierColor: AppColors.onSurface.withValues(alpha: 0.45),
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        child: ClayCard(
-          padding: const EdgeInsets.all(24),
-          borderRadius: 28,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+      padding: const EdgeInsets.only(bottom: 8),
+      child: GestureDetector(
+        onTap: onTap,
+        child: ClayInsetBox(
+          borderRadius: 18,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(
             children: [
-              const Clay3DBadgeIcon(icon: Icons.school_rounded),
-              const SizedBox(height: 16),
-              Text('MyTeam Mobile', style: AppTextStyles.headlineMd),
-              const SizedBox(height: 6),
-              Text(
-                'Aplikasi kolaborasi dan pencarian talenta mahasiswa untuk pembentukan tim kompetisi, riset, dan proyek di Universitas Andalas.',
-                style: AppTextStyles.bodyMd.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
+                child: Icon(icon, color: iconColor, size: 17),
               ),
-              const SizedBox(height: 20),
-              ClayButton(
-                label: 'Tutup',
-                onPressed: () => Navigator.pop(ctx),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTextStyles.labelLg.copyWith(
+                    color:
+                        isDestructive ? AppColors.onError : AppColors.onSurface,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: isDestructive ? AppColors.onError : AppColors.primary,
               ),
             ],
           ),
