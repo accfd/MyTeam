@@ -20,6 +20,7 @@ import 'data/services/team_service.dart';
 import 'firebase_options.dart';
 import 'routing/app_router.dart';
 import 'ui/core/theme/app_theme.dart';
+import 'ui/core/widgets/offline_status_banner.dart';
 import 'utils/app_logger.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -153,6 +154,19 @@ class MyTeamApp extends StatelessWidget {
       theme: AppTheme.light,
       initialRoute: AppRouter.splash,
       routes: AppRouter.routes,
+      builder: (context, child) {
+        return Stack(
+          children: [
+            ?child,
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: OfflineStatusBanner(),
+            ),
+          ],
+        );
+      },
     );
   }
 }
