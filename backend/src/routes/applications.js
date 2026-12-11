@@ -726,9 +726,17 @@ router.get('/received-invitations', requireAuth, async (req, res) => {
   try {
     const id_pengguna = req.user.id_pengguna;
     const [rows] = await db.query(`
-      SELECT pa.*, dt.nama_tim, dt.nama_kegiatan, dt.kategori_kegiatan, dt.deskripsi AS deskripsi_tim
+      SELECT
+        pa.*,
+        dt.nama_tim,
+        dt.nama_kegiatan,
+        dt.kategori_kegiatan,
+        dt.deskripsi AS deskripsi_tim,
+        u.nama_pengguna AS nama_pembuat,
+        u.foto_profil AS foto_profil_pembuat
       FROM Pengajuan_Anggota pa
       JOIN Data_Tim dt ON pa.id_tim = dt.id_tim
+      JOIN Pengguna u ON dt.id_pengguna = u.id_pengguna
       WHERE pa.id_pengguna = ?
       ORDER BY pa.waktu_pengajuan DESC
     `, [id_pengguna]);
