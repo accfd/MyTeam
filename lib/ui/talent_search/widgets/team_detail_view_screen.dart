@@ -177,6 +177,8 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
             t['nama_pengguna'] ??
             'Ketua Tim')
         .toString();
+    final idPembuat =
+        (pembuat['id_pengguna'] ?? t['id_pengguna'])?.toString().trim() ?? '';
     final fotoPembuat = _resolveUrl(
       widget.inviterPhoto ??
           (pembuat['foto_profil'] ?? t['foto_profil'])?.toString(),
@@ -246,64 +248,89 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
                   ),
                 ],
                 const SizedBox(height: 14),
-                ClayInsetBox(
-                  borderRadius: 20,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                          color: AppColors.primaryContainer,
-                        ),
-                        child: ClipOval(
-                          child: fotoPembuat.isNotEmpty
-                              ? Image.network(
-                                  fotoPembuat,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) =>
-                                      _initial(namaPembuat),
-                                )
-                              : _initial(namaPembuat),
-                        ),
+                Semantics(
+                  button: idPembuat.isNotEmpty,
+                  label: 'Lihat profil $namaPembuat',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: idPembuat.isEmpty
+                        ? null
+                        : () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ProfileScreen(
+                                  idPenggunaOverride: idPembuat,
+                                ),
+                              ),
+                            );
+                          },
+                    child: ClayInsetBox(
+                      borderRadius: 20,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 2),
+                              color: AppColors.primaryContainer,
+                            ),
+                            child: ClipOval(
+                              child: fotoPembuat.isNotEmpty
+                                  ? Image.network(
+                                      fotoPembuat,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) =>
+                                          _initial(namaPembuat),
+                                    )
+                                  : _initial(namaPembuat),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Pembuat Tim',
+                                  style: AppTextStyles.labelSm.copyWith(
+                                    color: AppColors.onSurfaceVariant,
+                                  ),
+                                ),
+                                Text(
+                                  namaPembuat,
+                                  style: AppTextStyles.labelLg.copyWith(
+                                    color: AppColors.onSurface,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (widget.invitedAt != null &&
+                              widget.invitedAt!.isNotEmpty)
                             Text(
-                              'Pembuat Tim',
+                              widget.invitedAt!,
                               style: AppTextStyles.labelSm.copyWith(
                                 color: AppColors.onSurfaceVariant,
                               ),
                             ),
-                            Text(
-                              namaPembuat,
-                              style: AppTextStyles.labelLg.copyWith(
-                                color: AppColors.onSurface,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (widget.invitedAt != null &&
-                          widget.invitedAt!.isNotEmpty)
-                        Text(
-                          widget.invitedAt!,
-                          style: AppTextStyles.labelSm.copyWith(
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.arrow_forward_ios_rounded,
+                            size: 14,
                             color: AppColors.onSurfaceVariant,
                           ),
-                        ),
-                    ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
