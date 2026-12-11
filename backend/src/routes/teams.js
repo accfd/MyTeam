@@ -37,17 +37,196 @@ function saveTeamFileLocallyIfDev(filename, buffer) {
   }
 }
 
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // Maksimal 5 MB per file
+const ALLOWED_CATEGORIES = ['Lomba', 'Penelitian', 'Proyek', 'Lainnya'];
+const ALLOWED_STATUSES = ['terbuka', 'tertutup'];
+const MAX_DESCRIPTION_WORDS = 250;
+
+function countWords(text) {
+  return String(text || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+}
+
+function detectFileSignature(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 4) return null;
+
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return { kind: 'image', ext: '.jpg', mime: 'image/jpeg' };
+  }
+
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47 &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return { kind: 'image', ext: '.png', mime: 'image/png' };
+  }
+
+  // WEBP: RIFF....WEBP
+  if (
+    buffer.length >= 12 &&
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+    buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return { kind: 'image', ext: '.webp', mime: 'image/webp' };
+  }
+
+  // PDF: %PDF-
+  const headerSlice = buffer.subarray(0, Math.min(buffer.length, 16)).toString('ascii');
+  if (headerSlice.includes('%PDF-')) {
+    return { kind: 'pdf', ext: '.pdf', mime: 'application/pdf' };
+  }
+
+  return null;
+}
+
+function sanitizeDisplayFileName(rawName, fallbackExt) {
+  const base = path.basename(String(rawName || 'dokumen')).replace(/[^\w.\- ]+/g, '_').trim();
+  if (!base) return `dokumen${fallbackExt}`;
+  return base.slice(0, 120);
+}
+
+function validateAndVerifyTeamFiles(files, body) {
+  if (!Array.isArray(files) || files.length === 0) return { ok: true, verified: [] };
+  if (files.length > 10) {
+    return { ok: false, message: 'Maksimal 10 dokumen pendukung dalam satu unggahan.' };
+  }
+
+  const verified = [];
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    if (!file || !Buffer.isBuffer(file.buffer) || file.buffer.length === 0) {
+      return { ok: false, message: 'Berkas unggahan kosong atau rusak.' };
+    }
+    if (file.buffer.length > MAX_FILE_SIZE_BYTES) {
+      return { ok: false, message: `Ukuran berkas "${file.originalname}" melebihi batas maksimal 5 MB.` };
+    }
+
+    const sig = detectFileSignature(file.buffer);
+    if (!sig) {
+      return {
+        ok: false,
+        message: `Berkas "${file.originalname}" ditolak karena isi file tidak sesuai format foto (JPG/PNG/WEBP) atau PDF yang valid.`
+      };
+    }
+
+    const rawJenis = String(body[`jenis_dokumen[${i}]`] || '').trim().toLowerCase();
+    const jenis = rawJenis === 'panduan' ? 'panduan' : 'poster';
+
+    if (jenis === 'poster' && sig.kind !== 'image') {
+      return {
+        ok: false,
+        message: `Poster "${file.originalname}" harus berupa foto (JPG, PNG, atau WEBP), bukan PDF atau format lain.`
+      };
+    }
+    if (jenis === 'panduan' && sig.kind !== 'pdf' && sig.kind !== 'image') {
+      return {
+        ok: false,
+        message: `Panduan "${file.originalname}" hanya menerima dokumen PDF atau foto dari kamera.`
+      };
+    }
+
+    verified.push({
+      file,
+      jenis,
+      ext: sig.ext,
+      displayName: sanitizeDisplayFileName(file.originalname, sig.ext),
+    });
+  }
+
+  return { ok: true, verified };
+}
+
+function validateTeamPayload({ nama_tim, nama_kegiatan, kategori_kegiatan, deskripsi, status_tim, kebutuhan, isUpdate = false }) {
+  const cleanNamaTim = String(nama_tim || '').trim();
+  const cleanNamaKegiatan = String(nama_kegiatan || '').trim();
+  const cleanKategori = String(kategori_kegiatan || '').trim();
+  const cleanDeskripsi = String(deskripsi || '').trim();
+
+  if (!cleanNamaTim || cleanNamaTim.length < 3 || cleanNamaTim.length > 100) {
+    return { ok: false, message: 'Nama tim wajib diisi (3–100 karakter).' };
+  }
+  if (!cleanNamaKegiatan || cleanNamaKegiatan.length < 3 || cleanNamaKegiatan.length > 150) {
+    return { ok: false, message: 'Nama kegiatan wajib diisi (3–150 karakter).' };
+  }
+  if (!isUpdate && !ALLOWED_CATEGORIES.includes(cleanKategori)) {
+    return { ok: false, message: `Kategori kegiatan harus salah satu dari: ${ALLOWED_CATEGORIES.join(', ')}.` };
+  }
+  if (isUpdate && status_tim !== undefined && status_tim !== null && String(status_tim).trim() !== '') {
+    const cleanStatus = String(status_tim).trim().toLowerCase();
+    if (!ALLOWED_STATUSES.includes(cleanStatus)) {
+      return { ok: false, message: 'Status tim harus "terbuka" atau "tertutup".' };
+    }
+  }
+  if (!cleanDeskripsi) {
+    return { ok: false, message: 'Deskripsi tim wajib diisi.' };
+  }
+  const wordCount = countWords(cleanDeskripsi);
+  if (wordCount > MAX_DESCRIPTION_WORDS) {
+    return {
+      ok: false,
+      message: `Deskripsi tim maksimal ${MAX_DESCRIPTION_WORDS} kata (saat ini ${wordCount} kata).`
+    };
+  }
+
+  if (kebutuhan !== undefined && kebutuhan !== null) {
+    if (!Array.isArray(kebutuhan) || kebutuhan.length === 0) {
+      return { ok: false, message: 'Minimal harus ada 1 kebutuhan posisi anggota tim.' };
+    }
+    for (let i = 0; i < kebutuhan.length; i++) {
+      const item = kebutuhan[i] || {};
+      const posisi = String(item.posisi_dibutuhkan || '').trim();
+      const keahlian = String(item.keahlian_dibutuhkan || '').trim();
+      const jumlah = Number(item.jumlah_anggota_dibutuhkan ?? 1);
+      if (!posisi || posisi.length > 80) {
+        return { ok: false, message: `Posisi dibutuhkan pada baris ${i + 1} wajib diisi (maks. 80 karakter).` };
+      }
+      if (!keahlian || keahlian.length > 150) {
+        return { ok: false, message: `Keahlian dibutuhkan pada baris ${i + 1} wajib diisi (maks. 150 karakter).` };
+      }
+      if (!Number.isInteger(jumlah) || jumlah < 1 || jumlah > 50) {
+        return { ok: false, message: `Jumlah anggota pada posisi "${posisi}" harus antara 1 hingga 50.` };
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    cleanNamaTim,
+    cleanNamaKegiatan,
+    cleanKategori,
+    cleanDeskripsi,
+  };
+}
+
 const upload = multer({
   storage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // Maksimal 10 MB per file
+  limits: { fileSize: MAX_FILE_SIZE_BYTES, files: 10 },
   fileFilter: (req, file, cb) => {
-    const allowed = /jpeg|jpg|png|pdf|webp/;
-    const extname = allowed.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = /image\/(jpeg|jpg|png|webp)|application\/pdf/.test(file.mimetype);
-    if (extname || mimetype) {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const allowedExt = ['.jpg', '.jpeg', '.png', '.webp', '.pdf'];
+    const allowedMime = [
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/webp',
+      'application/pdf',
+      'application/octet-stream',
+    ];
+    if (allowedExt.includes(ext) && allowedMime.includes((file.mimetype || '').toLowerCase())) {
       return cb(null, true);
     }
-    cb(new Error('Format file tidak didukung. Harap upload berkas JPG, PNG, atau PDF.'));
+    cb(new Error('Format file tidak didukung. Hanya menerima foto (JPG/PNG/WEBP) atau PDF.'));
   }
 });
 
@@ -59,7 +238,7 @@ const handleUpload = (req, res, next) => {
       if (err.code === 'LIMIT_FILE_SIZE') {
         return res.status(413).json({
           success: false,
-          message: 'Ukuran berkas melebihi batas maksimal 10 MB.'
+          message: 'Ukuran berkas melebihi batas maksimal 5 MB.'
         });
       }
       return res.status(400).json({
@@ -356,29 +535,48 @@ router.post('/', handleUpload, async (req, res) => {
   try {
     const id_pengguna = getAuthUserId(req);
     const { nama_tim, nama_kegiatan, kategori_kegiatan, deskripsi } = req.body;
-    if (
-      !nama_tim?.toString().trim() ||
-      !nama_kegiatan?.toString().trim() ||
-      !kategori_kegiatan?.toString().trim() ||
-      !deskripsi?.toString().trim()
-    ) {
-      return res.status(422).json({
-        success: false,
-        message: 'Nama tim, nama kegiatan, kategori kegiatan, dan deskripsi wajib diisi.'
-      });
-    }
     let kebutuhan = req.body.kebutuhan;
     if (typeof kebutuhan === 'string') {
       try {
         kebutuhan = JSON.parse(kebutuhan);
-      } catch (_) { }
+      } catch (_) {
+        return res.status(422).json({
+          success: false,
+          message: 'Format data kebutuhan tim tidak valid.'
+        });
+      }
+    }
+
+    const validation = validateTeamPayload({
+      nama_tim,
+      nama_kegiatan,
+      kategori_kegiatan,
+      deskripsi,
+      kebutuhan,
+      isUpdate: false
+    });
+    if (!validation.ok) {
+      return res.status(422).json({ success: false, message: validation.message });
+    }
+
+    const fileCheck = validateAndVerifyTeamFiles(req.files, req.body);
+    if (!fileCheck.ok) {
+      return res.status(422).json({ success: false, message: fileCheck.message });
     }
 
     const id_tim = `tim_${Date.now()}`;
 
     await db.query(
       'INSERT INTO Data_Tim (id_tim, id_pengguna, nama_tim, nama_kegiatan, kategori_kegiatan, deskripsi, status_tim) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [id_tim, id_pengguna, nama_tim, nama_kegiatan, kategori_kegiatan, deskripsi, 'terbuka']
+      [
+        id_tim,
+        id_pengguna,
+        validation.cleanNamaTim,
+        validation.cleanNamaKegiatan,
+        validation.cleanKategori,
+        validation.cleanDeskripsi,
+        'terbuka'
+      ]
     );
 
     // Kebutuhan posisi tim
@@ -386,19 +584,23 @@ router.post('/', handleUpload, async (req, res) => {
       for (const item of kebutuhan) {
         await db.query(
           'INSERT INTO Kebutuhan_Anggota_Tim (id_kebutuhan, id_tim, posisi_dibutuhkan, keahlian_dibutuhkan, jumlah_anggota_dibutuhkan) VALUES (?, ?, ?, ?, ?)',
-          [`keb_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`, id_tim, item.posisi_dibutuhkan, item.keahlian_dibutuhkan, item.jumlah_anggota_dibutuhkan || 1]
+          [
+            `keb_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+            id_tim,
+            String(item.posisi_dibutuhkan).trim(),
+            String(item.keahlian_dibutuhkan).trim(),
+            Number(item.jumlah_anggota_dibutuhkan || 1)
+          ]
         );
       }
     }
 
-    // Dokumen pendukung yang diunggah
-    if (req.files && req.files.length > 0) {
+    // Dokumen pendukung yang diunggah (sudah terverifikasi magic bytes)
+    if (fileCheck.verified.length > 0) {
       await ensureFileDataColumn();
-      for (let i = 0; i < req.files.length; i++) {
-        const file = req.files[i];
-        const jenis = req.body[`jenis_dokumen[${i}]`] || (path.extname(file.originalname).toLowerCase() === '.pdf' ? 'panduan' : 'poster');
+      for (let i = 0; i < fileCheck.verified.length; i++) {
+        const { file, jenis, ext, displayName } = fileCheck.verified[i];
         const id_dok = `dok_${Date.now()}_${i}`;
-        const ext = path.extname(file.originalname) || (jenis === 'panduan' ? '.pdf' : '.jpg');
         const filename = `doc_${Date.now()}_${Math.random().toString(36).substr(2, 6)}${ext}`;
         const relativePath = `teams/${filename}`;
 
@@ -406,7 +608,7 @@ router.post('/', handleUpload, async (req, res) => {
 
         await db.query(
           'INSERT INTO Dokumen_Pendukung (id_dokumen, id_tim, jenis_dokumen, nama_file, path_file, urutan, file_data) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [id_dok, id_tim, jenis, file.originalname, relativePath, i + 1, file.buffer]
+          [id_dok, id_tim, jenis, displayName, relativePath, i + 1, file.buffer]
         );
       }
     }
@@ -609,9 +811,27 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
       });
     }
 
+    const validation = validateTeamPayload({
+      nama_tim,
+      nama_kegiatan,
+      deskripsi,
+      status_tim,
+      kebutuhan,
+      isUpdate: true
+    });
+    if (!validation.ok) {
+      return res.status(422).json({ success: false, message: validation.message });
+    }
+
+    const fileCheck = validateAndVerifyTeamFiles(req.files, req.body);
+    if (!fileCheck.ok) {
+      return res.status(422).json({ success: false, message: fileCheck.message });
+    }
+
+    const cleanStatus = status_tim ? String(status_tim).trim().toLowerCase() : existing[0].status_tim;
     await db.query(
       'UPDATE Data_Tim SET nama_tim = ?, nama_kegiatan = ?, deskripsi = ?, status_tim = ? WHERE id_tim = ?',
-      [nama_tim, nama_kegiatan, deskripsi, status_tim || existing[0].status_tim, id_tim]
+      [validation.cleanNamaTim, validation.cleanNamaKegiatan, validation.cleanDeskripsi, cleanStatus, id_tim]
     );
 
     if (Array.isArray(kebutuhan)) {
@@ -619,7 +839,13 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
       for (const item of kebutuhan) {
         await db.query(
           'INSERT INTO Kebutuhan_Anggota_Tim (id_kebutuhan, id_tim, posisi_dibutuhkan, keahlian_dibutuhkan, jumlah_anggota_dibutuhkan) VALUES (?, ?, ?, ?, ?)',
-          [`keb_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`, id_tim, item.posisi_dibutuhkan, item.keahlian_dibutuhkan, item.jumlah_anggota_dibutuhkan || 1]
+          [
+            `keb_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+            id_tim,
+            String(item.posisi_dibutuhkan).trim(),
+            String(item.keahlian_dibutuhkan).trim(),
+            Number(item.jumlah_anggota_dibutuhkan || 1)
+          ]
         );
       }
     }
@@ -644,13 +870,11 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
       }
     }
 
-    if (req.files && req.files.length > 0) {
+    if (fileCheck.verified.length > 0) {
       await ensureFileDataColumn();
-      for (let i = 0; i < req.files.length; i++) {
-        const file = req.files[i];
-        const jenis = req.body[`jenis_dokumen[${i}]`] || (path.extname(file.originalname).toLowerCase() === '.pdf' ? 'panduan' : 'poster');
+      for (let i = 0; i < fileCheck.verified.length; i++) {
+        const { file, jenis, ext, displayName } = fileCheck.verified[i];
         const id_dok = `dok_${Date.now()}_${i}`;
-        const ext = path.extname(file.originalname) || (jenis === 'panduan' ? '.pdf' : '.jpg');
         const filename = `doc_${Date.now()}_${Math.random().toString(36).substr(2, 6)}${ext}`;
         const relativePath = `teams/${filename}`;
 
@@ -663,7 +887,7 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
 
         await db.query(
           'INSERT INTO Dokumen_Pendukung (id_dokumen, id_tim, jenis_dokumen, nama_file, path_file, urutan, file_data) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [id_dok, id_tim, jenis, file.originalname, relativePath, i + 1, file.buffer]
+          [id_dok, id_tim, jenis, displayName, relativePath, i + 1, file.buffer]
         );
       }
     }
@@ -714,9 +938,21 @@ router.put('/:id_tim', async (req, res) => {
       });
     }
 
+    const validation = validateTeamPayload({
+      nama_tim,
+      nama_kegiatan,
+      deskripsi,
+      status_tim,
+      isUpdate: true
+    });
+    if (!validation.ok) {
+      return res.status(422).json({ success: false, message: validation.message });
+    }
+
+    const cleanStatus = status_tim ? String(status_tim).trim().toLowerCase() : existing[0].status_tim;
     await db.query(
       'UPDATE Data_Tim SET nama_tim = ?, nama_kegiatan = ?, deskripsi = ?, status_tim = ? WHERE id_tim = ?',
-      [nama_tim, nama_kegiatan, deskripsi, status_tim || existing[0].status_tim, id_tim]
+      [validation.cleanNamaTim, validation.cleanNamaKegiatan, validation.cleanDeskripsi, cleanStatus, id_tim]
     );
     return res.json({ success: true, message: 'Data tim berhasil diperbarui' });
   } catch (error) {

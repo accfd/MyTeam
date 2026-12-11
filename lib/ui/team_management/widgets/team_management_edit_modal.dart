@@ -6,6 +6,7 @@ import '../../core/widgets/clay_widgets.dart';
 import '../../../config/app_constants.dart';
 import '../../../data/model/platform_upload_file.dart';
 import '../../../data/model/team_model.dart';
+import '../../../utils/validators.dart';
 import '../utils/media_permission_helper.dart';
 import '../view_models/team_management_viewmodel.dart';
 import 'kebutuhan_tim_tile.dart';
@@ -95,6 +96,23 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
 
   Future<void> _handleUpdate() async {
     if (!_formKey.currentState!.validate()) return;
+
+    final invalidItem = _kebutuhan.indexWhere(
+      (k) =>
+          k.posisiDibutuhkan.trim().isEmpty ||
+          k.keahlianDibutuhkan.trim().isEmpty ||
+          k.jumlahAnggotaDibutuhkan < 1 ||
+          k.jumlahAnggotaDibutuhkan > 50,
+    );
+    if (_kebutuhan.isEmpty || invalidItem != -1) {
+      setState(() {
+        _errorMessage = invalidItem == -1
+            ? 'Minimal harus ada 1 kebutuhan posisi anggota tim.'
+            : 'Lengkapi posisi, keahlian, dan jumlah anggota (1–50) pada baris ${invalidItem + 1}.';
+      });
+      return;
+    }
+
     setState(() => _errorMessage = null);
 
     final success = await widget.viewModel.updateTeam(
@@ -209,9 +227,7 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
                         ClayTextField(
                           controller: _namaTimCtrl,
                           hint: 'Nama tim Anda',
-                          validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'Nama tim wajib diisi'
-                              : null,
+                          validator: Validators.validateTeamName,
                         ),
                         const SizedBox(height: 14),
 
@@ -220,9 +236,7 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
                         ClayTextField(
                           controller: _namaKegiatanCtrl,
                           hint: 'Nama kompetisi / kegiatan',
-                          validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'Nama kegiatan wajib diisi'
-                              : null,
+                          validator: Validators.validateActivityName,
                         ),
                         const SizedBox(height: 14),
 
@@ -250,15 +264,33 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
                         ),
                         const SizedBox(height: 14),
 
-                        Text('Deskripsi Tim', style: AppTextStyles.labelMd),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Deskripsi Tim', style: AppTextStyles.labelMd),
+                            ValueListenableBuilder<TextEditingValue>(
+                              valueListenable: _deskripsiCtrl,
+                              builder: (context, value, _) {
+                                final count = Validators.countWords(value.text);
+                                final over = count > 250;
+                                return Text(
+                                  '$count / 250 kata',
+                                  style: AppTextStyles.labelSm.copyWith(
+                                    color: over
+                                        ? AppColors.statusDangerText
+                                        : AppColors.onSurfaceVariant,
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: 6),
                         ClayTextField(
                           controller: _deskripsiCtrl,
-                          hint: 'Jelaskan tujuan dan target tim...',
+                          hint: 'Jelaskan tujuan dan target tim (maks. 250 kata)...',
                           maxLines: 3,
-                          validator: (v) => (v == null || v.trim().isEmpty)
-                              ? 'Deskripsi wajib diisi'
-                              : null,
+                          validator: Validators.validateTeamDescription,
                         ),
                         const SizedBox(height: 18),
 

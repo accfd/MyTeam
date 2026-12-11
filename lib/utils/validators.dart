@@ -109,4 +109,40 @@ class Validators {
     }
     return null;
   }
+
+  static int countWords(String? value) {
+    if (value == null) return 0;
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return 0;
+    return trimmed.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
+  }
+
+  static String? validateTeamName(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Nama tim wajib diisi';
+    if (trimmed.length < 3) return 'Nama tim minimal 3 karakter';
+    if (trimmed.length > 100) return 'Nama tim maksimal 100 karakter';
+    return null;
+  }
+
+  static String? validateActivityName(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Nama kegiatan wajib diisi';
+    if (trimmed.length < 3) return 'Nama kegiatan minimal 3 karakter';
+    if (trimmed.length > 150) return 'Nama kegiatan maksimal 150 karakter';
+    return null;
+  }
+
+  static String? validateTeamDescription(
+    String? value, {
+    int maxWords = 250,
+  }) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) return 'Deskripsi tim wajib diisi';
+    final words = countWords(trimmed);
+    if (words > maxWords) {
+      return 'Deskripsi tim maksimal $maxWords kata (saat ini $words kata)';
+    }
+    return null;
+  }
 }

@@ -7,6 +7,7 @@ import '../../core/widgets/clay_widgets.dart';
 import '../../../data/model/platform_upload_file.dart';
 import '../../../data/model/team_model.dart';
 import '../../../data/services/team_draft_service.dart';
+import '../../../utils/validators.dart';
 import '../utils/media_permission_helper.dart';
 import '../view_models/team_management_viewmodel.dart';
 import 'kebutuhan_tim_tile.dart';
@@ -188,11 +189,21 @@ class _TeamManagementCreateScreenState
     if (_currentStep == 0) {
       if (!_formKey1.currentState!.validate()) return;
     } else if (_currentStep == 1) {
-      final valid = _kebutuhan.any((k) => k.posisiDibutuhkan.trim().isNotEmpty);
-      if (!valid) {
+      final invalidItem = _kebutuhan.indexWhere(
+        (k) =>
+            k.posisiDibutuhkan.trim().isEmpty ||
+            k.keahlianDibutuhkan.trim().isEmpty ||
+            k.jumlahAnggotaDibutuhkan < 1 ||
+            k.jumlahAnggotaDibutuhkan > 50,
+      );
+      if (_kebutuhan.isEmpty || invalidItem != -1) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Tambahkan minimal 1 posisi yang dibutuhkan.'),
+          SnackBar(
+            content: Text(
+              invalidItem == -1
+                  ? 'Tambahkan minimal 1 posisi yang dibutuhkan.'
+                  : 'Lengkapi posisi, keahlian, dan jumlah anggota (1–50) pada baris ${invalidItem + 1}.',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -528,9 +539,7 @@ class _TeamManagementCreateScreenState
                   controller: _namaTimCtrl,
                   hint: 'Masukkan nama tim',
                   prefixIcon: Icons.groups_rounded,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Nama tim wajib diisi'
-                      : null,
+                  validator: Validators.validateTeamName,
                 ),
                 const SizedBox(height: 16),
                 Text('Nama Kegiatan / Lomba', style: AppTextStyles.labelMd),
@@ -539,9 +548,7 @@ class _TeamManagementCreateScreenState
                   controller: _namaKegiatanCtrl,
                   hint: 'Contoh: GEMASTIK XIX — Pengembangan AI',
                   prefixIcon: Icons.event_rounded,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Nama kegiatan wajib diisi'
-                      : null,
+                  validator: Validators.validateActivityName,
                 ),
                 const SizedBox(height: 16),
                 Text('Kategori Kegiatan', style: AppTextStyles.labelMd),
@@ -559,17 +566,35 @@ class _TeamManagementCreateScreenState
                   }).toList(),
                 ),
                 const SizedBox(height: 16),
-                Text('Deskripsi Tim', style: AppTextStyles.labelMd),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Deskripsi Tim', style: AppTextStyles.labelMd),
+                    ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _deskripsiCtrl,
+                      builder: (context, value, _) {
+                        final count = Validators.countWords(value.text);
+                        final over = count > 250;
+                        return Text(
+                          '$count / 250 kata',
+                          style: AppTextStyles.labelSm.copyWith(
+                            color: over
+                                ? AppColors.statusDangerText
+                                : AppColors.onSurfaceVariant,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 6),
                 ClayTextField(
                   controller: _deskripsiCtrl,
                   hint:
-                      'Jelaskan visi tim, target lomba/riset, dan budaya kerja tim...',
+                      'Jelaskan visi tim, target lomba/riset, dan budaya kerja tim (maks. 250 kata)...',
                   prefixIcon: Icons.description_outlined,
                   maxLines: 4,
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Deskripsi wajib diisi'
-                      : null,
+                  validator: Validators.validateTeamDescription,
                 ),
               ],
             ),
