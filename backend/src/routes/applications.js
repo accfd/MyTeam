@@ -187,8 +187,11 @@ router.post('/join-team', async (req, res) => {
     await sendPushToUser(team.id_pengguna, {
       title: 'Lamaran Baru Masuk',
       body: notifMsg,
+      dataOnly: true,
       data: {
+        interactive: 'true',
         type: 'pengajuan_masuk',
+        application_id: id_pbg,
         team_id: cleanIdTim,
         team_name: team.nama_tim || ''
       }
@@ -456,9 +459,15 @@ router.patch('/join-team/:id/status', async (req, res) => {
 
     // 5. Insert notifikasi ke tabel Notifikasi untuk akun pelamar (FR-20)
     const namaTim = app.nama_tim || 'Tim';
-    const notifMsg = status_pengajuan === 'diterima'
+    const rawCatatan = typeof req.body?.catatan_respon === 'string'
+      ? req.body.catatan_respon.trim().slice(0, 300)
+      : '';
+    const baseNotifMsg = status_pengajuan === 'diterima'
       ? `Selamat! Pengajuan bergabung Anda untuk posisi ${app.posisi} pada tim "${namaTim}" telah diterima.`
       : `Mohon maaf, pengajuan bergabung Anda untuk posisi ${app.posisi} pada tim "${namaTim}" belum dapat diterima.`;
+    const notifMsg = rawCatatan
+      ? `${baseNotifMsg} Catatan: "${rawCatatan}"`
+      : baseNotifMsg;
 
     const idNotif = `notif_${Date.now()}`;
     await connection.query(
@@ -701,8 +710,11 @@ router.post('/invite-member', requireAuth, async (req, res) => {
     await sendPushToUser(id_pengguna, {
       title: 'Undangan Gabung Tim',
       body: inviteMsg,
+      dataOnly: true,
       data: {
+        interactive: 'true',
         type: 'undangan_masuk',
+        invitation_id: id_pga,
         team_id: id_tim || '',
         team_name: team.nama_tim || ''
       }
@@ -836,9 +848,15 @@ router.patch('/received-invitations/:id/status', requireAuth, async (req, res) =
       const [calon] = await connection.query('SELECT nama_pengguna FROM Pengguna WHERE id_pengguna = ?', [inv.id_pengguna]);
       const namaCalon = calon[0]?.nama_pengguna || 'Calon Anggota';
       const detailPosisi = finalStatus === 'diterima' ? ` sebagai ${inv.posisi}` : '';
+      const rawCatatan = typeof req.body?.catatan_respon === 'string'
+        ? req.body.catatan_respon.trim().slice(0, 300)
+        : '';
       responTeamOwnerId = team[0].id_pengguna;
       responTeamName = team[0].nama_tim || '';
-      responMsg = `${namaCalon} telah ${finalStatus} undangan bergabung ke tim "${team[0].nama_tim}"${detailPosisi}.`;
+      const baseResponMsg = `${namaCalon} telah ${finalStatus} undangan bergabung ke tim "${team[0].nama_tim}"${detailPosisi}.`;
+      responMsg = rawCatatan
+        ? `${baseResponMsg} Catatan: "${rawCatatan}"`
+        : baseResponMsg;
       await connection.query(
         'INSERT INTO Notifikasi (id_notifikasi, id_pengguna, id_pengajuan_anggota, jenis_notifikasi, pesan_notifikasi) VALUES (?, ?, ?, ?, ?)',
         [`notif_${Date.now()}`, responTeamOwnerId, id, 'respon_undangan', responMsg]

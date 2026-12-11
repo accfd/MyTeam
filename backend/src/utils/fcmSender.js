@@ -173,7 +173,7 @@ function isUnregisteredFcmResponse(status, bodyText) {
  * Mengirim push notification FCM HTTP v1 ke seluruh perangkat (FID) milik `idPengguna`.
  * Tidak pernah melempar exception agar tidak menggagalkan transaksi utama.
  */
-async function sendPushToUser(idPengguna, { title, body, data = {} } = {}) {
+async function sendPushToUser(idPengguna, { title, body, data = {}, dataOnly = false } = {}) {
   try {
     if (!idPengguna) return { skipped: true, sent: 0 };
 
@@ -207,22 +207,40 @@ async function sendPushToUser(idPengguna, { title, body, data = {} } = {}) {
     const results = await Promise.allSettled(
       rows.map(async (row) => {
         const fid = row.fid;
-        const payload = {
-          message: {
-            fid,
-            notification: {
+        const messageData = dataOnly
+          ? sanitizeFcmData({
+              ...stringData,
               title: cleanTitle,
               body: cleanBody,
-            },
-            data: stringData,
-            android: {
-              priority: 'HIGH',
-              notification: {
-                sound: 'default',
+            })
+          : stringData;
+
+        const payload = dataOnly
+          ? {
+              message: {
+                fid,
+                data: messageData,
+                android: {
+                  priority: 'HIGH',
+                },
               },
-            },
-          },
-        };
+            }
+          : {
+              message: {
+                fid,
+                notification: {
+                  title: cleanTitle,
+                  body: cleanBody,
+                },
+                data: messageData,
+                android: {
+                  priority: 'HIGH',
+                  notification: {
+                    sound: 'default',
+                  },
+                },
+              },
+            };
 
         const response = await fetch(endpoint, {
           method: 'POST',

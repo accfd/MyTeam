@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../firebase_options.dart';
 import '../../routing/app_router.dart';
 import '../../ui/core/theme/app_colors.dart';
@@ -50,6 +51,9 @@ class FcmNotificationService {
   /// Status apakah FID perangkat sudah tersinkron dengan backend untuk sesi aktif.
   final ValueNotifier<bool> isDeviceSynced = ValueNotifier<bool>(false);
 
+  static const MethodChannel _interactiveChannel =
+      MethodChannel('com.myteam.myteam/interactive_notif');
+
   NotificationService? _notificationApiService;
   LocalStorageService? _storageService;
   String? _lastSyncedUserAndFid;
@@ -75,6 +79,7 @@ class FcmNotificationService {
       await _messaging.register();
       _listenMessages();
       await _handleInitialMessage();
+      await _initInteractiveTapBridge();
     } catch (e, st) {
       AppLogger.log(
         'Gagal menginisialisasi FCM (pastikan flutterfire configure sudah dijalankan)',
@@ -191,6 +196,32 @@ class FcmNotificationService {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _handleMessageNavigation(initialMessage);
       });
+    }
+  }
+
+  /// 6) Tangani tap pada notifikasi interaktif native Android (background/terminated).
+  Future<void> _initInteractiveTapBridge() async {
+    try {
+      _interactiveChannel.setMethodCallHandler((call) async {
+        if (call.method == 'onNotificationTap' && call.arguments is Map) {
+          final raw = Map<String, dynamic>.from(call.arguments as Map);
+          _handleMessageNavigation(RemoteMessage(data: raw));
+        }
+      });
+
+      final initialTap = await _interactiveChannel
+          .invokeMapMethod<String, dynamic>('getInitialTapData');
+      if (initialTap != null && initialTap.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _handleMessageNavigation(RemoteMessage(data: initialTap));
+        });
+      }
+    } catch (e) {
+      AppLogger.log(
+        'Bridge notifikasi interaktif dilewati',
+        module: 'fcm',
+        error: e,
+      );
     }
   }
 
