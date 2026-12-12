@@ -1,4 +1,3 @@
-/// FR-02: Media Sosial Mahasiswa
 class MediaSosialModel {
   final String idMediaSosial;
   final String? idPengguna;

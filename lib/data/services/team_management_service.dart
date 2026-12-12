@@ -9,9 +9,7 @@ import 'storage_service.dart';
 import '../model/team_model.dart';
 import '../model/platform_upload_file.dart';
 
-/// Service komunikasi API Modul 2 — Pembentukan & Manajemen Tim (FR-08..FR-11)
 class TeamManagementService {
-  // FR-09: Daftar tim milik pengguna
   static Future<List<TeamModel>> getMyTeams() async {
     final response = await ApiClient.get(ApiEndpoints.myTeams);
     final data = jsonDecode(response.body);
@@ -25,7 +23,6 @@ class TeamManagementService {
     throw Exception(data['message'] ?? 'Gagal memuat daftar tim Anda.');
   }
 
-  /// Membaca cache lokal daftar Tim Saya (untuk tampilan instan & mode offline)
   static Future<List<TeamModel>?> getCachedMyTeams() async {
     try {
       final raw = await LocalCacheService.instance.read('my_teams');
@@ -42,7 +39,6 @@ class TeamManagementService {
     }
   }
 
-  // FR-09: Detail tim (termasuk anggota & dokumen)
   static Future<TeamModel> getTeamDetail(String idTim) async {
     final response = await ApiClient.get('${ApiEndpoints.teams}/$idTim');
     final data = jsonDecode(response.body);
@@ -53,7 +49,6 @@ class TeamManagementService {
     throw Exception(data['message'] ?? 'Gagal memuat detail tim.');
   }
 
-  // FR-08: Buat tim baru (multipart/form-data)
   static Future<TeamModel> createTeam({
     required String namaTim,
     required String namaKegiatan,
@@ -114,7 +109,6 @@ class TeamManagementService {
     );
   }
 
-  // FR-10: Update informasi tim (kategori dikunci)
   static Future<TeamModel> updateTeam({
     required String idTim,
     required String namaTim,
@@ -181,7 +175,6 @@ class TeamManagementService {
     );
   }
 
-  // FR-11: Hapus tim
   static Future<void> deleteTeam(String idTim) async {
     final response = await ApiClient.delete('${ApiEndpoints.teams}/$idTim');
     final data = jsonDecode(response.body);
@@ -191,7 +184,6 @@ class TeamManagementService {
     }
   }
 
-  // Helpers
   static Future<http.MultipartRequest> _buildMultipartRequest({
     required String method,
     required String endpoint,
@@ -220,7 +212,6 @@ class TeamManagementService {
     if (files == null || files.isEmpty) return;
     for (int i = 0; i < files.length; i++) {
       final f = files[i];
-      // Tentukan MIME type secara eksplisit agar multer di backend tidak error
       final ext = f.name.split('.').last.toLowerCase();
       final mimeType = switch (ext) {
         'pdf' => MediaType('application', 'pdf'),

@@ -1,4 +1,3 @@
-/// Konstanta key SharedPreferences agar terhindar dari typo lintas modul.
 class StorageKeys {
   StorageKeys._();
 

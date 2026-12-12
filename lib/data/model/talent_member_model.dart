@@ -68,5 +68,4 @@ class TalentMemberModel {
   }
 }
 
-// Alias untuk kompatibilitas dengan kode Modul 3
 typedef MemberModel = TalentMemberModel;

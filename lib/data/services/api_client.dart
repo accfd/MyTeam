@@ -8,7 +8,6 @@ import '../../utils/result.dart';
 import 'local_cache_service.dart';
 import 'local_storage_service.dart';
 
-/// Persistent HTTP Client terpusat dengan injeksi JWT + validasi status HTTP -> `Result<T>`.
 class DataApiClient {
   DataApiClient({
     required LocalStorageService storageService,

@@ -1,4 +1,3 @@
-/// Model data tim yang dibuat pengguna (Modul 2 — FR-08 s/d FR-12)
 class TeamModel {
   final String idTim;
   final String idPengguna;
@@ -104,7 +103,6 @@ class TeamModel {
   }
 }
 
-/// Model kebutuhan anggota tim (posisi & keahlian yang dicari)
 class KebutuhanTimModel {
   final String? idKebutuhan;
   final String posisiDibutuhkan;
@@ -151,7 +149,6 @@ class KebutuhanTimModel {
   }
 }
 
-/// Model dokumen pendukung tim (poster/panduan)
 class DokumenPendukungModel {
   final String? idDokumen;
   final String jenisDokumen;
@@ -186,7 +183,6 @@ class DokumenPendukungModel {
   };
 }
 
-/// Model anggota yang sudah bergabung ke tim
 class AnggotaTimModel {
   final String idAnggotaTim;
   final String idPengguna;

@@ -11,7 +11,6 @@ import '../../../data/services/team_feed_service.dart';
 import '../../profile/widgets/profile_screen.dart';
 import '../../team_management/widgets/team_status_badge.dart';
 
-/// Layar Detail Pengajuan Bergabung & Profil Pelamar — Stitch "MyTeam — Detail Pengajuan" (FR-18 & FR-19)
 class ApplicationDetailScreen extends StatefulWidget {
   final String idPengajuan;
   final TeamApplicationModel? initialApplication;
@@ -56,7 +55,6 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
         _isLoading = false;
       });
 
-      // Muat seluruh detail profil pelamar (bio, kontak, medsos, minat, keahlian, pengalaman, tim diikuti)
       if (detail.idPengguna.trim().isNotEmpty) {
         final cached =
             await ProfileService.getCachedProfileDetail(detail.idPengguna);
@@ -320,7 +318,6 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
           bottom: false,
           child: Column(
             children: [
-              // Header
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
                 child: Row(
@@ -412,7 +409,6 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
         children: [
-          // 1. Kartu Profil Ringkas & Lengkap Calon Anggota
           ClayCard(
             padding: const EdgeInsets.all(16),
             borderRadius: 28,
@@ -501,7 +497,6 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
                   ],
                 ),
 
-                // Bio / Deskripsi Singkat
                 if (bio.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   const Divider(color: AppColors.outlineVariant, height: 1),
@@ -523,7 +518,6 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
                   ),
                 ],
 
-                // Kontak WhatsApp & Media Sosial
                 if (kontak.isNotEmpty || medsosList.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   const Divider(color: AppColors.outlineVariant, height: 1),
@@ -604,7 +598,6 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
                   ],
                 ],
 
-                // Ringkasan Keahlian, Minat, Jumlah Pengalaman & Tim
                 const SizedBox(height: 14),
                 const Divider(color: AppColors.outlineVariant, height: 1),
                 const SizedBox(height: 12),
@@ -727,7 +720,6 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
           ),
           const SizedBox(height: 16),
 
-          // 2. Detail Lamaran Card (Posisi Dilamar + Pesan Pengajuan)
           ClayCard(
             padding: const EdgeInsets.all(16),
             borderRadius: 28,

@@ -1,4 +1,3 @@
-/// Model immutable data akun & autentikasi pengguna MyTeam.
 class UserModel {
   final String idPengguna;
   final String nim;

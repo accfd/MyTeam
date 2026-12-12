@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/clay_widgets.dart';
 
-/// Komponen Skeleton Box dengan palet Claymorphism
 class SkeletonBox extends StatelessWidget {
   final double? width;
   final double? height;
@@ -33,7 +32,6 @@ class SkeletonBox extends StatelessWidget {
   }
 }
 
-/// Skeleton Screen untuk Layar Profil Mahasiswa — MyTeam Claymorphism
 class ProfileSkeleton extends StatefulWidget {
   const ProfileSkeleton({super.key});
 
@@ -73,7 +71,6 @@ class _ProfileSkeletonState extends State<ProfileSkeleton>
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
         children: [
-          // 1. Hero Card Skeleton
           ClayCard(
             padding: const EdgeInsets.all(16),
             borderRadius: 28,
@@ -99,7 +96,6 @@ class _ProfileSkeletonState extends State<ProfileSkeleton>
           ),
           const SizedBox(height: 14),
 
-          // 2. Segmented Bar Skeleton
           ClayInsetBox(
             borderRadius: 9999,
             padding: const EdgeInsets.all(8),
@@ -119,7 +115,6 @@ class _ProfileSkeletonState extends State<ProfileSkeleton>
           ),
           const SizedBox(height: 16),
 
-          // 3. Tentang Saya Skeleton
           const ClayCard(
             padding: EdgeInsets.all(18),
             child: Column(
@@ -137,7 +132,6 @@ class _ProfileSkeletonState extends State<ProfileSkeleton>
           ),
           const SizedBox(height: 16),
 
-          // 4. Akademik Skeleton
           ClayCard(
             padding: const EdgeInsets.all(18),
             child: Column(

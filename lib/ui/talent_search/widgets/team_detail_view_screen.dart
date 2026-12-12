@@ -8,7 +8,6 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
 import '../../profile/widgets/profile_screen.dart';
 
-/// Detail Tim dari Undangan Masuk — mengikuti desain Stitch ("MyTeam — Detail Tim Undangan")
 class TeamDetailViewScreen extends StatefulWidget {
   final String idTim;
   final String namaTim;
@@ -196,7 +195,6 @@ class _TeamDetailViewScreenState extends State<TeamDetailViewScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Summary Card
           ClayCard(
             borderRadius: 28,
             padding: const EdgeInsets.all(16),

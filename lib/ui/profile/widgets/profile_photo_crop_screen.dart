@@ -8,8 +8,6 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
 import '../../../data/model/platform_upload_file.dart';
 
-/// Layar Atur & Potong Foto Profil (gaya WhatsApp/Instagram, Pure Flutter)
-/// Mendukung pan/geser, pinch-to-zoom, putar 90°, dan reset dalam bingkai lingkaran 1:1.
 class ProfilePhotoCropScreen extends StatefulWidget {
   final PlatformUploadFile sourceFile;
 
@@ -116,7 +114,6 @@ class _ProfilePhotoCropScreenState extends State<ProfilePhotoCropScreen> {
         throw Exception('Area pratinjau foto belum siap.');
       }
 
-      // Target resolusi output sekitar 640x640 px agar tajam namun tetap ringan (< 500 KB)
       final pixelRatio = (640 / viewportSize).clamp(1.5, 3.0);
       final ui.Image captured = await boundary.toImage(pixelRatio: pixelRatio);
       final byteData =
@@ -175,7 +172,6 @@ class _ProfilePhotoCropScreenState extends State<ProfilePhotoCropScreen> {
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 child: Column(
                   children: [
-                    // Header
                     ClaySubPageHeader(
                       title: 'Atur Foto Profil',
                       onBack: _isExporting
@@ -184,7 +180,6 @@ class _ProfilePhotoCropScreenState extends State<ProfilePhotoCropScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Crop area
                     Expanded(
                       child: Center(
                         child: Column(
@@ -207,7 +202,6 @@ class _ProfilePhotoCropScreenState extends State<ProfilePhotoCropScreen> {
                                       : Stack(
                                           fit: StackFit.expand,
                                           children: [
-                                            // Layer yang di-capture menjadi hasil foto 1:1
                                             RepaintBoundary(
                                               key: _cropBoundaryKey,
                                               child: Container(
@@ -237,7 +231,6 @@ class _ProfilePhotoCropScreenState extends State<ProfilePhotoCropScreen> {
                                               ),
                                             ),
 
-                                            // Overlay panduan lingkaran (tidak ikut ter-capture)
                                             IgnorePointer(
                                               child: CustomPaint(
                                                 painter: _CircleCropOverlayPainter(),
@@ -258,7 +251,6 @@ class _ProfilePhotoCropScreenState extends State<ProfilePhotoCropScreen> {
                             ),
                             const SizedBox(height: 14),
 
-                            // Toolbar Putar & Reset
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
@@ -286,7 +278,6 @@ class _ProfilePhotoCropScreenState extends State<ProfilePhotoCropScreen> {
 
                     const SizedBox(height: 16),
 
-                    // Action buttons
                     Row(
                       children: [
                         Expanded(

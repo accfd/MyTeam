@@ -1,4 +1,3 @@
-/// FR-01: Data Diri & Akademik Mahasiswa
 class DataDiriModel {
   final String? idPengguna;
   final String deskripsiSingkat;

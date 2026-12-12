@@ -39,7 +39,6 @@ class TalentSearchService {
     throw Exception(json['message'] ?? 'Gagal memuat data anggota.');
   }
 
-  /// Membaca cache lokal daftar calon anggota (untuk tampilan instan & mode offline)
   static Future<List<TalentMemberModel>?> getCachedMembers() async {
     try {
       final raw =

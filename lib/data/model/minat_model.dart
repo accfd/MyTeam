@@ -1,4 +1,3 @@
-/// FR-03: Minat Mahasiswa
 class MinatModel {
   final String idMinat;
   final String? idPengguna;

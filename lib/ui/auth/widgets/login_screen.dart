@@ -10,7 +10,6 @@ import '../../core/widgets/clay_widgets.dart';
 import '../view_models/auth_viewmodel.dart';
 import 'auth_text_field.dart';
 
-/// Halaman Masuk / Login Akun Mahasiswa UNAND — mengikuti desain Stitch ("MyTeam — Login")
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -78,7 +77,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    // 3D decorative clay spheres behind the card (exact Stitch layout)
                     const Positioned(
                       top: -40,
                       left: -24,
@@ -104,7 +102,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                    // Main elevated clay card
                     ClayCard(
                       borderRadius: 28,
                       padding: const EdgeInsets.all(24),
@@ -127,7 +124,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 24),
 
-                            // Input 1: NIM
                             AuthTextField(
                               hint: 'NIM',
                               controller: _identifierCtrl,
@@ -137,7 +133,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 16),
 
-                            // Input 2: Kata Sandi
                             AuthTextField(
                               hint: 'Kata Sandi',
                               controller: _passCtrl,
@@ -152,7 +147,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 20),
 
-                            // Primary navy gradient pill button
                             ListenableBuilder(
                               listenable: _viewModel,
                               builder: (context, _) => ClayButton(
@@ -163,7 +157,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 20),
 
-                            // Footer link
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [

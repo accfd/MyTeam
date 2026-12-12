@@ -3,7 +3,6 @@ import '../../utils/result.dart';
 import '../model/user_model.dart';
 import 'api_client.dart';
 
-/// Stateless service untuk endpoint autentikasi (`/auth`).
 class AuthService {
   const AuthService(this._apiClient);
 

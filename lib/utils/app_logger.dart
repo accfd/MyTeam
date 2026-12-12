@@ -1,7 +1,6 @@
 import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 
-/// Logger terstruktur pengganti `print()` yang hanya aktif pada mode debug.
 class AppLogger {
   AppLogger._();
 

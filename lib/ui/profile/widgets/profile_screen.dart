@@ -22,7 +22,6 @@ import 'form_medsos_dialog.dart';
 import '../../talent_search/widgets/invite_member_bottom_sheet.dart';
 import '../../team_management/utils/media_permission_helper.dart';
 
-/// Layar Profil Mahasiswa & Calon Anggota — Stitch "MyTeam — Profil Saya & Profil Calon Anggota" (FR-01 s/d FR-07)
 class ProfileScreen extends StatefulWidget {
   final String? idPenggunaOverride;
   final bool showAppBar;
@@ -341,7 +340,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // ─── TAB 1: DATA DIRI & AKADEMIK, MEDIA SOSIAL, TIM DIIKUTI ───────────────
   Widget _buildTentangTab() {
     final profile = _viewModel.profile!;
     final dataDiri = profile.dataDiri;
@@ -363,14 +361,12 @@ class _ProfileScreenState extends State<ProfileScreen>
     return ListView(
       padding: EdgeInsets.fromLTRB(20, 8, 20, _bottomScrollPadding),
       children: [
-        // Card 1 (FR-01): Data Diri & Akademik (Read-Only Showcase)
         _buildSectionCard(
           title: 'Data Diri & Akademik',
           icon: Icons.person_rounded,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Sub-bagian: Deskripsi Singkat (Bio)
               Text(
                 'Tentang Saya',
                 style: AppTextStyles.labelSm.copyWith(
@@ -395,7 +391,6 @@ class _ProfileScreenState extends State<ProfileScreen>
               ),
               const SizedBox(height: 14),
 
-              // Sub-bagian: Informasi Akademik
               _buildAkademikRow(
                 icon: Icons.menu_book_rounded,
                 iconBg: AppColors.primaryContainer,
@@ -421,7 +416,6 @@ class _ProfileScreenState extends State<ProfileScreen>
               ),
               const SizedBox(height: 10),
 
-              // Sub-bagian: Kontak (WhatsApp / No. HP)
               GestureDetector(
                 onTap: hasKontak ? () => _openWhatsApp(dataDiri.kontak) : null,
                 child: ClayInsetBox(
@@ -480,7 +474,6 @@ class _ProfileScreenState extends State<ProfileScreen>
         ),
         const SizedBox(height: 16),
 
-        // Card 2 (FR-03): Media Sosial & Portofolio (Read-Only Showcase)
         _buildSectionCard(
           title: 'Media Sosial & Portofolio',
           icon: Icons.alternate_email_rounded,
@@ -569,7 +562,6 @@ class _ProfileScreenState extends State<ProfileScreen>
         ),
         const SizedBox(height: 16),
 
-        // Card 3 (FR-07): Tim yang Diikuti (tampil di Profil Saya & Profil Calon Anggota)
         _buildTimDiikutiCard(profile.timDiikuti),
       ],
     );
@@ -619,7 +611,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // ─── TAB 2: MINAT (Read-Only Showcase) ─────────────────────────────────────
   Widget _buildMinatTab() {
     final profile = _viewModel.profile!;
     final minatList = profile.minat;
@@ -672,7 +663,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // ─── TAB 3: KEAHLIAN (Read-Only Showcase) ──────────────────────────────────
   Widget _buildKeahlianTab() {
     final profile = _viewModel.profile!;
     final keahlianList = profile.keahlian;
@@ -725,7 +715,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // ─── TAB 4: PENGALAMAN (Read-Only Showcase) ────────────────────────────────
   Widget _buildPengalamanTab() {
     final profile = _viewModel.profile!;
     final pengalamanList = profile.pengalaman;
@@ -931,7 +920,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // ─── DELETE CONFIRMATION ("MyTeam — Hapus Item Ini?") ─────────────────────
   Future<void> _confirmDelete({
     required String judul,
     required String itemTitle,
@@ -1023,7 +1011,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
-  // ─── URL & WHATSAPP HELPERS ────────────────────────────────────────────────
   Future<void> _openUrl(String urlString) async {
     try {
       String formattedUrl = urlString.trim();
@@ -1076,7 +1063,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     await _openUrl('https://wa.me/$phone');
   }
 
-  // ─── SETTINGS SHEET (PUSAT KELOLA PROFIL 1-TO-1 FR) ───────────────────────
   void _showSettingsSheet() {
     final profile = _viewModel.profile;
     showModalBottomSheet(
@@ -1121,7 +1107,6 @@ class _ProfileScreenState extends State<ProfileScreen>
                           ),
                         ),
                       ),
-                      // FR-01
                       _buildSettingsTile(
                         icon: Icons.person_rounded,
                         iconColor: AppColors.primary,
@@ -1136,7 +1121,6 @@ class _ProfileScreenState extends State<ProfileScreen>
                           );
                         },
                       ),
-                      // FR-02
                       _buildSettingsTile(
                         icon: Icons.photo_camera_rounded,
                         iconColor: AppColors.primary,
@@ -1147,7 +1131,6 @@ class _ProfileScreenState extends State<ProfileScreen>
                           _showGantiFotoDialog();
                         },
                       ),
-                      // FR-03
                       _buildSettingsTile(
                         icon: Icons.alternate_email_rounded,
                         iconColor: AppColors.onTertiaryContainer,
@@ -1158,7 +1141,6 @@ class _ProfileScreenState extends State<ProfileScreen>
                           _showManageMedsosSheet();
                         },
                       ),
-                      // FR-04
                       _buildSettingsTile(
                         icon: Icons.grid_view_rounded,
                         iconColor: AppColors.primary,
@@ -1169,7 +1151,6 @@ class _ProfileScreenState extends State<ProfileScreen>
                           _showManageMinatSheet();
                         },
                       ),
-                      // FR-05
                       _buildSettingsTile(
                         icon: Icons.auto_awesome_rounded,
                         iconColor: AppColors.onSecondaryContainer,
@@ -1180,7 +1161,6 @@ class _ProfileScreenState extends State<ProfileScreen>
                           _showManageKeahlianSheet();
                         },
                       ),
-                      // FR-06
                       _buildSettingsTile(
                         icon: Icons.workspace_premium_rounded,
                         iconColor: AppColors.onTertiaryContainer,
@@ -1234,7 +1214,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // ─── REUSABLE & REACTIVE CRUD MANAGEMENT SHEETS (FR-03 s.d. FR-06) ────────
   void _showManageListSheet({
     required String title,
     required VoidCallback onAdd,
@@ -1680,7 +1659,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  // ─── GANTI FOTO DIALOG ─────────────────────────────────────────────────────
   void _showGantiFotoDialog() {
     showModalBottomSheet(
       context: context,
@@ -1860,7 +1838,6 @@ class _ProfileScreenState extends State<ProfileScreen>
 
       if (pickedFile == null || !mounted) return;
 
-      // Buka layar atur/potong foto profil (gaya WhatsApp/Instagram) sebelum upload
       final croppedFile = await Navigator.of(context).push<PlatformUploadFile>(
         MaterialPageRoute(
           builder: (_) => ProfilePhotoCropScreen(sourceFile: pickedFile),
@@ -1903,7 +1880,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
-  // ─── SHARED CARD & EMPTY STATE BUILDERS ────────────────────────────────────
   Widget _buildSectionCard({
     required String title,
     required IconData icon,

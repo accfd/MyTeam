@@ -6,7 +6,6 @@ import '../../../config/app_config.dart';
 import '../../../data/model/team_model.dart';
 import 'team_category_badge.dart';
 
-/// Kartu tim berformat horizontal Stitch "MyTeam — Tim Saya" (FR-09)
 class TeamCard extends StatelessWidget {
   final TeamModel team;
   final VoidCallback onTap;

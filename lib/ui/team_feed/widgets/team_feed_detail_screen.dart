@@ -8,7 +8,6 @@ import '../../core/widgets/clay_widgets.dart';
 import '../../profile/widgets/profile_screen.dart';
 import 'team_application_bottom_sheet.dart';
 
-/// Halaman Detail Tim untuk Pencari Tim — mengikuti desain Stitch ("MyTeam — Detail Tim")
 class TeamFeedDetailScreen extends StatefulWidget {
   final String idTim;
   final String? namaTim;
@@ -306,7 +305,6 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Creator clay card
         ClayCard(
           borderRadius: 28,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -548,7 +546,6 @@ class _TeamFeedDetailScreenState extends State<TeamFeedDetailScreen> {
                       ),
                     ],
                     const SizedBox(height: 10),
-                    // Clay progress track & fill
                     Container(
                       height: 8,
                       width: double.infinity,

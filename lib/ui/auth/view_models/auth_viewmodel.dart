@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../data/model/auth_user_model.dart';
 import '../../../data/services/legacy_auth_service.dart';
 
-/// ViewModel untuk mengelola state autentikasi (MVVM)
 class AuthViewModel extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;

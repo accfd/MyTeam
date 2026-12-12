@@ -10,7 +10,6 @@ import '../../core/widgets/clay_widgets.dart';
 import '../view_models/auth_viewmodel.dart';
 import 'auth_text_field.dart';
 
-/// Halaman Registrasi Akun Mahasiswa Khusus UNAND — mengikuti desain Stitch ("MyTeam — Register")
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -124,7 +123,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    // 3D decorative clay spheres behind the card
                     const Positioned(
                       top: -32,
                       left: -24,
@@ -172,7 +170,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             const SizedBox(height: 18),
 
-                            // 1. Email Resmi UNAND
                             AuthTextField(
                               hint: 'Email Resmi UNAND',
                               controller: _emailCtrl,
@@ -182,7 +179,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             const SizedBox(height: 12),
 
-                            // 2. Nama Lengkap
                             AuthTextField(
                               hint: 'Nama Lengkap',
                               controller: _namaCtrl,
@@ -192,7 +188,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             const SizedBox(height: 12),
 
-                            // 3. NIM (otomatis terisi dari email)
                             AuthTextField(
                               hint: 'NIM',
                               controller: _nimCtrl,
@@ -203,7 +198,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             const SizedBox(height: 12),
 
-                            // 4. Kata Sandi
                             AuthTextField(
                               hint: 'Kata Sandi',
                               controller: _passCtrl,
@@ -218,7 +212,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ),
                             const SizedBox(height: 12),
 
-                            // 5. Konfirmasi Kata Sandi
                             AuthTextField(
                               hint: 'Konfirmasi Kata Sandi',
                               controller: _confirmPassCtrl,

@@ -11,7 +11,6 @@ import '../utils/media_permission_helper.dart';
 import '../view_models/team_management_viewmodel.dart';
 import 'kebutuhan_tim_tile.dart';
 
-/// Modal Bottom Sheet Edit Tim — Stitch "MyTeam — Edit Tim" (FR-10)
 class TeamManagementEditModal extends StatefulWidget {
   final TeamModel team;
   final TeamManagementViewModel viewModel;
@@ -165,7 +164,6 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Header
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: Row(
@@ -185,7 +183,6 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
                 ),
                 const Divider(color: AppColors.outlineVariant, height: 1),
 
-                // Form
                 Flexible(
                   child: Form(
                     key: _formKey,
@@ -240,7 +237,6 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
                         ),
                         const SizedBox(height: 14),
 
-                        // Status Tim Toggle Chips ("Open" / "Closed")
                         Text('Status Tim', style: AppTextStyles.labelMd),
                         const SizedBox(height: 8),
                         Row(
@@ -294,7 +290,6 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
                         ),
                         const SizedBox(height: 18),
 
-                        // Kebutuhan Tim
                         Text('Kebutuhan Tim', style: AppTextStyles.labelMd),
                         const SizedBox(height: 10),
                         ...List.generate(_kebutuhan.length, (i) {
@@ -351,7 +346,6 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
                         ),
                         const SizedBox(height: 18),
 
-                        // Dokumen Pendukung
                         Text('Dokumen Pendukung', style: AppTextStyles.labelMd),
                         const SizedBox(height: 8),
                         ..._existingDokumen.map((doc) {
@@ -507,7 +501,6 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
                   ),
                 ),
 
-                // Sticky Bottom Footer
                 Container(
                   padding: EdgeInsets.fromLTRB(
                     20,

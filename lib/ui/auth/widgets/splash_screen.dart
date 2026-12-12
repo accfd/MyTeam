@@ -8,8 +8,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
 
-/// Splash Screen — MyTeam Claymorphism
-/// Mengecek status sesi login lalu mengarahkan ke Beranda atau Welcome Screen.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -79,7 +77,6 @@ class _SplashScreenState extends State<SplashScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Logo card dengan dekorasi bola 3D Claymorphism
                       Stack(
                         clipBehavior: Clip.none,
                         alignment: Alignment.center,

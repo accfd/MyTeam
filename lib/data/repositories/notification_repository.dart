@@ -2,7 +2,6 @@ import '../../utils/result.dart';
 import '../model/notification_model.dart';
 import '../services/notification_service.dart';
 
-/// Kontrak Repository Notifikasi (SSOT inbox notifikasi lintas modul).
 abstract interface class NotificationRepository {
   Future<Result<List<NotificationModel>>> getNotifications({
     bool forceRefresh = false,
@@ -17,7 +16,6 @@ abstract interface class NotificationRepository {
   void invalidateCache();
 }
 
-/// Implementasi Remote + In-Memory Cache untuk NotificationRepository.
 class NotificationRepositoryRemote implements NotificationRepository {
   NotificationRepositoryRemote({
     required NotificationService notificationService,

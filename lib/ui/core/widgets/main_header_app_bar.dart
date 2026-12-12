@@ -7,9 +7,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'clay_widgets.dart';
 
-/// Header Resmi MyTeam Claymorphism untuk layar utama (Talenta, Tim Saya, Status, Profil)
-/// - Kiri: Lingkaran clay navy berisi ikon `school` + 'MyTeam' + subjudul halaman
-/// - Kanan: Tombol segarkan & tombol notifikasi bulat clay (opsional)
 class MainHeaderAppBar extends StatefulWidget implements PreferredSizeWidget {
   final String subtitle;
   final VoidCallback? onRefresh;
@@ -78,7 +75,6 @@ class _MainHeaderAppBarState extends State<MainHeaderAppBar> {
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
           child: Row(
             children: [
-              // Lingkaran Clay berisi Logo Aplikasi MyTeam
               Container(
                 width: 40,
                 height: 40,

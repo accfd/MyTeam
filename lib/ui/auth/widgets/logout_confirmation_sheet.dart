@@ -8,7 +8,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
 
-/// Modal Bottom Sheet Konfirmasi Keluar Akun (MyTeam Claymorphism)
 class LogoutConfirmationSheet extends StatefulWidget {
   final String? nama;
   final String? nim;

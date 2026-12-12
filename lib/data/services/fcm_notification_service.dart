@@ -16,9 +16,6 @@ import '../../utils/result.dart';
 import 'local_storage_service.dart';
 import 'notification_service.dart';
 
-/// Top-level background/terminated isolate handler untuk FCM.
-/// WAJIB berada di luar class, bukan fungsi anonim, dan diberi anotasi `@pragma('vm:entry-point')`.
-/// Jangan memanggil UI, `setState`, atau dialog di dalam fungsi ini.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(
@@ -30,8 +27,6 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   );
 }
 
-/// Service terpusat Firebase Cloud Messaging (Modul 3 Praktikum PAM).
-/// Menggunakan Firebase Installation ID (FID) melalui `onRegistered` dan `register()`.
 class FcmNotificationService {
   FcmNotificationService({
     required this.navigatorKey,
@@ -45,10 +40,8 @@ class FcmNotificationService {
   final ValueNotifier<AuthorizationStatus?> authorizationStatus =
       ValueNotifier<AuthorizationStatus?>(null);
 
-  /// Sinyal untuk menyinkronkan badge notifikasi saat pesan foreground masuk.
   final ValueNotifier<int> incomingMessageSignal = ValueNotifier<int>(0);
 
-  /// Status apakah FID perangkat sudah tersinkron dengan backend untuk sesi aktif.
   final ValueNotifier<bool> isDeviceSynced = ValueNotifier<bool>(false);
 
   static const MethodChannel _interactiveChannel =
@@ -63,12 +56,6 @@ class FcmNotificationService {
   StreamSubscription<RemoteMessage>? _onMessageOpenedSub;
   bool _initialized = false;
 
-  /// Inisialisasi FCM dengan urutan wajib Modul 3:
-  /// 1) `_requestPermission()`
-  /// 2) `_listenRegistration()` (SEBELUM `register()`)
-  /// 3) `await _messaging.register()`
-  /// 4) `_listenMessages()`
-  /// 5) `await _handleInitialMessage()`
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
@@ -90,7 +77,6 @@ class FcmNotificationService {
     }
   }
 
-  /// 1) Minta izin notifikasi dari OS via FirebaseMessaging.
   Future<void> _requestPermission() async {
     final settings = await _messaging.requestPermission(
       alert: true,
@@ -104,7 +90,6 @@ class FcmNotificationService {
     );
   }
 
-  /// Menghubungkan service backend agar FID otomatis disinkronkan dengan akun aktif.
   void attachBackendSync({
     required NotificationService notificationService,
     required LocalStorageService storageService,
@@ -114,7 +99,6 @@ class FcmNotificationService {
     unawaited(syncDeviceRegistration());
   }
 
-  /// Sinkronkan FID perangkat ke backend apabila pengguna sudah login.
   Future<void> syncDeviceRegistration({bool force = false}) async {
     final fid = installationId.value?.trim();
     final api = _notificationApiService;
@@ -149,7 +133,6 @@ class FcmNotificationService {
     }
   }
 
-  /// Menghapus asosiasi FID di backend sebelum sesi pengguna dihapus (logout).
   Future<void> unregisterCurrentDevice() async {
     final fid = installationId.value?.trim();
     final api = _notificationApiService;
@@ -164,7 +147,6 @@ class FcmNotificationService {
     isDeviceSynced.value = false;
   }
 
-  /// 2) Dengarkan stream `onRegistered` SEBELUM memanggil `register()`.
   void _listenRegistration() {
     _registrationSub?.cancel();
     _registrationSub = _messaging.onRegistered.listen(
@@ -179,7 +161,6 @@ class FcmNotificationService {
     );
   }
 
-  /// 4) Dengarkan pesan pada keadaan Foreground (`onMessage`) dan Background (`onMessageOpenedApp`).
   void _listenMessages() {
     _onMessageSub?.cancel();
     _onMessageSub = FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
@@ -189,7 +170,6 @@ class FcmNotificationService {
         FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageNavigation);
   }
 
-  /// 5) Tangani pesan saat aplikasi dibuka dari keadaan Terminated.
   Future<void> _handleInitialMessage() async {
     final initialMessage = await _messaging.getInitialMessage();
     if (initialMessage != null) {
@@ -199,7 +179,6 @@ class FcmNotificationService {
     }
   }
 
-  /// 6) Tangani tap pada notifikasi interaktif native Android (background/terminated).
   Future<void> _initInteractiveTapBridge() async {
     try {
       _interactiveChannel.setMethodCallHandler((call) async {
@@ -225,7 +204,6 @@ class FcmNotificationService {
     }
   }
 
-  /// Foreground: tampilkan in-app banner (SnackBar) + trigger sinkronisasi badge.
   void _handleForegroundMessage(RemoteMessage message) {
     incomingMessageSignal.value++;
 
@@ -278,9 +256,6 @@ class FcmNotificationService {
       );
   }
 
-  /// Navigasi ke layar tujuan MyTeam berdasarkan payload `message.data`.
-  /// Kunci payload yang digunakan: `type`, `team_id`, `team_name`.
-  /// (Menghindari kunci terlarang FCM seperti `from`, `notification`, `message_type`, `collapse_key`).
   void _handleMessageNavigation(RemoteMessage message) {
     final nav = navigatorKey.currentState;
     if (nav == null) return;
@@ -362,7 +337,6 @@ class FcmNotificationService {
         break;
     }
 
-    // Fallback: buka Pusat Notifikasi atau halaman beranda
     final context = navigatorKey.currentContext;
     if (context != null) {
       NotificationsModal.show(context);

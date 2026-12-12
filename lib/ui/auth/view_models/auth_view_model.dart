@@ -13,7 +13,6 @@ typedef RegisterParams = ({
   String kataSandiKonfirmasi,
 });
 
-/// ViewModel Autentikasi berbasis Command Pattern & AuthRepository (DI).
 class AuthViewModel extends ChangeNotifier {
   AuthViewModel({required AuthRepository authRepository})
       : _authRepository = authRepository {

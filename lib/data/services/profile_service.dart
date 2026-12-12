@@ -8,9 +8,7 @@ import 'storage_service.dart';
 import '../model/platform_upload_file.dart';
 import '../model/profile_detail_model.dart';
 
-/// Service untuk menangani komunikasi API Akun & Data Riwayat Diri
 class ProfileService {
-  /// Mengambil data profil lengkap & riwayat tim yang diikuti (sekaligus menyimpan cache lokal)
   static Future<ProfileDetailModel> getProfileDetail(String idPengguna) async {
     final response = await ApiClient.get('${ApiEndpoints.profileDetail}/$idPengguna');
 
@@ -23,7 +21,6 @@ class ProfileService {
     }
   }
 
-  /// Membaca data profil tersimpan dari cache lokal (untuk tampilan instan & mode offline)
   static Future<ProfileDetailModel?> getCachedProfileDetail(
     String idPengguna,
   ) async {
@@ -40,7 +37,6 @@ class ProfileService {
     }
   }
 
-  /// Simpan / Perbarui Data Diri & Akademik
   static Future<bool> updateDataDiri({
     required String idPengguna,
     required String deskripsiSingkat,
@@ -63,7 +59,6 @@ class ProfileService {
     return response.statusCode == 200;
   }
 
-  /// Update Foto Profil (Preset Avatar / URL)
   static Future<bool> updateFotoProfil({
     required String idPengguna,
     required String fotoUrl,
@@ -78,7 +73,6 @@ class ProfileService {
     return response.statusCode == 200;
   }
 
-  /// Upload Berkas Foto Profil dari Kamera atau Galeri (Multipart/Form-Data berbasis bytes)
   static Future<String?> uploadFotoProfilFile({
     required PlatformUploadFile file,
     required String idPengguna,
@@ -92,7 +86,6 @@ class ProfileService {
     }
     request.fields['id_pengguna'] = idPengguna;
 
-    // Tentukan MIME type secara eksplisit agar multer di backend tidak menolak upload
     final ext = file.name.split('.').last.toLowerCase();
     final mimeType = switch (ext) {
       'png' => MediaType('image', 'png'),
@@ -129,7 +122,6 @@ class ProfileService {
     }
   }
 
-  // ─── FR-02: Media Sosial ──────────────────────────────────────────────────
   static Future<bool> addMediaSosial({
     required String idPengguna,
     required String namaMediaSosial,
@@ -166,7 +158,6 @@ class ProfileService {
     return response.statusCode == 200;
   }
 
-  // ─── FR-03: Minat ─────────────────────────────────────────────────────────
   static Future<bool> addMinat({
     required String idPengguna,
     required String minat,
@@ -203,7 +194,6 @@ class ProfileService {
     return response.statusCode == 200;
   }
 
-  // ─── FR-04: Keahlian ──────────────────────────────────────────────────────
   static Future<bool> addKeahlian({
     required String idPengguna,
     required String keahlian,
@@ -240,7 +230,6 @@ class ProfileService {
     return response.statusCode == 200;
   }
 
-  // ─── FR-05: Pengalaman ────────────────────────────────────────────────────
   static Future<bool> addPengalaman({
     required String idPengguna,
     required String namaKegiatan,

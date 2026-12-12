@@ -3,7 +3,6 @@ import 'dart:io' show HandshakeException, SocketException;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-/// Pelacak status konektivitas global berbasis hasil request HTTP aktual.
 class NetworkStatus {
   NetworkStatus._();
 

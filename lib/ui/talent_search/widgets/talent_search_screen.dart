@@ -8,7 +8,6 @@ import '../../core/widgets/main_header_app_bar.dart';
 import '../view_models/talent_search_viewmodel.dart';
 import 'member_detail_screen.dart';
 
-/// Layar Cari Talenta — mengikuti desain Stitch ("MyTeam — Cari Anggota" & "MyTeam — Filter Anggota")
 class TalentSearchScreen extends StatefulWidget {
   const TalentSearchScreen({super.key});
 
@@ -221,7 +220,7 @@ class _TalentSearchScreenState extends State<TalentSearchScreen>
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth;
         const spacing = 8.0;
-        const horizontalChipExtra = 36.0; // padding 16*2 + border 1.5*2 + margin
+        const horizontalChipExtra = 36.0;
         final textScaler = MediaQuery.textScalerOf(context);
 
         final fitted = <String>[];

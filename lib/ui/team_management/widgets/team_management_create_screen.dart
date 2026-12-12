@@ -13,7 +13,6 @@ import '../view_models/team_management_viewmodel.dart';
 import 'kebutuhan_tim_tile.dart';
 import 'team_drafts_modal.dart';
 
-/// Halaman Buat Tim Baru — Stitch "MyTeam — Buat Tim (Step 1, 2, 3)" (FR-08)
 class TeamManagementCreateScreen extends StatefulWidget {
   final TeamManagementViewModel viewModel;
   final TeamDraftModel? initialDraft;
@@ -292,7 +291,6 @@ class _TeamManagementCreateScreenState
           bottom: false,
           child: Column(
             children: [
-              // AppBar: Back, Title "Buat Tim Baru", "Simpan Draf"
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
                 child: Row(
@@ -352,13 +350,11 @@ class _TeamManagementCreateScreenState
                 ),
               ),
 
-              // 3-Step Stepper Card
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: _buildStepperCard(),
               ),
 
-              // Dismissible Draft Banner (Step 1 when drafts exist)
               if (_totalDraftsCount > 0 &&
                   !_isDraftBannerDismissed &&
                   _activeDraftId == null)
@@ -369,7 +365,6 @@ class _TeamManagementCreateScreenState
 
               const SizedBox(height: 12),
 
-              // Form Step Body
               Expanded(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
@@ -674,7 +669,6 @@ class _TeamManagementCreateScreenState
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       children: [
-        // Upload Dropzone Card with dashed border
         CustomPaint(
           painter: _DashedRRectPainter(
             color: AppColors.outline,

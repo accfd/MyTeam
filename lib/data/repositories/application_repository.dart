@@ -4,7 +4,6 @@ import '../model/team_application_model.dart';
 import '../../utils/result.dart';
 import '../services/api_client.dart';
 
-/// Kontrak Repository Feed & Pengajuan Bergabung (Modul 3 — Rafa).
 abstract interface class ApplicationRepository {
   Future<Result<List<FeedTeamModel>>> getFeed({
     String? search,
@@ -23,7 +22,6 @@ abstract interface class ApplicationRepository {
   });
 }
 
-/// Implementasi Remote untuk ApplicationRepository.
 class ApplicationRepositoryRemote implements ApplicationRepository {
   ApplicationRepositoryRemote({required DataApiClient apiClient})
       : _apiClient = apiClient;

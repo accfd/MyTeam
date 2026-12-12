@@ -7,7 +7,6 @@ import '../model/team_model.dart';
 import '../../utils/result.dart';
 import 'api_client.dart';
 
-/// Stateless service untuk endpoint manajemen tim (`/teams` & multipart upload).
 class TeamService {
   const TeamService(this._apiClient);
 

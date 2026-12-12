@@ -3,7 +3,6 @@ import '../model/profile_detail_model.dart';
 import '../../utils/result.dart';
 import '../services/api_client.dart';
 
-/// Kontrak Repository Profil Mahasiswa (Modul 1 — Fuadi).
 abstract interface class ProfileRepository {
   Future<Result<ProfileDetailModel>> getProfileDetail(
     String idPengguna, {
@@ -13,7 +12,6 @@ abstract interface class ProfileRepository {
   void invalidateCache();
 }
 
-/// Implementasi Remote + Cache untuk ProfileRepository.
 class ProfileRepositoryRemote implements ProfileRepository {
   ProfileRepositoryRemote({required DataApiClient apiClient})
       : _apiClient = apiClient;

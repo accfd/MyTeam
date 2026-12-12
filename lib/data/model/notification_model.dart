@@ -1,4 +1,3 @@
-/// Model notifikasi lintas modul (FR-07, FR-12, FR-20, FR-25).
 class NotificationModel {
   final String idNotifikasi;
   final String jenisNotifikasi;

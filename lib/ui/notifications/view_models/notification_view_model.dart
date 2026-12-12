@@ -4,7 +4,6 @@ import '../../../data/repositories/notification_repository.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 
-/// ViewModel Pusat Notifikasi lintas modul berbasis Command Pattern.
 class NotificationViewModel extends ChangeNotifier {
   NotificationViewModel({required NotificationRepository notificationRepository})
       : _notificationRepository = notificationRepository {

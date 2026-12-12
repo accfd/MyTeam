@@ -10,7 +10,6 @@ import '../model/team_application_model.dart';
 import '../model/my_application_model.dart';
 import '../model/talent_member_model.dart';
 
-/// Service untuk endpoint Tim dan Talenta Anggota MyTeam
 class TeamFeedService {
   static Map<String, String> _authHeader(String token) => {
     'Content-Type': 'application/json',
@@ -18,7 +17,6 @@ class TeamFeedService {
     if (token.isNotEmpty) 'Authorization': 'Bearer $token',
   };
 
-  /// GET /api/v1/teams/:id_tim/applications (FR-17: Pembuat Tim Melihat Daftar Pengajuan Masuk)
   static Future<TeamApplicationsResult> fetchTeamApplications(
     String idTim, {
     String? status,
@@ -40,7 +38,6 @@ class TeamFeedService {
     throw Exception(json['message'] ?? 'Gagal memuat daftar pengajuan tim.');
   }
 
-  /// GET /api/v1/applications/join-team/:id (FR-18: Detail Pengajuan)
   static Future<TeamApplicationModel> fetchApplicationDetail(
     String idPengajuan,
   ) async {
@@ -57,7 +54,6 @@ class TeamFeedService {
     throw Exception(json['message'] ?? 'Gagal memuat detail pengajuan.');
   }
 
-  /// PATCH /api/v1/applications/join-team/:id/status (FR-19: Terima / Tolak Pengajuan)
   static Future<Map<String, dynamic>> respondToApplication({
     required String idPengajuan,
     required String status,
@@ -74,7 +70,6 @@ class TeamFeedService {
     throw Exception(json['message'] ?? 'Gagal memperbarui status pengajuan.');
   }
 
-  /// GET /api/v1/teams/feed/:id_tim (FR-15: Detail Tim untuk Calon Pelamar)
   static Future<Map<String, dynamic>> getTeamDetail(String idTim) async {
     final response = await ApiClient.get('/teams/feed/$idTim');
     final json = jsonDecode(response.body) as Map<String, dynamic>;
@@ -84,7 +79,6 @@ class TeamFeedService {
     throw Exception(json['message'] ?? 'Gagal memuat detail tim.');
   }
 
-  /// POST /api/v1/applications/join-team (FR-16: Lamar Posisi Tim)
   static Future<Map<String, dynamic>> applyToTeam({
     required String idTim,
     required String posisi,
@@ -111,7 +105,6 @@ class TeamFeedService {
     throw Exception(json['message'] ?? 'Gagal mengajukan lamaran ke tim.');
   }
 
-  /// GET /api/v1/teams/feed
   static Future<List<FeedTeamModel>> fetchFeed({
     String token = '',
     String? search,
@@ -160,7 +153,6 @@ class TeamFeedService {
     throw Exception(json['message'] ?? 'Gagal memuat data tim.');
   }
 
-  /// Membaca cache lokal Feed Tim (untuk tampilan instan & mode offline)
   static Future<List<FeedTeamModel>?> getCachedFeed() async {
     try {
       final raw = await LocalCacheService.instance.read('feed_teams_default');
@@ -177,7 +169,6 @@ class TeamFeedService {
     }
   }
 
-  /// GET /api/v1/members/search
   static Future<List<TalentMemberModel>> searchMembers({
     String token = '',
     String? q,
@@ -210,7 +201,6 @@ class TeamFeedService {
     throw Exception(json['message'] ?? 'Gagal memuat data anggota.');
   }
 
-  /// GET /api/v1/applications/my-applications (FR-20: Riwayat Status Pengajuan Saya — Rafa Gian Atthari)
   static Future<MyApplicationsResult> getMyApplications({
     String? status,
   }) async {
@@ -251,7 +241,6 @@ class TeamFeedService {
     throw Exception(json['message'] ?? 'Gagal memuat status pengajuan saya.');
   }
 
-  /// GET /api/v1/notifications (Inbox Notifikasi Universal — Modul 4 & 5)
   static Future<List<Map<String, dynamic>>> fetchNotifications() async {
     final token = await StorageService.getToken() ?? '';
     final userId = await StorageService.getUserId() ?? '';
@@ -306,5 +295,4 @@ class TeamFeedService {
   }
 }
 
-// Alias untuk kompatibilitas
 typedef TeamService = TeamFeedService;

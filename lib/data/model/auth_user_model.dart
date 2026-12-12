@@ -1,4 +1,3 @@
-/// Model data autentikasi pengguna MyTeam (Modul 0)
 class AuthUserModel {
   final String idPengguna;
   final String nim;

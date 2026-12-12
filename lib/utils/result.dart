@@ -1,5 +1,3 @@
-/// Sealed class `Result<T>` untuk membungkus hasil operasi asinkron (Ok atau Error)
-/// sesuai pola arsitektur Flutter (Compass / PAM).
 sealed class Result<T> {
   const Result();
 

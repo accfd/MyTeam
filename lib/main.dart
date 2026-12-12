@@ -34,7 +34,6 @@ void main() async {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
-      // Wajib didaftarkan SETELAH Firebase.initializeApp() dan SEBELUM runApp()
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
       fcmService = FcmNotificationService(navigatorKey: appNavigatorKey);
@@ -49,19 +48,16 @@ void main() async {
     }
   }
 
-  // Lock orientasi ke portrait
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
   ]);
 
-  // Cek status sesi (apakah sudah login)
   final bool isLoggedIn = await StorageService.isLoggedIn();
 
   runApp(
     MultiProvider(
       providers: [
-        // 1. Services (stateless / platform)
         Provider<FcmNotificationService?>(
           create: (_) => fcmService,
           dispose: (_, service) => service?.dispose(),
@@ -93,7 +89,6 @@ void main() async {
           },
         ),
 
-        // 2. Repositories (SSOT + Cache)
         Provider<AuthRepository>(
           create: (context) => AuthRepositoryRemote(
             authService: context.read<AuthService>(),

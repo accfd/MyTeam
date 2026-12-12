@@ -1,4 +1,3 @@
-/// FR-05: Pengalaman Kegiatan Mahasiswa (Refinement PRD v1.0)
 class PengalamanModel {
   final String idPengalaman;
   final String? idPengguna;

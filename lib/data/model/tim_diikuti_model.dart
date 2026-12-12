@@ -1,4 +1,3 @@
-/// FR-06: Tim yang Diikuti Mahasiswa
 class TimDiikutiModel {
   final String idAnggotaTim;
   final String idTim;

@@ -6,7 +6,6 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
 import 'team_feed_detail_screen.dart';
 
-/// Layar Status Pengajuan Saya (FR-20) — MyTeam Claymorphism
 class MyApplicationsScreen extends StatefulWidget {
   final String? initialFilter;
   final String? highlightApplicationId;
@@ -69,7 +68,6 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
     }
   }
 
-  /// Memilih TEPAT SATU card pengajuan yang paling cocok dengan notifikasi yang ditekan.
   String? _resolveHighlightedAppId(List<MyApplicationModel> list) {
     if (list.isEmpty) return null;
 
@@ -96,7 +94,6 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
       return false;
     }
 
-    // Prioritaskan yang cocok tim + status (misal 'diterima' vs 'ditolak')
     if (hStatus != null && hStatus.isNotEmpty) {
       for (final app in list) {
         if (teamMatches(app) &&
@@ -106,7 +103,6 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
       }
     }
 
-    // Fallback: ambil 1 card pertama (terbaru) yang cocok tim-nya
     for (final app in list) {
       if (teamMatches(app)) {
         return app.idPengajuanBergabungTim;

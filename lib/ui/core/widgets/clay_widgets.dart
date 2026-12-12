@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
-/// Latar belakang kanvas gradasi lembut khas MyTeam Claymorphism (#EFF3F9 -> #E3E9F4).
 class ClayBackground extends StatelessWidget {
   final Widget child;
   const ClayBackground({super.key, required this.child});
@@ -20,8 +19,6 @@ class ClayBackground extends StatelessWidget {
   }
 }
 
-/// Container Claymorphism elevated card (`.clay-card`) dengan shadow luar lembut
-/// dan highlight putih di sisi atas-kiri.
 class ClayCard extends StatefulWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -110,7 +107,6 @@ class _ClayCardState extends State<ClayCard> {
   }
 }
 
-/// Container cekung (`.clay-inset` / `.clay-input`) untuk input atau blok info terbenam.
 class ClayInsetBox extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -165,8 +161,6 @@ class ClayInsetBox extends StatelessWidget {
   }
 }
 
-/// Field input form bergaya `.clay-input` yang mendukung validasi form penuh
-/// dengan tampilan pesan error presisi di bawah kotak input (tidak terpotong sudut).
 class ClayTextField extends StatefulWidget {
   final TextEditingController? controller;
   final String? label;
@@ -366,7 +360,6 @@ class _ClayTextFieldState extends State<ClayTextField> {
 
 enum ClayButtonVariant { primary, secondary, danger }
 
-/// Tombol pil 3D Claymorphism (`.clay-btn-primary`, `.clay-btn-secondary`, `.clay-btn-danger`).
 class ClayButton extends StatefulWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -512,7 +505,6 @@ class _ClayButtonState extends State<ClayButton> {
   }
 }
 
-/// Tombol ikon bulat clay (`.clay-btn-secondary` / `.clay-btn-primary` circular).
 class ClayIconButton extends StatefulWidget {
   final IconData icon;
   final VoidCallback? onPressed;
@@ -632,7 +624,6 @@ class _ClayIconButtonState extends State<ClayIconButton> {
   }
 }
 
-/// Chip pil clay (`.clay-chip`).
 class ClayChip extends StatelessWidget {
   final String label;
   final Color? backgroundColor;
@@ -720,7 +711,6 @@ class ClayChip extends StatelessWidget {
   }
 }
 
-/// Floating rounded pill bottom navigation bar (`.clay-nav`) mengikuti Stitch.
 class ClayFloatingNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -852,7 +842,6 @@ class ClayFloatingNavBar extends StatelessWidget {
   }
 }
 
-/// Header sub-halaman Stitch: tombol kembali bulat putih + judul + aksi kanan opsional.
 class ClaySubPageHeader extends StatelessWidget {
   final String title;
   final VoidCallback? onBack;
@@ -894,7 +883,6 @@ class ClaySubPageHeader extends StatelessWidget {
   }
 }
 
-/// Container Modal Bottom Sheet (`.clay-sheet`) mengikuti Stitch.
 class ClayBottomSheetContainer extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -952,7 +940,6 @@ class ClayBottomSheetContainer extends StatelessWidget {
   }
 }
 
-/// Ikon bola 3D untuk dialog konfirmasi Stitch (`.clay-3d-badge` & `.clay-3d-badge-coral`).
 class Clay3DBadgeIcon extends StatelessWidget {
   final IconData icon;
   final bool isDanger;
@@ -1008,7 +995,6 @@ class Clay3DBadgeIcon extends StatelessWidget {
   }
 }
 
-/// Bola dekoratif 3D untuk layar Auth (`Login` & `Register`).
 class ClayOrb extends StatelessWidget {
   final double size;
   final bool isGold;
@@ -1062,7 +1048,6 @@ class ClayOrb extends StatelessWidget {
   }
 }
 
-/// CustomPainter ringan untuk highlight putih di sisi atas-kiri atau inset shadow.
 class _ClayInnerHighlightPainter extends CustomPainter {
   final double radius;
   final bool isInset;

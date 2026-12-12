@@ -15,7 +15,6 @@ import '../../team_feed/widgets/team_applications_screen.dart';
 import '../../talent_search/widgets/talent_search_screen.dart';
 import '../../profile/widgets/profile_screen.dart';
 
-/// Halaman Detail Tim Ketua — Stitch "MyTeam — Detail Tim Ketua" (FR-09)
 class TeamManagementDetailScreen extends StatefulWidget {
   final String idTim;
   final TeamManagementViewModel viewModel;
@@ -136,7 +135,6 @@ class _TeamManagementDetailScreenState
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
               children: [
-                // Top Bar: Back arrow, Title, Three-dot menu
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -226,7 +224,6 @@ class _TeamManagementDetailScreenState
                 ),
                 const SizedBox(height: 16),
 
-                // Poster Card (aspect 4/3)
                 ClayCard(
                   padding: const EdgeInsets.all(10),
                   borderRadius: 28,
@@ -252,7 +249,6 @@ class _TeamManagementDetailScreenState
                 ),
                 const SizedBox(height: 16),
 
-                // Chips & Title
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
@@ -271,7 +267,6 @@ class _TeamManagementDetailScreenState
                   ),
                 ),
 
-                // Shortcut Cards (Pemilik only)
                 if (team.isOwner) ...[
                   const SizedBox(height: 18),
                   IntrinsicHeight(
@@ -322,7 +317,6 @@ class _TeamManagementDetailScreenState
                   ),
                 ],
 
-                // Section: Deskripsi
                 const SizedBox(height: 20),
                 const Divider(color: AppColors.outlineVariant, height: 1),
                 const SizedBox(height: 16),
@@ -336,7 +330,6 @@ class _TeamManagementDetailScreenState
                   ),
                 ),
 
-                // Section: Kebutuhan Posisi
                 const SizedBox(height: 20),
                 const Divider(color: AppColors.outlineVariant, height: 1),
                 const SizedBox(height: 16),
@@ -357,7 +350,6 @@ class _TeamManagementDetailScreenState
                   (k) => _buildPositionQuotaCard(k, team.anggotaTim),
                 ),
 
-                // Section: Anggota Tim
                 const SizedBox(height: 12),
                 const Divider(color: AppColors.outlineVariant, height: 1),
                 const SizedBox(height: 16),
@@ -545,7 +537,6 @@ class _TeamManagementDetailScreenState
                         ),
                 ),
 
-                // Section: Dokumen Pendukung
                 if (nonPosterDocs.isNotEmpty) ...[
                   const SizedBox(height: 20),
                   const Divider(color: AppColors.outlineVariant, height: 1),
@@ -559,7 +550,6 @@ class _TeamManagementDetailScreenState
           ),
         ),
 
-        // Bottom CTA: Cari Anggota
         if (team.isOwner)
           Container(
             padding: EdgeInsets.fromLTRB(
@@ -670,7 +660,6 @@ class _TeamManagementDetailScreenState
               ),
             ],
             const SizedBox(height: 12),
-            // Clay progress track
             Container(
               height: 10,
               width: double.infinity,

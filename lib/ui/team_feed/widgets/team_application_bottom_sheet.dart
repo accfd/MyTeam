@@ -4,8 +4,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
 
-/// Modal Bottom Sheet Formulir Pengajuan Bergabung ke Tim
-/// Mengikuti desain Stitch ("MyTeam — Ajukan Bergabung")
 class TeamApplicationBottomSheet extends StatefulWidget {
   final String idTim;
   final String namaTim;
@@ -141,7 +139,6 @@ class _TeamApplicationBottomSheetState
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -208,7 +205,6 @@ class _TeamApplicationBottomSheetState
                     const SizedBox(height: 14),
                   ],
 
-                  // Pilih Posisi
                   Text('Pilih Posisi', style: AppTextStyles.titleMd),
                   const SizedBox(height: 10),
 
@@ -340,7 +336,6 @@ class _TeamApplicationBottomSheetState
 
                   const SizedBox(height: 12),
 
-                  // Pesan Pengajuan
                   ClayTextField(
                     controller: _pesanController,
                     enabled: !_isSubmitting,

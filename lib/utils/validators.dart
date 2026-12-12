@@ -1,4 +1,3 @@
-/// Helper validasi input form aplikasi MyTeam
 class Validators {
   static String? validateNim(String? value) {
     if (value == null || value.trim().isEmpty) {

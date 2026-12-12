@@ -3,7 +3,6 @@ import '../../utils/result.dart';
 import '../model/notification_model.dart';
 import 'api_client.dart';
 
-/// Stateless service untuk endpoint notifikasi (`/notifications`).
 class NotificationService {
   const NotificationService(this._apiClient);
 

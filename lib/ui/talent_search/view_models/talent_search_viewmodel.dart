@@ -50,7 +50,6 @@ class TalentSearchViewModel extends ChangeNotifier {
         effectiveKeahlian == null &&
         effectiveMinat == null;
 
-    // Stale-While-Revalidate: tampilkan cache daftar anggota secara instan
     if (isDefaultQuery && _members.isEmpty) {
       final cached = await TalentSearchService.getCachedMembers();
       if (_isDisposed) return;

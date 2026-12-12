@@ -7,8 +7,6 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
 import '../utils/invitation_message_validator.dart';
 
-/// Bottom Sheet Undang ke Tim — mengikuti desain Stitch
-/// ("MyTeam — Undang ke Tim" & "MyTeam — Undang ke Tim (Duplikat)")
 class InviteMemberBottomSheet extends StatefulWidget {
   final TalentMemberModel member;
 
@@ -219,7 +217,6 @@ class _InviteMemberBottomSheetState extends State<InviteMemberBottomSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                  // Header
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -294,7 +291,6 @@ class _InviteMemberBottomSheetState extends State<InviteMemberBottomSheet> {
                       ),
                     )
                   else ...[
-                    // Field 1: Pilih Tim
                     Text('Pilih Tim', style: AppTextStyles.titleMd),
                     const SizedBox(height: 6),
                     ClayInsetBox(
@@ -347,7 +343,6 @@ class _InviteMemberBottomSheetState extends State<InviteMemberBottomSheet> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 2: Pilih Posisi
                     Text('Pilih Posisi', style: AppTextStyles.titleMd),
                     const SizedBox(height: 8),
                     if (_allPositions.isEmpty)
@@ -470,7 +465,6 @@ class _InviteMemberBottomSheetState extends State<InviteMemberBottomSheet> {
 
                     const SizedBox(height: 8),
 
-                    // Field 3: Pesan Undangan
                     ClayTextField(
                       controller: _msgCtrl,
                       enabled: !_submitting,

@@ -5,7 +5,6 @@ import '../services/auth_service.dart';
 import '../services/fcm_notification_service.dart';
 import '../services/local_storage_service.dart';
 
-/// Kontrak Repository Autentikasi (SSOT sesi pengguna).
 abstract interface class AuthRepository {
   UserModel? get currentUser;
 
@@ -27,7 +26,6 @@ abstract interface class AuthRepository {
   Future<void> logout();
 }
 
-/// Implementasi Remote + LocalStorage untuk AuthRepository.
 class AuthRepositoryRemote implements AuthRepository {
   AuthRepositoryRemote({
     required AuthService authService,

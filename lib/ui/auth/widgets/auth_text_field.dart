@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/clay_widgets.dart';
 
-/// Reusable Claymorphism Text Field untuk Halaman Autentikasi (`.clay-input`)
 class AuthTextField extends StatelessWidget {
   final String? label;
   final String hint;

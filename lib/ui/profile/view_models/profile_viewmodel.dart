@@ -4,7 +4,6 @@ import '../../../data/model/platform_upload_file.dart';
 import '../../../data/model/profile_detail_model.dart';
 import '../../../data/services/profile_service.dart';
 
-/// ViewModel untuk mengelola state dan logika bisnis fitur Profil Mahasiswa (MVVM)
 class ProfileViewModel extends ChangeNotifier {
   bool _isLoading = true;
   bool _isOfflineData = false;
@@ -29,7 +28,6 @@ class ProfileViewModel extends ChangeNotifier {
       _profile = null;
     }
 
-    // Stale-While-Revalidate: tampilkan cache lokal secara instan jika tersedia
     if (!silent && _profile == null) {
       final cached = await ProfileService.getCachedProfileDetail(_currentUserId);
       if (cached != null) {
@@ -53,7 +51,6 @@ class ProfileViewModel extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       if (_profile != null) {
-        // Data cache sudah tampil — pertahankan data & tandai mode offline
         _isOfflineData = true;
         _isLoading = false;
         notifyListeners();
@@ -65,7 +62,6 @@ class ProfileViewModel extends ChangeNotifier {
     }
   }
 
-  // FR-01
   Future<bool> updateDataDiri({
     required String deskripsiSingkat,
     required String kontak,
@@ -85,7 +81,6 @@ class ProfileViewModel extends ChangeNotifier {
     return success;
   }
 
-  // Update Foto (Preset Avatar)
   Future<bool> updateFotoProfil(String fotoUrl) async {
     final success = await ProfileService.updateFotoProfil(
       idPengguna: _currentUserId,
@@ -98,7 +93,6 @@ class ProfileViewModel extends ChangeNotifier {
     return success;
   }
 
-  // Upload Foto Berkas (Kamera / Galeri)
   Future<bool> uploadFotoProfilFile(PlatformUploadFile file) async {
     try {
       _errorMessage = null;
@@ -119,7 +113,6 @@ class ProfileViewModel extends ChangeNotifier {
     }
   }
 
-  // FR-02: Medsos
   Future<bool> addMediaSosial(String nama, String link) async {
     final success = await ProfileService.addMediaSosial(
       idPengguna: _currentUserId,
@@ -146,7 +139,6 @@ class ProfileViewModel extends ChangeNotifier {
     return success;
   }
 
-  // FR-03: Minat
   Future<bool> addMinat(String minat, String desc) async {
     final success = await ProfileService.addMinat(
       idPengguna: _currentUserId,
@@ -173,7 +165,6 @@ class ProfileViewModel extends ChangeNotifier {
     return success;
   }
 
-  // FR-04: Keahlian
   Future<bool> addKeahlian(String keahlian, String desc) async {
     final success = await ProfileService.addKeahlian(
       idPengguna: _currentUserId,
@@ -200,7 +191,6 @@ class ProfileViewModel extends ChangeNotifier {
     return success;
   }
 
-  // FR-05: Pengalaman
   Future<bool> addPengalaman(String kegiatan, String peran, int tahun, String desc) async {
     final success = await ProfileService.addPengalaman(
       idPengguna: _currentUserId,

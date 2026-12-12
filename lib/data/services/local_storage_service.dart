@@ -1,7 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/storage_keys.dart';
 
-/// Stateless wrapper untuk persistensi lokal via SharedPreferences.
 class LocalStorageService {
   const LocalStorageService();
 
@@ -55,7 +54,6 @@ class LocalStorageService {
     return token != null && token.isNotEmpty;
   }
 
-  /// Menghapus kunci sesi auth secara selektif (tidak menggunakan prefs.clear()).
   Future<void> clearSession() async {
     final prefs = await SharedPreferences.getInstance();
     await Future.wait([

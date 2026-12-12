@@ -5,7 +5,6 @@ import '../../core/widgets/clay_widgets.dart';
 import '../../../utils/validators.dart';
 import '../../../data/model/pengalaman_model.dart';
 
-/// Modal Bottom Sheet Tambah / Edit Riwayat Pengalaman — Stitch "MyTeam — Tambah Riwayat Pengalaman" (FR-05)
 class FormPengalamanDialog extends StatefulWidget {
   final PengalamanModel? item;
   final Future<bool> Function({
@@ -132,7 +131,6 @@ class _FormPengalamanDialogState extends State<FormPengalamanDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

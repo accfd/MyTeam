@@ -4,7 +4,6 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
 import '../../../data/model/team_model.dart';
 
-/// Kartu kebutuhan posisi anggota tim — Stitch "MyTeam — Buat Tim (Step 2) & Edit Tim"
 class KebutuhanTimTile extends StatelessWidget {
   final KebutuhanTimModel kebutuhan;
   final int index;

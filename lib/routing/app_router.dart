@@ -7,7 +7,6 @@ import '../ui/profile/widgets/profile_screen.dart';
 import '../ui/team_feed/widgets/home_feed_screen.dart';
 import '../ui/team_management/widgets/team_management_screen.dart';
 
-/// Konfigurasi routing terpusat MyTeam.
 class AppRouter {
   static const String splash = '/splash';
   static const String welcome = '/welcome';

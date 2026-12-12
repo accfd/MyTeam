@@ -5,7 +5,6 @@ import '../../core/widgets/clay_widgets.dart';
 import '../../../config/app_config.dart';
 import '../../../data/model/auth_user_model.dart';
 
-/// Kartu Ringkasan Profil Mahasiswa — Stitch "MyTeam — Profil Saya" (FR-01)
 class ProfileHeaderCard extends StatelessWidget {
   final AuthUserModel user;
   final VoidCallback? onGantiFoto;
@@ -83,7 +82,6 @@ class ProfileHeaderCard extends StatelessWidget {
         borderRadius: 28,
         child: Row(
           children: [
-            // Avatar + Camera Badge
             Stack(
               clipBehavior: Clip.none,
               children: [
@@ -137,7 +135,6 @@ class ProfileHeaderCard extends StatelessWidget {
             ),
             const SizedBox(width: 14),
 
-            // Name + NIM
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

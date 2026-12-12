@@ -16,8 +16,6 @@ import '../../talent_search/widgets/talent_search_screen.dart';
 import '../../team_management/widgets/team_management_screen.dart';
 import 'team_feed_detail_screen.dart';
 
-/// Home Screen — MyTeam Claymorphism
-/// Beranda (Tab 0) + Shell Navigasi 5 Tab (Beranda, Talenta, MyTeam, Status, Profil)
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -26,7 +24,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // ── Session ───────────────────────────────────────────────────────────────
   String _nama = '';
   String _token = '';
   String? _foto;
@@ -34,12 +31,10 @@ class _HomeScreenState extends State<HomeScreen> {
   int _unreadNotifCount = 0;
   FcmNotificationService? _fcmService;
 
-  // ── Data ──────────────────────────────────────────────────────────────────
   List<TeamModel> _teams = [];
   bool _loadingTeams = true;
   String? _teamError;
 
-  // ── Filter & Search ───────────────────────────────────────────────────────
   String _selectedKategori = 'Semua';
   String? _selectedKeahlian;
   final _searchCtrl = TextEditingController();
@@ -101,7 +96,6 @@ class _HomeScreenState extends State<HomeScreen> {
         _selectedKategori == 'Semua' &&
         (_selectedKeahlian == null || _selectedKeahlian!.trim().isEmpty);
 
-    // Stale-While-Revalidate: tampilkan cache feed lokal secara instan jika tersedia
     if (isDefaultFeed && _teams.isEmpty) {
       final cached = await TeamService.getCachedFeed();
       if (cached != null && cached.isNotEmpty && mounted) {
@@ -224,7 +218,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  // ── Beranda Body (Stitch: MyTeam — Beranda) ───────────────────────────────
   Widget _buildFeedBody() {
     return SafeArea(
       bottom: false,
@@ -280,7 +273,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          // Notification bell with yellow dot indicator (Stitch)
           Stack(
             clipBehavior: Clip.none,
             children: [
@@ -311,7 +303,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(width: 8),
-          // Circular user avatar with white border
           GestureDetector(
             onTap: () => setState(() => _currentTab = 4),
             child: Container(
@@ -411,7 +402,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(width: 10),
-          // Rounded-md (20px) navy filter button (Stitch: w-12 h-12 rounded-md)
           GestureDetector(
             onTap: _openFilterModal,
             child: Container(
@@ -708,7 +698,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final poster = team.posterUrl != null ? _resolveUrl(team.posterUrl) : '';
     final leaderAvatar = _avatarImage(team.fotoProfil);
 
-    // Collect distinct skill chips from kebutuhanTim
     final skills = <String>[];
     for (final k in team.kebutuhanTim) {
       for (final s in k.keahlianList) {
@@ -741,7 +730,6 @@ class _HomeScreenState extends State<HomeScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // 64x64 rounded-sm (12px) thumbnail poster
               Container(
                 width: 64,
                 height: 64,
@@ -846,7 +834,6 @@ class _HomeScreenState extends State<HomeScreen> {
           const Divider(height: 1, color: AppColors.outlineVariant),
           const SizedBox(height: 10),
 
-          // Footer: Leader avatar + name + chevron_right
           Row(
             children: [
               Container(
@@ -908,7 +895,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ── Modal Filter Tim (Stitch: MyTeam — Filter Tim) ────────────────────────
   void _openFilterModal() {
     String tempKategori = _selectedKategori;
     String? tempKeahlian = _selectedKeahlian;
@@ -955,7 +941,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Kategori Kegiatan
                       Text('Kategori Kegiatan', style: AppTextStyles.titleMd),
                       const SizedBox(height: 8),
                       Wrap(
@@ -1007,7 +992,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Keahlian yang Dibutuhkan
                       Text(
                         'Keahlian yang Dibutuhkan',
                         style: AppTextStyles.titleMd,

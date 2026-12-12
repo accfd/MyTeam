@@ -1,4 +1,3 @@
-/// Model kebutuhan posisi dalam satu tim
 class KebutuhanModel {
   final String idKebutuhan;
   final String idTim;
@@ -22,12 +21,10 @@ class KebutuhanModel {
         jumlah: (j['jumlah_anggota_dibutuhkan'] as num?)?.toInt() ?? 1,
       );
 
-  /// Keahlian dipecah menjadi list chip (dipisah koma)
   List<String> get keahlianList =>
       keahlian.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
 }
 
-/// Model dokumen pendukung tim (poster / panduan)
 class DokumenPendukungModel {
   final String idDokumen;
   final String idTim;
@@ -56,7 +53,6 @@ class DokumenPendukungModel {
       );
 }
 
-/// Model pembuat tim
 class PembuatTimModel {
   final String idPengguna;
   final String namaPengguna;
@@ -75,16 +71,15 @@ class PembuatTimModel {
       );
 }
 
-/// Model tim dari endpoint GET /api/v1/teams/feed (FR-13 & FR-14)
 class FeedTeamModel {
   final String idTim;
   final String idPengguna;
   final String namaTim;
   final String namaKegiatan;
-  final String kategori; // Lomba | Penelitian | Proyek | Lainnya
+  final String kategori;
   final String deskripsi;
   final String statusTim;
-  final String namaPengguna; // nama ketua
+  final String namaPengguna;
   final String? fotoProfil;
   final List<KebutuhanModel> kebutuhanTim;
   final List<DokumenPendukungModel> dokumenPendukung;
@@ -149,7 +144,6 @@ class FeedTeamModel {
   int get totalPosisiTerbuka =>
       kebutuhanTim.fold(0, (sum, k) => sum + k.jumlah);
 
-  /// Poster pertama jika ada
   String? get posterUrl {
     for (final d in dokumenPendukung) {
       if (d.jenisDokumen == 'poster' && d.pathFile.isNotEmpty) {
@@ -160,6 +154,5 @@ class FeedTeamModel {
   }
 }
 
-// Alias untuk kompatibilitas
 typedef TeamModel = FeedTeamModel;
 

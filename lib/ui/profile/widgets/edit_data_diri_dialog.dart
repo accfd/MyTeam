@@ -5,7 +5,6 @@ import '../../core/widgets/clay_widgets.dart';
 import '../../../utils/validators.dart';
 import '../../../data/model/data_diri_model.dart';
 
-/// Modal Bottom Sheet Edit Tentang Saya, Akademik & Kontak — Stitch "MyTeam — Edit Tentang Saya" (FR-01)
 class EditDataDiriDialog extends StatefulWidget {
   final DataDiriModel? dataDiri;
   final Future<bool> Function({
@@ -144,7 +143,6 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -190,7 +188,6 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
                   ),
                   const SizedBox(height: 18),
 
-                  // Deskripsi Singkat + counter
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -215,7 +212,6 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Program Studi
                   Text('Program Studi', style: AppTextStyles.labelMd),
                   const SizedBox(height: 6),
                   ClayTextField(
@@ -227,7 +223,6 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Fakultas
                   Text('Fakultas', style: AppTextStyles.labelMd),
                   const SizedBox(height: 6),
                   ClayTextField(
@@ -239,7 +234,6 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
                   ),
                   const SizedBox(height: 14),
 
-                  // IPK
                   Text('IPK', style: AppTextStyles.labelMd),
                   const SizedBox(height: 6),
                   ClayTextField(
@@ -253,7 +247,6 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
                   ),
                   const SizedBox(height: 14),
 
-                  // WhatsApp
                   Text('WhatsApp', style: AppTextStyles.labelMd),
                   const SizedBox(height: 6),
                   ClayTextField(

@@ -2,10 +2,6 @@ import 'dart:io' show Directory, File;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Singleton File Cache Service untuk menyimpan payload JSON list berukuran besar
-/// (Feed Tim, Tim Saya, Cari Anggota) secara terisolasi dari UI & aman saat offline.
-/// Mengikuti praktik terbaik Local Storage (File Storage untuk JSON list, bukan SharedPreferences
-/// pada perangkat mobile/desktop; fallback SharedPreferences hanya untuk Web).
 class LocalCacheService {
   LocalCacheService._();
   static final LocalCacheService instance = LocalCacheService._();
@@ -13,7 +9,6 @@ class LocalCacheService {
   static const String _webPrefix = 'myteam_file_cache_';
   static const String _cacheDirName = 'myteam_json_cache';
 
-  // Memory cache (L1) agar pembacaan ulang dalam satu sesi berlangsung ~0ms
   final Map<String, String> _memoryCache = {};
 
   String _sanitizeKey(String key) =>
@@ -32,7 +27,6 @@ class LocalCacheService {
     }
   }
 
-  /// Simpan payload JSON string ke L1 (RAM) dan L2 (File Storage / Web Prefs).
   Future<void> write(String key, String rawJson) async {
     final safeKey = _sanitizeKey(key);
     _memoryCache[safeKey] = rawJson;
@@ -53,7 +47,6 @@ class LocalCacheService {
     } catch (_) {}
   }
 
-  /// Baca payload JSON string dari L1 (RAM) atau L2 (File Storage / Web Prefs).
   Future<String?> read(String key) async {
     final safeKey = _sanitizeKey(key);
     final memHit = _memoryCache[safeKey];
@@ -87,7 +80,6 @@ class LocalCacheService {
     }
   }
 
-  /// Hapus seluruh cache lokal (dipanggil saat logout agar data tidak bocor antar akun).
   Future<void> clearAll() async {
     _memoryCache.clear();
 

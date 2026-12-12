@@ -5,7 +5,6 @@ import '../../core/widgets/clay_widgets.dart';
 import '../../../data/services/team_draft_service.dart';
 import 'team_category_badge.dart';
 
-/// Bottom sheet modal daftar draf pembuatan tim — Stitch "MyTeam — Daftar Draf Tim"
 class TeamDraftsModal extends StatefulWidget {
   final String? activeDraftId;
 
@@ -154,7 +153,6 @@ class _TeamDraftsModalState extends State<TeamDraftsModal> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Modal Header
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [

@@ -5,8 +5,6 @@ import 'result.dart';
 typedef CommandAction0<T> = Future<Result<T>> Function();
 typedef CommandAction1<T, A> = Future<Result<T>> Function(A);
 
-/// Command Pattern untuk mengelola siklus hidup aksi asinkron pada ViewModel
-/// (Idle -> Running -> Completed / Error) tanpa variabel `bool isLoading` manual.
 abstract class Command<T> extends ChangeNotifier {
   bool _running = false;
   Result<T>? _result;
@@ -44,7 +42,6 @@ abstract class Command<T> extends ChangeNotifier {
   }
 }
 
-/// Command tanpa argumen (misalnya `loadTeams`, `refreshProfile`).
 class Command0<T> extends Command<T> {
   Command0(this._action);
   final CommandAction0<T> _action;
@@ -52,7 +49,6 @@ class Command0<T> extends Command<T> {
   Future<void> execute() => _execute(_action);
 }
 
-/// Command dengan 1 argumen (misalnya `deleteTeam(id)`, `login(params)`).
 class Command1<T, A> extends Command<T> {
   Command1(this._action);
   final CommandAction1<T, A> _action;

@@ -6,7 +6,6 @@ import 'keahlian_model.dart';
 import 'pengalaman_model.dart';
 import 'tim_diikuti_model.dart';
 
-/// Model Agregasi Detail Profil Lengkap Mahasiswa (FR-01 s/d FR-06)
 class ProfileDetailModel {
   final AuthUserModel pengguna;
   final DataDiriModel? dataDiri;

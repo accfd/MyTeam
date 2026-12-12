@@ -3,7 +3,6 @@ import '../../../utils/network_status.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 
-/// Banner tipis non-intrusif di bagian atas layar saat perangkat sedang offline.
 class OfflineStatusBanner extends StatelessWidget {
   const OfflineStatusBanner({super.key});
 

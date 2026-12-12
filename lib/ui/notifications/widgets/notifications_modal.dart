@@ -11,7 +11,6 @@ import '../../status/widgets/status_hub_screen.dart';
 import '../../team_feed/widgets/my_applications_screen.dart';
 import '../../team_feed/widgets/team_applications_screen.dart';
 
-/// Modal Pusat Notifikasi — mengikuti desain Stitch ("MyTeam — Notifikasi")
 class NotificationsModal extends StatefulWidget {
   const NotificationsModal({super.key});
 
@@ -273,7 +272,6 @@ class _NotificationsModalState extends State<NotificationsModal> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header (Stitch: Back/Close + "Notifikasi" + "Tandai semua dibaca")
             Row(
               children: [
                 ClayIconButton(

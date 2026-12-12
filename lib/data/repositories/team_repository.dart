@@ -3,7 +3,6 @@ import '../model/team_model.dart';
 import '../../utils/result.dart';
 import '../services/team_service.dart';
 
-/// Kontrak Repository Manajemen Tim (SSOT daftar & detail tim).
 abstract interface class TeamRepository {
   Future<Result<List<TeamModel>>> getMyTeams({bool forceRefresh = false});
 
@@ -34,7 +33,6 @@ abstract interface class TeamRepository {
   void invalidateCache();
 }
 
-/// Implementasi Remote + In-Memory Cache untuk TeamRepository.
 class TeamRepositoryRemote implements TeamRepository {
   TeamRepositoryRemote({required TeamService teamService})
       : _teamService = teamService;

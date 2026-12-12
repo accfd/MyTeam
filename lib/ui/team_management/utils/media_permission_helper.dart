@@ -9,12 +9,10 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../../data/model/platform_upload_file.dart';
 
-/// Helper pengecekan izin OS (Kamera & Penyimpanan) serta pemilih sumber unggahan
 class MediaPermissionHelper {
   static bool get _isMobilePlatform =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
-  /// Memastikan izin akses kamera OS diizinkan sebelum membuka kamera.
   static Future<bool> ensureCameraPermission(BuildContext context) async {
     if (!_isMobilePlatform) return true;
 
@@ -41,7 +39,6 @@ class MediaPermissionHelper {
     return false;
   }
 
-  /// Memastikan izin akses penyimpanan / galeri OS diizinkan sebelum memilih file.
   static Future<bool> ensureStoragePermission(BuildContext context) async {
     if (!_isMobilePlatform) return true;
 
@@ -80,9 +77,6 @@ class MediaPermissionHelper {
     return false;
   }
 
-  /// Menampilkan bottom sheet pilihan sumber unggahan:
-  /// - Poster: hanya foto (Kamera atau Galeri JPG/PNG/WEBP)
-  /// - Panduan: hanya PDF atau foto langsung dari Kamera
   static Future<String?> showUploadSourceSheet(BuildContext context) {
     return showModalBottomSheet<String>(
       context: context,
@@ -156,7 +150,6 @@ class MediaPermissionHelper {
     );
   }
 
-  /// Memilih dokumen dengan validasi izin OS, magic bytes, dan batas 5 MB.
   static Future<List<PlatformUploadFile>> pickDocuments(
     BuildContext context,
   ) async {
@@ -178,8 +171,6 @@ class MediaPermissionHelper {
     return _pickPosterFromGallery(context);
   }
 
-  /// Memilih satu gambar (Kamera / Galeri) dengan pengecekan izin OS & kompresi 1080px,
-  /// mengembalikan [PlatformUploadFile] berbasis bytes (aman untuk Android 13+, iOS, & Web).
   static Future<PlatformUploadFile?> pickSingleImage(
     BuildContext context,
     ImageSource source,
@@ -295,7 +286,6 @@ class MediaPermissionHelper {
           withData: true,
         );
       } catch (_) {
-        // Beberapa file manager Android lama menolak filter MIME custom; fallback ke FileType.any
         result = await FilePicker.platform.pickFiles(
           type: FileType.any,
           allowMultiple: true,
@@ -403,9 +393,7 @@ class MediaPermissionHelper {
 
   static bool _isValidImageSignature(Uint8List bytes) {
     if (bytes.length < 4) return false;
-    // JPEG: FF D8 FF
     if (bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF) return true;
-    // PNG: 89 50 4E 47 0D 0A 1A 0A
     if (bytes.length >= 8 &&
         bytes[0] == 0x89 &&
         bytes[1] == 0x50 &&
@@ -417,7 +405,6 @@ class MediaPermissionHelper {
         bytes[7] == 0x0A) {
       return true;
     }
-    // WEBP: RIFF....WEBP
     if (bytes.length >= 12 &&
         bytes[0] == 0x52 &&
         bytes[1] == 0x49 &&
@@ -436,11 +423,11 @@ class MediaPermissionHelper {
     if (bytes.length < 5) return false;
     final limit = bytes.length < 16 ? bytes.length : 16;
     for (int i = 0; i <= limit - 5; i++) {
-      if (bytes[i] == 0x25 && // %
-          bytes[i + 1] == 0x50 && // P
-          bytes[i + 2] == 0x44 && // D
-          bytes[i + 3] == 0x46 && // F
-          bytes[i + 4] == 0x2D) { // -
+      if (bytes[i] == 0x25 &&
+          bytes[i + 1] == 0x50 &&
+          bytes[i + 2] == 0x44 &&
+          bytes[i + 3] == 0x46 &&
+          bytes[i + 4] == 0x2D) {
         return true;
       }
     }
@@ -494,7 +481,6 @@ class MediaPermissionHelper {
     return false;
   }
 
-  /// Dialog pratinjau file sebelum ditambahkan ke daftar unggahan.
   static Future<bool?> showFilePreviewDialog(
     BuildContext context, {
     required String fileName,

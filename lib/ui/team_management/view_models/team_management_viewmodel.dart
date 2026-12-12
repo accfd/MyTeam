@@ -3,9 +3,7 @@ import '../../../data/model/platform_upload_file.dart';
 import '../../../data/model/team_model.dart';
 import '../../../data/services/team_management_service.dart';
 
-/// ViewModel Modul 2 — Pembentukan & Manajemen Tim (FR-08, FR-09, FR-10, FR-11)
 class TeamManagementViewModel extends ChangeNotifier {
-  // State: daftar tim
   bool _isLoadingList = false;
   String? _listError;
   List<TeamModel> _myTeams = [];
@@ -14,7 +12,6 @@ class TeamManagementViewModel extends ChangeNotifier {
   String? get listError => _listError;
   List<TeamModel> get myTeams => _myTeams;
 
-  // State: detail tim
   bool _isLoadingDetail = false;
   String? _detailError;
   TeamModel? _selectedTeam;
@@ -23,14 +20,12 @@ class TeamManagementViewModel extends ChangeNotifier {
   String? get detailError => _detailError;
   TeamModel? get selectedTeam => _selectedTeam;
 
-  // State: form aksi (create, update, delete)
   bool _isSaving = false;
   String? _saveError;
 
   bool get isSaving => _isSaving;
   String? get saveError => _saveError;
 
-  // FR-09: Muat daftar tim (Stale-While-Revalidate)
   Future<void> loadMyTeams() async {
     if (_myTeams.isEmpty) {
       final cached = await TeamManagementService.getCachedMyTeams();
@@ -58,7 +53,6 @@ class TeamManagementViewModel extends ChangeNotifier {
     }
   }
 
-  // FR-09: Muat detail tim
   Future<void> loadTeamDetail(String idTim) async {
     _setDetailLoading(true);
     try {
@@ -70,7 +64,6 @@ class TeamManagementViewModel extends ChangeNotifier {
     }
   }
 
-  // FR-08: Buat tim baru
   Future<bool> createTeam({
     required String namaTim,
     required String namaKegiatan,
@@ -99,7 +92,6 @@ class TeamManagementViewModel extends ChangeNotifier {
     }
   }
 
-  // FR-10: Update tim
   Future<bool> updateTeam({
     required String idTim,
     required String namaTim,
@@ -134,7 +126,6 @@ class TeamManagementViewModel extends ChangeNotifier {
     }
   }
 
-  // FR-11: Hapus tim
   Future<bool> deleteTeam(String idTim) async {
     _setSaving(true);
     try {
@@ -154,7 +145,6 @@ class TeamManagementViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Private helpers
   void _setListLoading(bool value) {
     _isLoadingList = value;
     if (value) _listError = null;

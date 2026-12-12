@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 
-/// Pill status rekrutmen tim / lamaran / undangan — MyTeam Claymorphism
 class TeamStatusBadge extends StatelessWidget {
   final String status;
   final bool compact;

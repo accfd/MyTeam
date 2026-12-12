@@ -8,7 +8,6 @@ import '../../../data/services/team_feed_service.dart';
 import '../../team_management/widgets/team_status_badge.dart';
 import 'application_detail_screen.dart';
 
-/// Layar Daftar Pengajuan Bergabung Masuk Tim — Stitch "MyTeam — Kelola Pengajuan Masuk" (FR-17)
 class TeamApplicationsScreen extends StatefulWidget {
   final String idTim;
   final String? teamName;
@@ -28,7 +27,7 @@ class _TeamApplicationsScreenState extends State<TeamApplicationsScreen> {
   String? _errorMessage;
   TeamApplicationsResult? _result;
 
-  String _selectedFilter = 'Semua'; // 'Semua' | 'Menunggu' | 'Diterima' | 'Ditolak'
+  String _selectedFilter = 'Semua';
 
   @override
   void initState() {
@@ -106,7 +105,6 @@ class _TeamApplicationsScreenState extends State<TeamApplicationsScreen> {
               ),
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
               children: [
-                // Top Bar
                 Row(
                   children: [
                     ClayIconButton(
@@ -132,7 +130,6 @@ class _TeamApplicationsScreenState extends State<TeamApplicationsScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // Team Name Chip
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Container(
@@ -176,7 +173,6 @@ class _TeamApplicationsScreenState extends State<TeamApplicationsScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // Filter Chips: Semua, Menunggu, Diterima, Ditolak
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -205,7 +201,6 @@ class _TeamApplicationsScreenState extends State<TeamApplicationsScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Body
                 if (_isLoading && _result == null)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 64),

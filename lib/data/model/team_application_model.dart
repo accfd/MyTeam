@@ -3,7 +3,6 @@ import 'media_sosial_model.dart';
 import 'minat_model.dart';
 import 'pengalaman_model.dart';
 
-/// Ringkasan status lamaran pada tim (FR-17)
 class TeamApplicationsSummary {
   final int total;
   final int menunggu;
@@ -42,7 +41,6 @@ class TeamApplicationsSummary {
       };
 }
 
-/// Model untuk Pengajuan Bergabung Tim Masuk (FR-17 & FR-18 - Rafa Gian Atthari)
 class TeamApplicationModel {
   final String idPengajuanBergabungTim;
   final String idTim;
@@ -50,7 +48,7 @@ class TeamApplicationModel {
   final String posisi;
   final String pesanPengajuan;
   final String waktuPengajuan;
-  final String statusPengajuan; // 'menunggu' | 'diterima' | 'ditolak'
+  final String statusPengajuan;
   final String namaPengguna;
   final String nim;
   final String? fotoProfil;
@@ -102,7 +100,6 @@ class TeamApplicationModel {
   bool get isDiterima => statusPengajuan.toLowerCase() == 'diterima';
   bool get isDitolak => statusPengajuan.toLowerCase() == 'ditolak';
 
-  /// Format tanggal & waktu pengajuan ramah pengguna
   String get formattedDate {
     if (waktuPengajuan.isEmpty) return '-';
     try {
@@ -130,7 +127,6 @@ class TeamApplicationModel {
     }
   }
 
-  /// Format relatif (e.g. "2 jam lalu", "Hari ini", "Kemarin")
   String get relativeTime {
     if (waktuPengajuan.isEmpty) return '';
     try {
@@ -302,7 +298,6 @@ class TeamApplicationModel {
       };
 }
 
-/// Struktur kembalian lengkap dari endpoint GET /api/v1/teams/:id_tim/applications
 class TeamApplicationsResult {
   final bool success;
   final String message;

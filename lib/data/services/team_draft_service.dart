@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../model/team_model.dart';
 
-/// Model data draf pembuatan tim lokal (Multi-Draft support)
 class TeamDraftModel {
   final String idDraft;
   final String namaTim;
@@ -77,16 +76,13 @@ class TeamDraftModel {
   }
 }
 
-/// Service untuk mengelola multi-draf formulir tim secara offline/lokal
 class TeamDraftService {
   static const String _keyListDrafts = 'myteam_team_creation_drafts_list';
   static const String _legacySingleKey = 'myteam_team_creation_draft';
 
-  /// Mengambil semua daftar draf yang tersimpan (diurutkan dari yang terbaru)
   static Future<List<TeamDraftModel>> getAllDrafts() async {
     final prefs = await SharedPreferences.getInstance();
 
-    // Migrasi otomatis jika sebelumnya ada single draft lama
     final legacyStr = prefs.getString(_legacySingleKey);
     if (legacyStr != null && legacyStr.isNotEmpty) {
       try {
@@ -114,7 +110,6 @@ class TeamDraftService {
     }
   }
 
-  /// Mengambil 1 draf berdasarkan ID
   static Future<TeamDraftModel?> getDraftById(String idDraft) async {
     final drafts = await getAllDrafts();
     try {
@@ -124,7 +119,6 @@ class TeamDraftService {
     }
   }
 
-  /// Menyimpan atau memperbarui draf dalam list
   static Future<void> saveDraft(TeamDraftModel draft) async {
     final prefs = await SharedPreferences.getInstance();
     final drafts = await getAllDrafts();
@@ -140,7 +134,6 @@ class TeamDraftService {
     await prefs.setString(_keyListDrafts, encoded);
   }
 
-  /// Menghapus 1 draf spesifik berdasarkan ID
   static Future<void> deleteDraft(String idDraft) async {
     final prefs = await SharedPreferences.getInstance();
     final drafts = await getAllDrafts();
@@ -150,14 +143,12 @@ class TeamDraftService {
     await prefs.setString(_keyListDrafts, encoded);
   }
 
-  /// Menghapus seluruh draf
   static Future<void> clearAllDrafts() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyListDrafts);
     await prefs.remove(_legacySingleKey);
   }
 
-  /// Mengambil jumlah draf yang ada
   static Future<int> getDraftCount() async {
     final drafts = await getAllDrafts();
     return drafts.length;

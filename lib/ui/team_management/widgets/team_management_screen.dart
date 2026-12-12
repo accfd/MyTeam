@@ -15,7 +15,6 @@ import 'team_management_edit_modal.dart';
 import 'team_management_create_screen.dart';
 import 'team_management_detail_screen.dart';
 
-/// Halaman Daftar Tim Saya — Stitch "MyTeam — Tim Saya" (FR-09 & FR-11)
 class TeamManagementScreen extends StatefulWidget {
   final bool showAppBar;
   const TeamManagementScreen({super.key, this.showAppBar = true});
@@ -29,8 +28,8 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
   List<TeamDraftModel> _savedDrafts = [];
   List<MyApplicationModel> _myApplications = [];
   bool _isLoadingApps = false;
-  String _selectedRoleFilter = 'Dibuat'; // 'Dibuat' | 'Diikuti'
-  String _appStatusFilter = 'Semua'; // 'Semua' | 'Menunggu' | 'Diterima' | 'Ditolak'
+  String _selectedRoleFilter = 'Dibuat';
+  String _appStatusFilter = 'Semua';
 
   static const _statusFilters = ['Semua', 'Menunggu', 'Diterima', 'Ditolak'];
 
@@ -495,7 +494,6 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
         ),
         padding: EdgeInsets.fromLTRB(20, 4, 20, widget.showAppBar ? 130 : 32),
         children: [
-          // Filter Status: Semua | Menunggu | Diterima | Ditolak
           SizedBox(
             height: 38,
             child: ListView.separated(

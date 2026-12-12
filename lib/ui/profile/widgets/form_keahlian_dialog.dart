@@ -5,7 +5,6 @@ import '../../core/widgets/clay_widgets.dart';
 import '../../../utils/validators.dart';
 import '../../../data/model/keahlian_model.dart';
 
-/// Modal Bottom Sheet Tambah / Edit Keahlian — Stitch "MyTeam — Tambah Keahlian" (FR-04)
 class FormKeahlianDialog extends StatefulWidget {
   final KeahlianModel? item;
   final Future<bool> Function(String keahlian, String desc) onSave;
@@ -119,7 +118,6 @@ class _FormKeahlianDialogState extends State<FormKeahlianDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

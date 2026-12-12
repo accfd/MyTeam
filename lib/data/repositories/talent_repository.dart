@@ -4,7 +4,6 @@ import '../model/talent_member_model.dart';
 import '../../utils/result.dart';
 import '../services/api_client.dart';
 
-/// Kontrak Repository Talent Search & Undangan (Modul 4 — Diva).
 abstract interface class TalentRepository {
   Future<Result<List<TalentMemberModel>>> searchMembers({
     String? keyword,
@@ -20,7 +19,6 @@ abstract interface class TalentRepository {
   });
 }
 
-/// Implementasi Remote untuk TalentRepository.
 class TalentRepositoryRemote implements TalentRepository {
   TalentRepositoryRemote({required DataApiClient apiClient})
       : _apiClient = apiClient;

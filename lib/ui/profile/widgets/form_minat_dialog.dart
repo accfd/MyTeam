@@ -5,7 +5,6 @@ import '../../core/widgets/clay_widgets.dart';
 import '../../../utils/validators.dart';
 import '../../../data/model/minat_model.dart';
 
-/// Modal Bottom Sheet Tambah / Edit Minat Bidang — Stitch "MyTeam — Tambah Minat Bidang" (FR-03)
 class FormMinatDialog extends StatefulWidget {
   final MinatModel? item;
   final Future<bool> Function(String minat, String desc) onSave;
@@ -118,7 +117,6 @@ class _FormMinatDialogState extends State<FormMinatDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -166,7 +164,6 @@ class _FormMinatDialogState extends State<FormMinatDialog> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Recommendations
                   Text('Rekomendasi Topik Minat', style: AppTextStyles.labelMd),
                   const SizedBox(height: 8),
                   Wrap(

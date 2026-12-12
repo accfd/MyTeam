@@ -1,4 +1,3 @@
-/// FR-04: Keahlian Mahasiswa
 class KeahlianModel {
   final String idKeahlian;
   final String? idPengguna;

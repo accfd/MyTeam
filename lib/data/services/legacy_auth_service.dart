@@ -4,9 +4,7 @@ import 'legacy_api_client.dart';
 import 'storage_service.dart';
 import '../model/auth_user_model.dart';
 
-/// Service untuk menangani proses login dan registrasi akun mahasiswa
 class AuthService {
-  /// POST /api/v1/auth/login
   static Future<AuthUserModel> login({
     required String nim,
     required String kataSandi,
@@ -36,7 +34,6 @@ class AuthService {
     }
   }
 
-  /// POST /api/v1/auth/register
   static Future<AuthUserModel> register({
     required String nim,
     required String namaPengguna,
@@ -72,7 +69,6 @@ class AuthService {
     }
   }
 
-  /// Logout
   static Future<void> logout() async {
     await StorageService.clearSession();
   }

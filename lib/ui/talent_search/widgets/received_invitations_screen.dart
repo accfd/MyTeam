@@ -32,12 +32,10 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
   bool _loadingSent = true;
   String? _errorSent;
 
-  // ── Tab 3: Lamaran Masuk ke Tim Milik Pengguna (FR-17) ─────────────────────
   List<TeamApplicationsResult> _teamApplicationsResults = [];
   bool _loadingTeamApps = true;
   String? _errorTeamApps;
 
-  // ── Notifikasi Sistem (FR-20) ─────────────────────────────────────────────
   List<Map<String, dynamic>> _systemNotifications = [];
 
   @override
@@ -111,7 +109,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     }
   }
 
-  // ── Load Lamaran Masuk ke Tim (FR-17) ─────────────────────────────────────
   Future<void> _loadTeamApplications() async {
     if (!mounted) return;
     setState(() {
@@ -131,7 +128,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
             );
             results.add(appResult);
           } catch (_) {
-            // Abaikan error per tim
           }
         }
       }
@@ -1478,7 +1474,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     );
   }
 
-  // ── Notifikasi Sistem Status Pengajuan (FR-20) ───────────────────────────
   Widget _buildNotificationSection() {
     final statusNotifs = _systemNotifications.where((n) {
       final type = n['jenis_notifikasi']?.toString() ?? '';
@@ -1622,8 +1617,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     );
   }
 
-  // TAB 3: LAMARAN MASUK KE TIM MILIK PENGGUNA (FR-17)
-  // ─────────────────────────────────────────────────────────────────────────
   Widget _buildIncomingApplicationsAlertBanner(int count) {
     return Container(
       decoration: BoxDecoration(
@@ -1835,7 +1828,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header Tim
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             child: Column(
@@ -1902,7 +1894,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
                   ),
                 ],
                 const SizedBox(height: 10),
-                // Summary baris kecil
                 Row(
                   children: [
                     _buildMiniBadge(
@@ -1929,7 +1920,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
           ),
           const Divider(height: 1, color: AppColors.border),
 
-          // Cuplikan Pelamar (maksimal 2 ditampilkan di ringkasan)
           if (res.applications.isEmpty)
             Padding(
               padding: const EdgeInsets.all(16),
@@ -1999,7 +1989,6 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
 
           const Divider(height: 1, color: AppColors.border),
 
-          // Tombol Buka Kelola Pengajuan
           Padding(
             padding: const EdgeInsets.all(12),
             child: SizedBox(

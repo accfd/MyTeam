@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Ringkasan kuantitatif status pengajuan bergabung milik pengguna (FR-20)
 class MyApplicationsSummary {
   final int total;
   final int menunggu;
@@ -39,7 +38,6 @@ class MyApplicationsSummary {
       };
 }
 
-/// Model untuk Status Pengajuan Bergabung Saya (FR-20 — Rafa Gian Atthari)
 class MyApplicationModel {
   final String idPengajuanBergabungTim;
   final String idTim;
@@ -47,7 +45,7 @@ class MyApplicationModel {
   final String posisi;
   final String pesanPengajuan;
   final String waktuPengajuan;
-  final String statusPengajuan; // 'menunggu' | 'diterima' | 'ditolak'
+  final String statusPengajuan;
   final String namaTim;
   final String namaKegiatan;
   final String kategoriKegiatan;
@@ -81,7 +79,6 @@ class MyApplicationModel {
   bool get isDiterima => statusPengajuan.toLowerCase() == 'diterima';
   bool get isDitolak => statusPengajuan.toLowerCase() == 'ditolak';
 
-  /// Format tanggal & jam rapi berbahasa Indonesia
   String get formattedDate {
     if (waktuPengajuan.isEmpty) return '-';
     try {
@@ -109,7 +106,6 @@ class MyApplicationModel {
     }
   }
 
-  /// Waktu relatif ramah pengguna (DESIGN.md)
   String get relativeTime {
     if (waktuPengajuan.isEmpty) return '';
     try {
@@ -128,7 +124,6 @@ class MyApplicationModel {
     }
   }
 
-  /// Teks label status
   String get statusLabel {
     if (isMenunggu) return 'Menunggu Keputusan';
     if (isDiterima) return 'Diterima Bergabung';
@@ -136,23 +131,20 @@ class MyApplicationModel {
     return statusPengajuan;
   }
 
-  /// Warna latar belakang badge semantik status (DESIGN.md Subbab 2.1 C)
   Color get statusBgColor {
-    if (isMenunggu) return const Color(0xFFFEF9C3); // Kuning muda lembut
-    if (isDiterima) return const Color(0xFFDCFCE7); // Hijau muda cerah
-    if (isDitolak) return const Color(0xFFFEE2E2);  // Merah muda cerah
+    if (isMenunggu) return const Color(0xFFFEF9C3);
+    if (isDiterima) return const Color(0xFFDCFCE7);
+    if (isDitolak) return const Color(0xFFFEE2E2);
     return const Color(0xFFF3F4F6);
   }
 
-  /// Warna teks badge semantik status (DESIGN.md Subbab 2.1 C)
   Color get statusTextColor {
-    if (isMenunggu) return const Color(0xFFA16207); // Amber gelap
-    if (isDiterima) return const Color(0xFF15803D); // Emerald tegas
-    if (isDitolak) return const Color(0xFFDC2626);  // Merah tegas
+    if (isMenunggu) return const Color(0xFFA16207);
+    if (isDiterima) return const Color(0xFF15803D);
+    if (isDitolak) return const Color(0xFFDC2626);
     return const Color(0xFF4B5563);
   }
 
-  /// Aksen garis samping / border kartu semantik
   Color get statusBorderColor {
     if (isMenunggu) return const Color(0xFFEAB308);
     if (isDiterima) return const Color(0xFF16A34A);
@@ -160,7 +152,6 @@ class MyApplicationModel {
     return const Color(0xFFE5E7EB);
   }
 
-  /// Ikon representatif status
   IconData get statusIcon {
     if (isMenunggu) return Icons.hourglass_top_rounded;
     if (isDiterima) return Icons.check_circle_rounded;
@@ -247,7 +238,6 @@ class MyApplicationModel {
   }
 }
 
-/// Struktur kembalian lengkap dari endpoint GET /api/v1/applications/my-applications
 class MyApplicationsResult {
   final bool success;
   final String message;

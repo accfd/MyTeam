@@ -8,8 +8,6 @@ import '../../core/widgets/main_header_app_bar.dart';
 import '../../talent_search/widgets/team_detail_view_screen.dart';
 import '../view_models/status_viewmodel.dart';
 
-/// Tab Status — mengikuti desain Stitch ("MyTeam — Status" & "MyTeam — Undangan Masuk")
-/// Menggabungkan Undangan Terkirim & Undangan Masuk dengan segmented pill clay.
 class StatusHubScreen extends StatefulWidget {
   final int initialSubTab;
   final bool standalone;
@@ -31,7 +29,7 @@ class StatusHubScreen extends StatefulWidget {
 }
 
 class _StatusHubScreenState extends State<StatusHubScreen> {
-  late int _activeSegment; // 0 = Undangan Terkirim, 1 = Undangan Masuk
+  late int _activeSegment;
   final StatusViewModel _viewModel = StatusViewModel();
 
   static const _sentFilters = [
@@ -216,7 +214,6 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
     }
   }
 
-  /// Memilih TEPAT SATU index item yang paling cocok dengan notifikasi yang ditekan.
   int _resolveHighlightedIndex<T>(
     List<T> list, {
     required String? Function(T item) getInvitationId,
@@ -274,14 +271,12 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
                 ),
               )
             else
-              // Header seragam (MainHeaderAppBar) sama seperti Profil
               MainHeaderAppBar(
                 subtitle: 'Status Undangan',
                 onRefresh: _viewModel.loadAll,
               ),
             const SizedBox(height: 6),
 
-              // Clay segmented control (Undangan Terkirim | Undangan Masuk)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: ClayInsetBox(
@@ -394,7 +389,6 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
     );
   }
 
-  // ── TAB 0: UNDANGAN TERKIRIM (Stitch: MyTeam — Status) ─────────────────────
   Widget _buildUndanganTerkirimBody() {
     final totalSent = _viewModel.sentInvitations.length;
     final pendingSent = _viewModel.pendingSentInvitationsCount;
@@ -411,7 +405,6 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
         ),
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 112),
         children: [
-          // 4-column summary cards
           Row(
             children: [
               _summaryBox('$totalSent', 'Total', AppColors.onSurface),
@@ -437,7 +430,6 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
           ),
           const SizedBox(height: 14),
 
-          // Status Filter Chips
           SizedBox(
             height: 44,
             child: ListView.separated(
@@ -822,7 +814,6 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
     );
   }
 
-  // ── TAB 1: UNDANGAN MASUK (Stitch: MyTeam — Undangan Masuk) ──────────────
   Widget _buildUndanganMasukBody() {
     if (_viewModel.isLoadingInvitations) {
       return const Center(
@@ -953,7 +944,6 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: Sender avatar + name + date
           Row(
             children: [
               Container(
@@ -1007,7 +997,6 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
           ),
           const SizedBox(height: 12),
 
-          // Team title + offered position pill
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1048,7 +1037,6 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
           ],
           const SizedBox(height: 10),
 
-          // Lihat Detail Tim link
           Align(
             alignment: Alignment.centerRight,
             child: GestureDetector(

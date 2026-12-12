@@ -4,7 +4,6 @@ import '../../../data/model/team_model.dart';
 import '../../../utils/command.dart';
 import '../../../utils/result.dart';
 
-/// ViewModel Daftar Tim Saya (Modul 2 — FR-09 & FR-11) berbasis Command Pattern.
 class MyTeamsViewModel extends ChangeNotifier {
   MyTeamsViewModel({required TeamRepository teamRepository})
       : _teamRepository = teamRepository {

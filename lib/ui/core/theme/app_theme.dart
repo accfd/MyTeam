@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
-/// MaterialTheme konfigurasi global MyTeam Claymorphism
 class AppTheme {
   static ThemeData get light {
     final baseTextTheme = GoogleFonts.poppinsTextTheme();

@@ -4,7 +4,6 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
 import '../../../routing/app_router.dart';
 
-/// Halaman Welcome / Onboarding MyTeam — mengikuti desain Stitch ("MyTeam — Welcome")
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -54,7 +53,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Top: Large rounded clay card containing 3D illustration
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: ClayCard(
@@ -84,7 +82,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       ),
                     ),
 
-                    // Middle: Swipeable heading, subtitle, and page indicator dots
                     Expanded(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -131,7 +128,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          // Page indicator dots
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: List.generate(_slides.length, (i) {
@@ -181,7 +177,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       ),
                     ),
 
-                    // Bottom: Two side-by-side clay pill buttons (Masuk & Daftar)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Row(

@@ -5,7 +5,6 @@ import '../../core/widgets/clay_widgets.dart';
 import '../../../utils/validators.dart';
 import '../../../data/model/media_sosial_model.dart';
 
-/// Modal Bottom Sheet Tambah / Edit Tautan Media Sosial — Stitch "MyTeam — Edit Kontak & Tautan" (FR-02)
 class FormMedsosDialog extends StatefulWidget {
   final MediaSosialModel? item;
   final Future<bool> Function(String nama, String link) onSave;
@@ -115,7 +114,6 @@ class _FormMedsosDialogState extends State<FormMedsosDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -163,7 +161,6 @@ class _FormMedsosDialogState extends State<FormMedsosDialog> {
                 ),
                 const SizedBox(height: 16),
 
-                // Preset Platform Chips
                 Text('Pilih Platform', style: AppTextStyles.labelMd),
                 const SizedBox(height: 8),
                 Wrap(
@@ -181,7 +178,6 @@ class _FormMedsosDialogState extends State<FormMedsosDialog> {
                 ),
                 const SizedBox(height: 14),
 
-                // Nama Platform
                 Text('Nama Platform', style: AppTextStyles.labelMd),
                 const SizedBox(height: 6),
                 ClayTextField(
@@ -193,7 +189,6 @@ class _FormMedsosDialogState extends State<FormMedsosDialog> {
                 ),
                 const SizedBox(height: 14),
 
-                // Link URL
                 Text('Tautan / URL Profil', style: AppTextStyles.labelMd),
                 const SizedBox(height: 6),
                 ClayTextField(

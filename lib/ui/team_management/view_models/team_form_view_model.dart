@@ -25,7 +25,6 @@ typedef UpdateTeamParams = ({
   List<String>? deletedDokumenIds,
 });
 
-/// ViewModel Form Buat & Edit Tim (FR-08 & FR-10) berbasis Command Pattern.
 class TeamFormViewModel extends ChangeNotifier {
   TeamFormViewModel({required TeamRepository teamRepository})
       : _teamRepository = teamRepository {
