@@ -54,6 +54,13 @@ class StorageService {
     return prefs.getString(_keyNama);
   }
 
+  static Future<void> saveNama(String namaPengguna) async {
+    final clean = namaPengguna.trim();
+    if (clean.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyNama, clean);
+  }
+
   static Future<String?> getNim() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_keyNim);

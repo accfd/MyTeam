@@ -73,6 +73,7 @@ class StatusViewModel extends ChangeNotifier {
   Future<String> respondInvitation({
     required String idUndangan,
     required String status,
+    String? catatanRespon,
   }) async {
     if (_processingIds.contains(idUndangan)) return '';
     _processingIds.add(idUndangan);
@@ -82,6 +83,7 @@ class StatusViewModel extends ChangeNotifier {
       final res = await StatusService.respondInvitation(
         idPengajuanAnggota: idUndangan,
         status: status,
+        catatanRespon: catatanRespon,
       );
       _processingIds.remove(idUndangan);
       await loadInvitations();

@@ -4,6 +4,17 @@ const db = require('../config/db');
 const requireAuth = require('../middleware/auth');
 const { registerUserDevice, unregisterUserDevice } = require('../utils/fcmSender');
 
+const ALLOWED_NOTIFICATION_TYPES = [
+  'pengajuan_masuk',
+  'pengajuan_diterima',
+  'pengajuan_ditolak',
+  'undangan_masuk',
+  'undangan_diterima',
+  'undangan_ditolak',
+  'respon_undangan',
+];
+const ALLOWED_TYPE_PLACEHOLDERS = ALLOWED_NOTIFICATION_TYPES.map(() => '?').join(', ');
+
 // POST /api/v1/notifications/register-device (Daftarkan FID perangkat untuk FCM otomatis)
 router.post('/register-device', requireAuth, async (req, res) => {
   try {
@@ -63,9 +74,9 @@ router.get('/', requireAuth, async (req, res) => {
       LEFT JOIN Data_Tim dt_pbt ON pbt.id_tim = dt_pbt.id_tim
       LEFT JOIN Pengajuan_Anggota pa ON n.id_pengajuan_anggota = pa.id_pengajuan_anggota
       LEFT JOIN Data_Tim dt_pa ON pa.id_tim = dt_pa.id_tim
-      WHERE n.id_pengguna = ?
+      WHERE n.id_pengguna = ? AND n.jenis_notifikasi IN (${ALLOWED_TYPE_PLACEHOLDERS})
       ORDER BY n.waktu_notifikasi DESC
-    `, [id_pengguna]);
+    `, [id_pengguna, ...ALLOWED_NOTIFICATION_TYPES]);
 
     return res.json({
       success: true,
@@ -81,8 +92,8 @@ router.get('/', requireAuth, async (req, res) => {
 router.patch('/read-all', requireAuth, async (req, res) => {
   try {
     const [result] = await db.query(
-      'UPDATE Notifikasi SET status_dibaca = TRUE WHERE id_pengguna = ? AND status_dibaca = FALSE',
-      [req.user.id_pengguna]
+      `UPDATE Notifikasi SET status_dibaca = TRUE WHERE id_pengguna = ? AND status_dibaca = FALSE AND jenis_notifikasi IN (${ALLOWED_TYPE_PLACEHOLDERS})`,
+      [req.user.id_pengguna, ...ALLOWED_NOTIFICATION_TYPES]
     );
     return res.json({
       success: true,
@@ -99,8 +110,8 @@ router.get('/unread-count', requireAuth, async (req, res) => {
   try {
     const id_pengguna = req.user.id_pengguna;
     const [rows] = await db.query(
-      'SELECT COUNT(*) AS unread_count FROM Notifikasi WHERE id_pengguna = ? AND status_dibaca = FALSE',
-      [id_pengguna]
+      `SELECT COUNT(*) AS unread_count FROM Notifikasi WHERE id_pengguna = ? AND status_dibaca = FALSE AND jenis_notifikasi IN (${ALLOWED_TYPE_PLACEHOLDERS})`,
+      [id_pengguna, ...ALLOWED_NOTIFICATION_TYPES]
     );
     return res.json({
       success: true,

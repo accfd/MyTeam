@@ -57,10 +57,18 @@ class TeamFeedService {
   static Future<Map<String, dynamic>> respondToApplication({
     required String idPengajuan,
     required String status,
+    String? catatanRespon,
   }) async {
+    final trimmedNote = catatanRespon?.trim() ?? '';
     final response = await ApiClient.patch(
       '/applications/join-team/$idPengajuan/status',
-      body: {'status_pengajuan': status},
+      body: {
+        'status_pengajuan': status,
+        if (trimmedNote.isNotEmpty)
+          'catatan_respon': trimmedNote.length > 300
+              ? trimmedNote.substring(0, 300)
+              : trimmedNote,
+      },
     );
     final json = jsonDecode(response.body) as Map<String, dynamic>;
 

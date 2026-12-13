@@ -9,6 +9,8 @@ import '../../team_feed/widgets/team_applications_screen.dart';
 import '../../../data/services/team_management_service.dart';
 import '../../team_management/widgets/team_status_badge.dart';
 import 'team_detail_view_screen.dart';
+import '../../core/widgets/clay_decision_note_dialog.dart';
+import '../../core/widgets/clay_widgets.dart';
 import '../../team_feed/widgets/my_applications_screen.dart';
 
 class ReceivedInvitationsScreen extends StatefulWidget {
@@ -148,12 +150,17 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     }
   }
 
-  Future<void> _respond(String id, String status) async {
+  Future<void> _respond(
+    String id,
+    String status, {
+    String? catatanRespon,
+  }) async {
     setState(() => _processingIds.add(id));
     try {
       final response = await TalentSearchService.respondInvitation(
         idPengajuanAnggota: id,
         status: status,
+        catatanRespon: catatanRespon,
       );
       if (mounted) {
         final finalStatus = response['status_pengajuan'] as String;
@@ -191,129 +198,32 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
     String status,
   ) async {
     final isAccept = status == 'diterima';
-    final confirmed = await showDialog<bool>(
+    final note = await showClayDecisionNoteDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-        contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-        actionsPadding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-        title: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: isAccept
-                    ? AppColors.primarySoft
-                    : AppColors.statusDangerBg,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(
-                isAccept ? Icons.group_add_rounded : Icons.person_off_rounded,
-                color: isAccept
-                    ? AppColors.primaryContainer
-                    : AppColors.statusDangerText,
-                size: 25,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isAccept ? 'Konfirmasi bergabung' : 'Tolak undangan',
-                    style: AppTextStyles.titleMd.copyWith(fontSize: 17),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    isAccept ? 'Satu langkah lagi!' : 'Pastikan pilihanmu',
-                    style: AppTextStyles.bodySm.copyWith(fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              isAccept
-                  ? 'Kamu akan bergabung sebagai anggota tim:'
-                  : 'Kamu akan menolak undangan bergabung ke:',
-              style: AppTextStyles.bodyMd.copyWith(color: AppColors.textMuted),
-            ),
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: isAccept
-                    ? AppColors.background
-                    : const Color(0xFFFFF7F7),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isAccept ? AppColors.border : AppColors.statusDangerBg,
-                ),
-              ),
+      isAccept: isAccept,
+      icon: isAccept ? Icons.group_add_rounded : Icons.person_off_rounded,
+      title: isAccept ? 'Konfirmasi Bergabung' : 'Tolak Undangan?',
+      subtitle: isAccept
+          ? 'Kamu akan bergabung ke tim $namaTim${posisi.isNotEmpty ? ' sebagai $posisi' : ''}.'
+          : 'Kamu akan menolak undangan bergabung ke tim $namaTim${posisi.isNotEmpty ? ' untuk posisi $posisi' : ''}.',
+      noteLabel: isAccept
+          ? 'Catatan untuk Ketua Tim (Opsional)'
+          : 'Alasan Penolakan (Opsional)',
+      noteHint: isAccept
+          ? 'Tambahkan catatan untuk ketua tim (opsional)...'
+          : 'Tulis alasan penolakan (opsional), misal: jadwal bentrok...',
+      confirmLabel: isAccept ? 'Ya, Terima' : 'Ya, Tolak',
+      withHalo: true,
+      extraContent: isAccept
+          ? ClayInsetBox(
+              borderRadius: 16,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: isAccept
-                          ? AppColors.primarySoft
-                          : AppColors.statusDangerBg,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.groups_rounded,
-                      color: isAccept
-                          ? AppColors.primary
-                          : AppColors.statusDangerText,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          namaTim,
-                          style: AppTextStyles.bodyMd.copyWith(
-                            color: AppColors.text,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (posisi.isNotEmpty) ...[
-                          const SizedBox(height: 3),
-                          Text(
-                            'Posisi: $posisi',
-                            style: AppTextStyles.bodySm.copyWith(fontSize: 12),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (isAccept) ...[
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(
                     Icons.info_outline_rounded,
                     color: AppColors.statusPendingText,
-                    size: 17,
+                    size: 18,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -321,69 +231,16 @@ class _ReceivedInvitationsScreenState extends State<ReceivedInvitationsScreen>
                       'Setelah diterima, kamu akan langsung tercatat sebagai anggota tim.',
                       style: AppTextStyles.bodySm.copyWith(
                         color: AppColors.textMuted,
-                        height: 1.45,
+                        height: 1.4,
                       ),
                     ),
                   ),
                 ],
               ),
-            ],
-          ],
-        ),
-        actions: [
-          SizedBox(
-            width: double.infinity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                OutlinedButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textMuted,
-                    side: const BorderSide(color: AppColors.border),
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: Text(
-                    'Kembali',
-                    style: AppTextStyles.labelLg.copyWith(
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                ElevatedButton.icon(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  icon: Icon(
-                    isAccept
-                        ? Icons.check_circle_outline_rounded
-                        : Icons.close_rounded,
-                    size: 19,
-                  ),
-                  label: Text(
-                    isAccept ? 'Ya, Terima Undangan' : 'Ya, Tolak Undangan',
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: isAccept
-                        ? AppColors.primaryContainer
-                        : AppColors.statusDangerText,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+            )
+          : null,
     );
-    if (confirmed == true) await _respond(id, status);
+    if (note != null) await _respond(id, status, catatanRespon: note);
   }
 
   @override

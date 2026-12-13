@@ -1116,6 +1116,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                           Navigator.pop(ctx);
                           EditDataDiriDialog.show(
                             context,
+                            initialNama:
+                                _viewModel.profile?.pengguna.namaPengguna,
                             dataDiri: _viewModel.profile?.dataDiri,
                             onSave: _viewModel.updateDataDiri,
                           );

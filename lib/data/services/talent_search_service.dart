@@ -104,10 +104,18 @@ class TalentSearchService {
   static Future<Map<String, dynamic>> respondInvitation({
     required String idPengajuanAnggota,
     required String status,
+    String? catatanRespon,
   }) async {
+    final trimmedNote = catatanRespon?.trim() ?? '';
     final resp = await ApiClient.patch(
       ApiEndpoints.invitationStatus(idPengajuanAnggota),
-      body: {'status_pengajuan': status},
+      body: {
+        'status_pengajuan': status,
+        if (trimmedNote.isNotEmpty)
+          'catatan_respon': trimmedNote.length > 300
+              ? trimmedNote.substring(0, 300)
+              : trimmedNote,
+      },
     );
     final json = jsonDecode(resp.body) as Map<String, dynamic>;
     if (resp.statusCode != 200 || json['success'] != true) {

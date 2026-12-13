@@ -19,6 +19,7 @@ abstract interface class ApplicationRepository {
   Future<Result<void>> respondToApplication({
     required String idPengajuan,
     required String statusPengajuan,
+    String? catatanRespon,
   });
 }
 
@@ -79,10 +80,18 @@ class ApplicationRepositoryRemote implements ApplicationRepository {
   Future<Result<void>> respondToApplication({
     required String idPengajuan,
     required String statusPengajuan,
+    String? catatanRespon,
   }) async {
+    final trimmedNote = catatanRespon?.trim() ?? '';
     final result = await _apiClient.patch(
       '${ApiEndpoints.joinTeamDetail(idPengajuan)}/status',
-      body: {'status_pengajuan': statusPengajuan},
+      body: {
+        'status_pengajuan': statusPengajuan,
+        if (trimmedNote.isNotEmpty)
+          'catatan_respon': trimmedNote.length > 300
+              ? trimmedNote.substring(0, 300)
+              : trimmedNote,
+      },
     );
     if (result is Error<Map<String, dynamic>>) {
       return Result.error(result.error);

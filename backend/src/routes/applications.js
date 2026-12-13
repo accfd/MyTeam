@@ -698,7 +698,7 @@ router.post('/invite-member', requireAuth, async (req, res) => {
       [id_pga, id_tim, id_pengguna, posisi, pesan, 'menunggu']
     );
 
-    const inviteMsg = `Anda menerima undangan untuk bergabung ke "${team.nama_tim}" sebagai ${posisi}.`;
+    const inviteMsg = `Anda menerima undangan untuk bergabung ke tim "${team.nama_tim}" sebagai ${posisi}.`;
     await connection.query(
       'INSERT INTO Notifikasi (id_notifikasi, id_pengguna, id_pengajuan_anggota, jenis_notifikasi, pesan_notifikasi) VALUES (?, ?, ?, ?, ?)',
       [`notif_${Date.now()}`, id_pengguna, id_pga, 'undangan_masuk', inviteMsg]
@@ -800,6 +800,7 @@ router.patch('/received-invitations/:id/status', requireAuth, async (req, res) =
 
     let finalStatus = status_pengajuan;
     let finalMessage = `Undangan berhasil di-${status_pengajuan}.`;
+    let autoRejectedForCapacity = false;
 
     if (status_pengajuan === 'diterima') {
       if (!inv.posisi) {
@@ -826,6 +827,7 @@ router.patch('/received-invitations/:id/status', requireAuth, async (req, res) =
       const capacity = await getPositionCapacity(connection, inv.id_tim, inv.posisi);
       if (!capacity.available) {
         finalStatus = 'ditolak';
+        autoRejectedForCapacity = true;
         finalMessage = `Kuota untuk posisi "${inv.posisi}" sudah penuh. Undangan otomatis ditolak.`;
       } else {
         await connection.query(`
@@ -843,23 +845,29 @@ router.patch('/received-invitations/:id/status', requireAuth, async (req, res) =
     let responTeamOwnerId = null;
     let responTeamName = '';
     let responMsg = '';
+    const responType = finalStatus === 'diterima' ? 'undangan_diterima' : 'undangan_ditolak';
+    const responPushTitle = finalStatus === 'diterima' ? 'Undangan Tim Diterima!' : 'Undangan Tim Ditolak';
     const [team] = await connection.query('SELECT id_pengguna, nama_tim FROM Data_Tim WHERE id_tim = ?', [inv.id_tim]);
     if (team.length > 0) {
       const [calon] = await connection.query('SELECT nama_pengguna FROM Pengguna WHERE id_pengguna = ?', [inv.id_pengguna]);
       const namaCalon = calon[0]?.nama_pengguna || 'Calon Anggota';
-      const detailPosisi = finalStatus === 'diterima' ? ` sebagai ${inv.posisi}` : '';
-      const rawCatatan = typeof req.body?.catatan_respon === 'string'
+      const posisiText = inv.posisi ? ` untuk posisi ${inv.posisi}` : '';
+      const rawCatatan = !autoRejectedForCapacity && typeof req.body?.catatan_respon === 'string'
         ? req.body.catatan_respon.trim().slice(0, 300)
         : '';
       responTeamOwnerId = team[0].id_pengguna;
       responTeamName = team[0].nama_tim || '';
-      const baseResponMsg = `${namaCalon} telah ${finalStatus} undangan bergabung ke tim "${team[0].nama_tim}"${detailPosisi}.`;
+      const baseResponMsg = finalStatus === 'diterima'
+        ? `Kabar baik! ${namaCalon} menerima undangan bergabung ke tim "${team[0].nama_tim}"${posisiText}.`
+        : autoRejectedForCapacity
+          ? `Kuota${posisiText} pada tim "${team[0].nama_tim}" sudah penuh saat ${namaCalon} merespons, sehingga undangan otomatis ditolak.`
+          : `Mohon maaf, ${namaCalon} belum dapat menerima undangan bergabung ke tim "${team[0].nama_tim}"${posisiText}.`;
       responMsg = rawCatatan
         ? `${baseResponMsg} Catatan: "${rawCatatan}"`
         : baseResponMsg;
       await connection.query(
         'INSERT INTO Notifikasi (id_notifikasi, id_pengguna, id_pengajuan_anggota, jenis_notifikasi, pesan_notifikasi) VALUES (?, ?, ?, ?, ?)',
-        [`notif_${Date.now()}`, responTeamOwnerId, id, 'respon_undangan', responMsg]
+        [`notif_${Date.now()}`, responTeamOwnerId, id, responType, responMsg]
       );
     }
 
@@ -868,10 +876,10 @@ router.patch('/received-invitations/:id/status', requireAuth, async (req, res) =
 
     if (responTeamOwnerId && responMsg) {
       await sendPushToUser(responTeamOwnerId, {
-        title: 'Respon Undangan Tim',
+        title: responPushTitle,
         body: responMsg,
         data: {
-          type: 'respon_undangan',
+          type: responType,
           team_id: inv.id_tim || '',
           team_name: responTeamName
         }

@@ -63,6 +63,7 @@ class ProfileViewModel extends ChangeNotifier {
   }
 
   Future<bool> updateDataDiri({
+    String? namaPengguna,
     required String deskripsiSingkat,
     required String kontak,
     required String programStudi,
@@ -71,13 +72,19 @@ class ProfileViewModel extends ChangeNotifier {
   }) async {
     final success = await ProfileService.updateDataDiri(
       idPengguna: _currentUserId,
+      namaPengguna: namaPengguna,
       deskripsiSingkat: deskripsiSingkat,
       kontak: kontak,
       programStudi: programStudi,
       fakultas: fakultas,
       ipk: ipk,
     );
-    if (success) await loadProfile(silent: true);
+    if (success) {
+      if (namaPengguna != null && namaPengguna.trim().isNotEmpty) {
+        await StorageService.saveNama(namaPengguna);
+      }
+      await loadProfile(silent: true);
+    }
     return success;
   }
 

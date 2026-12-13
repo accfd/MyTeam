@@ -5,7 +5,6 @@ const fs = require('fs');
 const multer = require('multer');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
-const { sendPushToUser } = require('../utils/fcmSender');
 
 // Konfigurasi Multer MemoryStorage agar aman di Vercel Serverless dan tetap bisa disimpan ke DB & disk lokal
 const isVercel = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME;
@@ -92,27 +91,6 @@ const getAuthUserId = (req) => {
 const injectUserId = (req, res, next) => {
   req.userId = getAuthUserId(req) || 'usr_unknown';
   next();
-};
-
-// Helper: FR-07 — Otomasi Notifikasi Aktivitas Data Riwayat Diri
-const createProfileNotification = async (id_pengguna, pesan) => {
-  if (!id_pengguna) return;
-  try {
-    const id_notifikasi = `notif_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-    await db.query(
-      `INSERT INTO Notifikasi 
-        (id_notifikasi, id_pengguna, jenis_notifikasi, pesan_notifikasi, status_dibaca) 
-       VALUES (?, ?, 'riwayat_diri_diperbarui', ?, FALSE)`,
-      [id_notifikasi, id_pengguna, pesan]
-    );
-    await sendPushToUser(id_pengguna, {
-      title: 'Profil Diperbarui',
-      body: pesan,
-      data: { type: 'riwayat_diri_diperbarui' }
-    });
-  } catch (err) {
-    console.error('Gagal membuat auto-notifikasi FR-07:', err.message);
-  }
 };
 
 // =============================================================================
@@ -230,7 +208,16 @@ router.put('/data-diri', async (req, res) => {
       return res.status(401).json({ success: false, message: 'Pengguna tidak terautentikasi.' });
     }
 
-    const { deskripsi_singkat, kontak, program_studi, fakultas, ipk } = req.body;
+    const { nama_pengguna, deskripsi_singkat, kontak, program_studi, fakultas, ipk } = req.body;
+    const cleanNama = typeof nama_pengguna === 'string' ? nama_pengguna.trim() : null;
+
+    if (cleanNama !== null && cleanNama.length < 2) {
+      return res.status(422).json({
+        success: false,
+        message: 'Validasi gagal',
+        errors: { nama_pengguna: ['Nama lengkap minimal 2 karakter.'] }
+      });
+    }
 
     // Validasi IPK (0.00 s/d 4.00)
     const numericIpk = parseFloat(ipk);
@@ -242,19 +229,22 @@ router.put('/data-diri', async (req, res) => {
       });
     }
 
-    await db.query(`
-      INSERT INTO Data_Diri (id_pengguna, deskripsi_singkat, kontak, program_studi, fakultas, ipk)
-      VALUES (?, ?, ?, ?, ?, ?)
-      ON DUPLICATE KEY UPDATE
-        deskripsi_singkat = VALUES(deskripsi_singkat),
-        kontak = VALUES(kontak),
-        program_studi = VALUES(program_studi),
-        fakultas = VALUES(fakultas),
-        ipk = VALUES(ipk)
-    `, [id_pengguna, deskripsi_singkat || '', kontak || '', program_studi || '', fakultas || '', numericIpk]);
+    await Promise.all([
+      db.query(`
+        INSERT INTO Data_Diri (id_pengguna, deskripsi_singkat, kontak, program_studi, fakultas, ipk)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE
+          deskripsi_singkat = VALUES(deskripsi_singkat),
+          kontak = VALUES(kontak),
+          program_studi = VALUES(program_studi),
+          fakultas = VALUES(fakultas),
+          ipk = VALUES(ipk)
+      `, [id_pengguna, deskripsi_singkat || '', kontak || '', program_studi || '', fakultas || '', numericIpk]),
+      ...(cleanNama !== null
+        ? [db.query('UPDATE Pengguna SET nama_pengguna = ? WHERE id_pengguna = ?', [cleanNama, id_pengguna])]
+        : [])
+    ]);
 
-    // FR-07: Trigger Notifikasi
-    await createProfileNotification(id_pengguna, 'Data diri dan riwayat akademik Anda berhasil diperbarui.');
 
     return res.status(200).json({
       success: true,
@@ -309,7 +299,6 @@ router.post('/foto-profil', injectUserId, handleUpload, async (req, res) => {
       return res.status(422).json({ success: false, message: 'Berkas foto profil wajib diunggah.' });
     }
 
-    await createProfileNotification(id_pengguna, 'Foto profil Anda berhasil diperbarui.');
 
     return res.status(200).json({
       success: true,
@@ -335,7 +324,6 @@ router.put('/foto-profil', async (req, res) => {
       'UPDATE Pengguna SET foto_profil = ?, foto_profil_data = NULL WHERE id_pengguna = ?',
       [foto_url, id_pengguna]
     );
-    await createProfileNotification(id_pengguna, 'Foto profil Anda berhasil diperbarui.');
 
     return res.status(200).json({
       success: true,
@@ -378,7 +366,6 @@ router.post('/media-sosial', async (req, res) => {
       [id_media_sosial, id_pengguna, nama_media_sosial, link_media_sosial]
     );
 
-    await createProfileNotification(id_pengguna, `Media sosial "${nama_media_sosial}" berhasil ditambahkan ke profil Anda.`);
 
     return res.status(201).json({
       success: true,
@@ -401,7 +388,6 @@ router.put('/media-sosial/:id_media_sosial', async (req, res) => {
       [nama_media_sosial, link_media_sosial, id_media_sosial]
     );
 
-    await createProfileNotification(id_pengguna, `Media sosial "${nama_media_sosial}" berhasil diperbarui.`);
 
     return res.json({
       success: true,
@@ -419,7 +405,6 @@ router.delete('/media-sosial/:id_media_sosial', async (req, res) => {
     const id_pengguna = req.query.id_pengguna || getAuthUserId(req);
 
     await db.query('DELETE FROM Media_Sosial WHERE id_media_sosial = ?', [id_media_sosial]);
-    await createProfileNotification(id_pengguna, 'Satu tautan media sosial berhasil dihapus.');
 
     return res.json({ success: true, message: 'Media sosial berhasil dihapus.' });
   } catch (error) {
@@ -458,7 +443,6 @@ router.post('/minat', async (req, res) => {
       [id_minat, id_pengguna, minat, deskripsi_minat || '']
     );
 
-    await createProfileNotification(id_pengguna, `Minat "${minat}" berhasil ditambahkan.`);
 
     return res.status(201).json({
       success: true,
@@ -481,7 +465,6 @@ router.put('/minat/:id_minat', async (req, res) => {
       [minat, deskripsi_minat || '', id_minat]
     );
 
-    await createProfileNotification(id_pengguna, `Minat "${minat}" berhasil diperbarui.`);
 
     return res.json({
       success: true,
@@ -499,7 +482,6 @@ router.delete('/minat/:id_minat', async (req, res) => {
     const id_pengguna = req.query.id_pengguna || getAuthUserId(req);
 
     await db.query('DELETE FROM Data_Minat WHERE id_minat = ?', [id_minat]);
-    await createProfileNotification(id_pengguna, 'Satu data minat berhasil dihapus.');
 
     return res.json({ success: true, message: 'Minat berhasil dihapus.' });
   } catch (error) {
@@ -538,7 +520,6 @@ router.post('/keahlian', async (req, res) => {
       [id_keahlian, id_pengguna, keahlian, deskripsi_keahlian || '']
     );
 
-    await createProfileNotification(id_pengguna, `Keahlian "${keahlian}" berhasil ditambahkan.`);
 
     return res.status(201).json({
       success: true,
@@ -561,7 +542,6 @@ router.put('/keahlian/:id_keahlian', async (req, res) => {
       [keahlian, deskripsi_keahlian || '', id_keahlian]
     );
 
-    await createProfileNotification(id_pengguna, `Keahlian "${keahlian}" berhasil diperbarui.`);
 
     return res.json({
       success: true,
@@ -579,7 +559,6 @@ router.delete('/keahlian/:id_keahlian', async (req, res) => {
     const id_pengguna = req.query.id_pengguna || getAuthUserId(req);
 
     await db.query('DELETE FROM Data_Keahlian WHERE id_keahlian = ?', [id_keahlian]);
-    await createProfileNotification(id_pengguna, 'Satu data keahlian berhasil dihapus.');
 
     return res.json({ success: true, message: 'Keahlian berhasil dihapus.' });
   } catch (error) {
@@ -621,7 +600,6 @@ router.post('/pengalaman', async (req, res) => {
       [id_pengalaman, id_pengguna, nama_kegiatan, peran, parseInt(tahun, 10), deskripsi_pengalaman]
     );
 
-    await createProfileNotification(id_pengguna, `Riwayat pengalaman "${nama_kegiatan}" berhasil ditambahkan.`);
 
     return res.status(201).json({
       success: true,
@@ -651,7 +629,6 @@ router.put('/pengalaman/:id_pengalaman', async (req, res) => {
       WHERE id_pengalaman = ?
     `, [nama_kegiatan, peran, parseInt(tahun, 10), deskripsi_pengalaman, id_pengalaman]);
 
-    await createProfileNotification(id_pengguna, `Riwayat pengalaman "${nama_kegiatan}" berhasil diperbarui.`);
 
     return res.json({
       success: true,
@@ -669,7 +646,6 @@ router.delete('/pengalaman/:id_pengalaman', async (req, res) => {
     const id_pengguna = req.query.id_pengguna || getAuthUserId(req);
 
     await db.query('DELETE FROM Data_Pengalaman WHERE id_pengalaman = ?', [id_pengalaman]);
-    await createProfileNotification(id_pengguna, 'Satu riwayat pengalaman berhasil dihapus.');
 
     return res.json({ success: true, message: 'Riwayat pengalaman berhasil dihapus.' });
   } catch (error) {

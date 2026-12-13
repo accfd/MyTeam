@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../config/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/clay_decision_note_dialog.dart';
 import '../../core/widgets/clay_widgets.dart';
 import '../../../data/model/profile_detail_model.dart';
 import '../../../data/model/team_application_model.dart';
@@ -118,12 +119,26 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
     final isAccept = status == 'diterima';
     final applicantName = _application!.namaPengguna;
     final position = _application!.posisi;
+    final firstName = applicantName.split(' ').first;
 
-    final confirmed = isAccept
-        ? await _showAcceptConfirmationDialog(applicantName, position)
-        : await _showRejectConfirmationDialog(applicantName, position);
+    final note = await showClayDecisionNoteDialog(
+      context: context,
+      isAccept: isAccept,
+      icon: isAccept ? Icons.how_to_reg_rounded : Icons.cancel_rounded,
+      title: isAccept ? 'Terima Pengajuan?' : 'Tolak Pengajuan?',
+      subtitle: isAccept
+          ? '$firstName akan ditambahkan sebagai $position dan kuota posisi akan diperbarui.'
+          : 'Pengajuan $firstName untuk posisi $position akan ditolak dan kuota posisi tidak berubah.',
+      noteLabel: isAccept
+          ? 'Catatan Sambutan (Opsional)'
+          : 'Alasan Penolakan (Opsional)',
+      noteHint: isAccept
+          ? 'Tambahkan catatan sambutan untuk pelamar (opsional)...'
+          : 'Tulis alasan penolakan (opsional), misal: posisi sudah terisi...',
+      confirmLabel: isAccept ? 'Ya, Terima' : 'Ya, Tolak',
+    );
 
-    if (confirmed != true || !mounted) return;
+    if (note == null || !mounted) return;
 
     setState(() => _isSubmittingDecision = true);
 
@@ -131,6 +146,7 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
       await TeamFeedService.respondToApplication(
         idPengajuan: widget.idPengajuan,
         status: status,
+        catatanRespon: note,
       );
 
       if (!mounted) return;
@@ -163,134 +179,6 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
         ),
       );
     }
-  }
-
-  Future<bool?> _showAcceptConfirmationDialog(
-    String applicantName,
-    String position,
-  ) {
-    final firstName = applicantName.split(' ').first;
-    return showDialog<bool>(
-      context: context,
-      barrierColor: AppColors.onSurface.withValues(alpha: 0.35),
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        child: ClayCard(
-          padding: const EdgeInsets.all(24),
-          borderRadius: 32,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Clay3DBadgeIcon(
-                icon: Icons.how_to_reg_rounded,
-                size: 64,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Terima Pengajuan?',
-                style: AppTextStyles.headlineMd,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '$firstName akan ditambahkan sebagai $position dan kuota posisi akan diperbarui.',
-                style: AppTextStyles.bodyMd.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  Expanded(
-                    child: ClayButton(
-                      label: 'Batal',
-                      variant: ClayButtonVariant.secondary,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-                      onPressed: () => Navigator.pop(ctx, false),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ClayButton(
-                      label: 'Ya, Terima',
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-                      onPressed: () => Navigator.pop(ctx, true),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<bool?> _showRejectConfirmationDialog(
-    String applicantName,
-    String position,
-  ) {
-    final firstName = applicantName.split(' ').first;
-    return showDialog<bool>(
-      context: context,
-      barrierColor: AppColors.onSurface.withValues(alpha: 0.35),
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-        child: ClayCard(
-          padding: const EdgeInsets.all(24),
-          borderRadius: 32,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Clay3DBadgeIcon(
-                icon: Icons.cancel_rounded,
-                isDanger: true,
-                size: 64,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Tolak Pengajuan?',
-                style: AppTextStyles.headlineMd,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Pengajuan $firstName untuk posisi $position akan ditolak dan kuota posisi tidak berubah.',
-                style: AppTextStyles.bodyMd.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 22),
-              Row(
-                children: [
-                  Expanded(
-                    child: ClayButton(
-                      label: 'Batal',
-                      variant: ClayButtonVariant.secondary,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-                      onPressed: () => Navigator.pop(ctx, false),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ClayButton(
-                      label: 'Ya, Tolak',
-                      variant: ClayButtonVariant.danger,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-                      onPressed: () => Navigator.pop(ctx, true),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   ImageProvider? _resolveAvatar(String? foto) {

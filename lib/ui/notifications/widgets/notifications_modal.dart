@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../data/services/fcm_notification_service.dart';
 import '../../../data/services/team_feed_service.dart';
-import '../../../routing/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
@@ -47,9 +46,12 @@ class _NotificationsModalState extends State<NotificationsModal> {
 
     try {
       final data = await TeamFeedService.fetchNotifications();
+      final filtered = data
+          .where((n) => n['jenis_notifikasi'] != 'riwayat_diri_diperbarui')
+          .toList();
       if (mounted) {
         setState(() {
-          _notifications = data;
+          _notifications = filtered;
           _isLoading = false;
         });
       }
@@ -147,6 +149,8 @@ class _NotificationsModalState extends State<NotificationsModal> {
           ),
         );
         return;
+      case 'undangan_diterima':
+      case 'undangan_ditolak':
       case 'respon_undangan':
         navigator.pop();
         navigator.push(
@@ -161,10 +165,6 @@ class _NotificationsModalState extends State<NotificationsModal> {
           ),
         );
         return;
-      case 'riwayat_diri_diperbarui':
-        navigator.pop();
-        navigator.pushNamed(AppRouter.profile);
-        return;
     }
   }
 
@@ -174,8 +174,9 @@ class _NotificationsModalState extends State<NotificationsModal> {
       'pengajuan_diterima' || 'lamaran_diterima' => 'Lamaran Diterima',
       'pengajuan_ditolak' || 'lamaran_ditolak' => 'Lamaran Ditolak',
       'undangan_masuk' || 'undangan_tim' => 'Undangan Gabung Tim',
+      'undangan_diterima' => 'Undangan Diterima',
+      'undangan_ditolak' => 'Undangan Ditolak',
       'respon_undangan' => 'Respon Undangan Tim',
-      'riwayat_diri_diperbarui' => 'Profil Diperbarui',
       _ => 'Pembaruan Tim',
     };
   }
@@ -222,7 +223,7 @@ class _NotificationsModalState extends State<NotificationsModal> {
 
   (IconData, Color, Color) _styleForType(String? type) {
     return switch (type) {
-      'lamaran_diterima' || 'pengajuan_diterima' => (
+      'lamaran_diterima' || 'pengajuan_diterima' || 'undangan_diterima' => (
           Icons.check_circle_rounded,
           AppColors.primaryContainer,
           AppColors.onPrimaryContainer,
@@ -237,15 +238,10 @@ class _NotificationsModalState extends State<NotificationsModal> {
           AppColors.tertiaryContainer,
           AppColors.onTertiaryContainer,
         ),
-      'lamaran_ditolak' || 'pengajuan_ditolak' => (
+      'lamaran_ditolak' || 'pengajuan_ditolak' || 'undangan_ditolak' => (
           Icons.cancel_rounded,
           AppColors.error,
           AppColors.onError,
-        ),
-      'riwayat_diri_diperbarui' => (
-          Icons.person_rounded,
-          AppColors.secondaryContainer,
-          AppColors.onSecondaryContainer,
         ),
       _ => (
           Icons.notifications_rounded,

@@ -80,7 +80,7 @@ Authorization: Bearer <jwt_access_token>
 * **Status Tim:** `'terbuka'`, `'ditutup'`
 * **Jenis Dokumen Pendukung:** `'poster'`, `'panduan'`
 * **Status Pengajuan / Undangan:** `'menunggu'`, `'diterima'`, `'ditolak'`
-* **Jenis Notifikasi:** `'riwayat_diri_diperbarui'`, `'pengajuan_masuk'`, `'pengajuan_diterima'`, `'pengajuan_ditolak'`, `'undangan_masuk'`, `'respon_undangan'`
+* **Jenis Notifikasi:** `'pengajuan_masuk'`, `'pengajuan_diterima'`, `'pengajuan_ditolak'`, `'undangan_masuk'`, `'undangan_diterima'`, `'undangan_ditolak'`
 
 ### 3.3 Struktur Respon Standar
 
@@ -610,10 +610,11 @@ Authorization: Bearer <jwt_access_token>
 * **Request Body:**
 ```json
 {
-  "status_pengajuan": "diterima"
+  "status_pengajuan": "diterima",
+  "catatan_respon": "Selamat bergabung! Silakan cek grup koordinasi tim."
 }
 ```
-*(Nilai valid: `"diterima"` atau `"ditolak"`)*
+*(Nilai valid `status_pengajuan`: `"diterima"` atau `"ditolak"`. Field `catatan_respon` bersifat opsional, maks. 300 karakter, dan disertakan pada pesan notifikasi ke pelamar.)*
 * **Respon Sukses (200 OK):**
 ```json
 {
@@ -809,12 +810,12 @@ Calon anggota membuka menu **Notifikasi** lalu tab **Undangan Masuk** (`Received
 ```
 
 * **Aksi Keputusan:** `PATCH /applications/received-invitations/{id_pengajuan_anggota}/status` (hanya calon anggota yang diundang; tanpa token `401`, bukan penerima undangan `403`)
-* **Request Body:** `{ "status_pengajuan": "diterima" }` (nilai valid: `"diterima"` atau `"ditolak"`)
+* **Request Body:** `{ "status_pengajuan": "diterima", "catatan_respon": "Siap bergabung!" }` *(nilai valid `status_pengajuan`: `"diterima"` atau `"ditolak"`; `catatan_respon` bersifat opsional, maks. 300 karakter)*
 * **Aturan (satu transaksi):**
   * `diterima` dan kuota posisi masih tersedia: calon anggota ditambahkan ke `Anggota_Tim` pada posisi yang ditawarkan, status menjadi `diterima`.
-  * `diterima` tetapi kuota posisi sudah penuh: tetap `200 OK`, status otomatis menjadi `ditolak`, pesan menyebut posisi tersebut, dan calon anggota tidak dimasukkan ke tim.
+  * `diterima` tetapi kuota posisi sudah penuh: tetap `200 OK`, status otomatis menjadi `ditolak`, pesan menyebut posisi tersebut, calon anggota tidak dimasukkan ke tim, dan `catatan_respon` pengguna diabaikan pada notifikasi otomatis.
   * `ditolak`: status menjadi `ditolak`.
-  * Pada kedua keputusan, server membuat notifikasi `respon_undangan` untuk pemilik tim (lihat FR-25).
+  * Pada kedua keputusan, server membuat notifikasi `undangan_diterima` atau `undangan_ditolak` untuk pemilik tim (lihat FR-26), lengkap dengan `catatan_respon` jika diisi.
 * **Respon Sukses (200 OK):**
 ```json
 {
@@ -868,8 +869,9 @@ Notifikasi dibuat otomatis oleh server (tanpa endpoint pembuatan) dan disimpan d
 
 | Pemicu | Penerima | `jenis_notifikasi` | Contoh isi (`pesan_notifikasi`) |
 | :--- | :--- | :--- | :--- |
-| `POST /applications/invite-member` | Calon anggota | `undangan_masuk` | Anda menerima undangan untuk bergabung ke "Inovator Pangan Unand" sebagai Mobile App Developer. |
-| `PATCH .../received-invitations/{id}/status` | Pemilik tim | `respon_undangan` | Fuadi Dhiyaulhaq telah diterima undangan bergabung ke tim "Inovator Pangan Unand" sebagai Mobile App Developer. |
+| `POST /applications/invite-member` | Calon anggota | `undangan_masuk` | Anda menerima undangan untuk bergabung ke tim "Inovator Pangan Unand" sebagai Mobile App Developer. |
+| `PATCH .../received-invitations/{id}/status` *(diterima)* | Pemilik tim | `undangan_diterima` | Kabar baik! Fuadi Dhiyaulhaq menerima undangan bergabung ke tim "Inovator Pangan Unand" untuk posisi Mobile App Developer. |
+| `PATCH .../received-invitations/{id}/status` *(ditolak)* | Pemilik tim | `undangan_ditolak` | Mohon maaf, Fuadi Dhiyaulhaq belum dapat menerima undangan bergabung ke tim "Inovator Pangan Unand" untuk posisi Mobile App Developer. Catatan: "Jadwal sedang padat semester ini." |
 
 Setiap notifikasi menyimpan `id_pengajuan_anggota` dan `status_dibaca` (default `false`). Notifikasi dibaca lewat endpoint bersama berikut. Identitas pengguna diambil dari token JWT (tanpa token: `401`); `id_pengguna` pada query hanya dipakai sebagai cadangan jika token tidak dikirim.
 

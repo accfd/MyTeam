@@ -3,6 +3,7 @@ import '../../../config/app_config.dart';
 import '../../../data/model/invitation_model.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/widgets/clay_decision_note_dialog.dart';
 import '../../core/widgets/clay_widgets.dart';
 import '../../core/widgets/main_header_app_bar.dart';
 import '../../talent_search/widgets/team_detail_view_screen.dart';
@@ -57,107 +58,32 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
     String status,
   ) async {
     final isAccepting = status == 'diterima';
-    final confirmed = await showGeneralDialog<bool>(
+    final note = await showClayDecisionNoteDialog(
       context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Tutup konfirmasi undangan',
-      barrierColor: AppColors.onSurface.withValues(alpha: 0.35),
-      transitionDuration: const Duration(milliseconds: 240),
-      transitionBuilder: (context, animation, _, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-        );
-        return FadeTransition(
-          opacity: animation,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
-            child: child,
-          ),
-        );
-      },
-      pageBuilder: (ctx, _, _) => Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Material(
-            color: Colors.transparent,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
-              child: ClayCard(
-                borderRadius: 28,
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isAccepting
-                            ? AppColors.primaryContainer.withValues(alpha: 0.6)
-                            : AppColors.error.withValues(alpha: 0.2),
-                      ),
-                      child: Clay3DBadgeIcon(
-                        icon: isAccepting
-                            ? Icons.check_circle_rounded
-                            : Icons.cancel_rounded,
-                        isDanger: !isAccepting,
-                        size: 76,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      isAccepting ? 'Terima Undangan?' : 'Tolak Undangan?',
-                      style: AppTextStyles.headlineMd,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      isAccepting
-                          ? 'Kamu akan bergabung sebagai ${invitation.posisiTawaran} di ${invitation.namaTim}.'
-                          : 'Kamu akan menolak undangan sebagai ${invitation.posisiTawaran} di ${invitation.namaTim}.',
-                      style: AppTextStyles.bodyMd.copyWith(
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 22),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ClayButton(
-                            label: 'Batal',
-                            variant: ClayButtonVariant.secondary,
-                            onPressed: () => Navigator.pop(ctx, false),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ClayButton(
-                            label: isAccepting ? 'Ya, Terima' : 'Ya, Tolak',
-                            variant: isAccepting
-                                ? ClayButtonVariant.primary
-                                : ClayButtonVariant.danger,
-                            onPressed: () => Navigator.pop(ctx, true),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      isAccept: isAccepting,
+      icon: isAccepting ? Icons.check_circle_rounded : Icons.cancel_rounded,
+      title: isAccepting ? 'Terima Undangan?' : 'Tolak Undangan?',
+      subtitle: isAccepting
+          ? 'Kamu akan bergabung sebagai ${invitation.posisiTawaran} di ${invitation.namaTim}.'
+          : 'Kamu akan menolak undangan sebagai ${invitation.posisiTawaran} di ${invitation.namaTim}.',
+      noteLabel: isAccepting
+          ? 'Catatan untuk Ketua Tim (Opsional)'
+          : 'Alasan Penolakan (Opsional)',
+      noteHint: isAccepting
+          ? 'Tambahkan catatan untuk ketua tim (opsional)...'
+          : 'Tulis alasan penolakan (opsional), misal: jadwal bentrok...',
+      confirmLabel: isAccepting ? 'Ya, Terima' : 'Ya, Tolak',
+      badgeSize: 76,
+      withHalo: true,
     );
 
-    if (confirmed != true) return;
+    if (note == null) return;
 
     try {
       final msg = await _viewModel.respondInvitation(
         idUndangan: invitation.idUndangan,
         status: status,
+        catatanRespon: note,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

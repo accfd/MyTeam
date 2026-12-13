@@ -16,6 +16,7 @@ abstract interface class TalentRepository {
   Future<Result<void>> respondInvitation({
     required String idPengajuanAnggota,
     required String statusPengajuan,
+    String? catatanRespon,
   });
 }
 
@@ -70,10 +71,18 @@ class TalentRepositoryRemote implements TalentRepository {
   Future<Result<void>> respondInvitation({
     required String idPengajuanAnggota,
     required String statusPengajuan,
+    String? catatanRespon,
   }) async {
+    final trimmedNote = catatanRespon?.trim() ?? '';
     final result = await _apiClient.patch(
       ApiEndpoints.invitationStatus(idPengajuanAnggota),
-      body: {'status_pengajuan': statusPengajuan},
+      body: {
+        'status_pengajuan': statusPengajuan,
+        if (trimmedNote.isNotEmpty)
+          'catatan_respon': trimmedNote.length > 300
+              ? trimmedNote.substring(0, 300)
+              : trimmedNote,
+      },
     );
     if (result is Error<Map<String, dynamic>>) {
       return Result.error(result.error);

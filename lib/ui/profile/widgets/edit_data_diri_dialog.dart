@@ -6,8 +6,10 @@ import '../../../utils/validators.dart';
 import '../../../data/model/data_diri_model.dart';
 
 class EditDataDiriDialog extends StatefulWidget {
+  final String? initialNama;
   final DataDiriModel? dataDiri;
   final Future<bool> Function({
+    String? namaPengguna,
     required String deskripsiSingkat,
     required String kontak,
     required String programStudi,
@@ -17,14 +19,17 @@ class EditDataDiriDialog extends StatefulWidget {
 
   const EditDataDiriDialog({
     super.key,
+    this.initialNama,
     required this.dataDiri,
     required this.onSave,
   });
 
   static Future<void> show(
     BuildContext context, {
+    String? initialNama,
     required DataDiriModel? dataDiri,
     required Future<bool> Function({
+      String? namaPengguna,
       required String deskripsiSingkat,
       required String kontak,
       required String programStudi,
@@ -37,7 +42,11 @@ class EditDataDiriDialog extends StatefulWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.onSurface.withValues(alpha: 0.5),
-      builder: (ctx) => EditDataDiriDialog(dataDiri: dataDiri, onSave: onSave),
+      builder: (ctx) => EditDataDiriDialog(
+        initialNama: initialNama,
+        dataDiri: dataDiri,
+        onSave: onSave,
+      ),
     );
   }
 
@@ -47,6 +56,7 @@ class EditDataDiriDialog extends StatefulWidget {
 
 class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
   final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _namaCtrl;
   late final TextEditingController _bioCtrl;
   late final TextEditingController _kontakCtrl;
   late final TextEditingController _prodiCtrl;
@@ -57,6 +67,7 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
   @override
   void initState() {
     super.initState();
+    _namaCtrl = TextEditingController(text: widget.initialNama ?? '');
     _bioCtrl = TextEditingController(
       text: widget.dataDiri?.deskripsiSingkat ?? '',
     );
@@ -77,6 +88,7 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
 
   @override
   void dispose() {
+    _namaCtrl.dispose();
     _bioCtrl.dispose();
     _kontakCtrl.dispose();
     _prodiCtrl.dispose();
@@ -92,6 +104,7 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
 
     setState(() => _isSaving = true);
     final ok = await widget.onSave(
+      namaPengguna: _namaCtrl.text.trim(),
       deskripsiSingkat: _bioCtrl.text.trim(),
       kontak: _kontakCtrl.text.trim(),
       programStudi: _prodiCtrl.text.trim(),
@@ -187,6 +200,17 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
                     ],
                   ),
                   const SizedBox(height: 18),
+
+                  Text('Nama Lengkap', style: AppTextStyles.labelMd),
+                  const SizedBox(height: 6),
+                  ClayTextField(
+                    controller: _namaCtrl,
+                    hint: 'Contoh: Fuadi Dhiyaulhaq',
+                    prefixIcon: Icons.badge_outlined,
+                    validator: (v) =>
+                        Validators.validateMinLength(v, 'Nama lengkap', 2),
+                  ),
+                  const SizedBox(height: 14),
 
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -39,6 +39,7 @@ class ProfileService {
 
   static Future<bool> updateDataDiri({
     required String idPengguna,
+    String? namaPengguna,
     required String deskripsiSingkat,
     required String kontak,
     required String programStudi,
@@ -49,6 +50,8 @@ class ProfileService {
       ApiEndpoints.dataDiri,
       body: {
         'id_pengguna': idPengguna,
+        if (namaPengguna != null && namaPengguna.trim().isNotEmpty)
+          'nama_pengguna': namaPengguna.trim(),
         'deskripsi_singkat': deskripsiSingkat,
         'kontak': kontak,
         'program_studi': programStudi,

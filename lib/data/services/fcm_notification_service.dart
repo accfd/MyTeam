@@ -310,6 +310,8 @@ class FcmNotificationService {
           ),
         );
         return;
+      case 'undangan_diterima':
+      case 'undangan_ditolak':
       case 'respon_undangan':
         nav.push(
           MaterialPageRoute(
@@ -321,9 +323,6 @@ class FcmNotificationService {
             ),
           ),
         );
-        return;
-      case 'riwayat_diri_diperbarui':
-        nav.pushNamed(AppRouter.profile);
         return;
       case 'detail_tim':
         if (teamId.isNotEmpty) {
