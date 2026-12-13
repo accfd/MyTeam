@@ -80,63 +80,74 @@ class MediaPermissionHelper {
   static Future<String?> showUploadSourceSheet(BuildContext context) {
     return showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(ctx).height * 0.85,
         ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(99),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 14),
+                      decoration: BoxDecoration(
+                        color: AppColors.border,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
                   ),
-                ),
+                  Text(
+                    'Pilih Sumber Dokumen',
+                    style: AppTextStyles.titleMd.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Ambil foto poster dengan kamera, pilih gambar poster dari galeri, atau unggah dokumen PDF panduan (maks. 5 MB).',
+                    style: AppTextStyles.bodySm.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _SourceOptionTile(
+                    icon: Icons.camera_alt_rounded,
+                    title: 'Ambil Foto (Kamera)',
+                    subtitle: 'Foto poster langsung menggunakan kamera',
+                    onTap: () => Navigator.pop(ctx, 'camera_poster'),
+                  ),
+                  const SizedBox(height: 10),
+                  _SourceOptionTile(
+                    icon: Icons.photo_library_rounded,
+                    title: 'Pilih Gambar / Poster (Galeri)',
+                    subtitle: 'Hanya gambar JPG, PNG, atau WEBP (maks. 5 MB)',
+                    onTap: () => Navigator.pop(ctx, 'gallery_poster'),
+                  ),
+                  const SizedBox(height: 10),
+                  _SourceOptionTile(
+                    icon: Icons.picture_as_pdf_rounded,
+                    title: 'Pilih Dokumen PDF (Panduan)',
+                    subtitle: 'Hanya file .pdf yang terverifikasi (maks. 5 MB)',
+                    onTap: () => Navigator.pop(ctx, 'pdf_panduan'),
+                  ),
+                ],
               ),
-              Text(
-                'Pilih Sumber Dokumen',
-                style: AppTextStyles.titleMd.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Ambil foto poster dengan kamera, pilih gambar poster dari galeri, atau unggah dokumen PDF panduan (maks. 5 MB).',
-                style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
-              ),
-              const SizedBox(height: 14),
-              _SourceOptionTile(
-                icon: Icons.camera_alt_rounded,
-                title: 'Ambil Foto (Kamera)',
-                subtitle: 'Foto poster langsung menggunakan kamera',
-                onTap: () => Navigator.pop(ctx, 'camera_poster'),
-              ),
-              const SizedBox(height: 10),
-              _SourceOptionTile(
-                icon: Icons.photo_library_rounded,
-                title: 'Pilih Gambar / Poster (Galeri)',
-                subtitle: 'Hanya gambar JPG, PNG, atau WEBP (maks. 5 MB)',
-                onTap: () => Navigator.pop(ctx, 'gallery_poster'),
-              ),
-              const SizedBox(height: 10),
-              _SourceOptionTile(
-                icon: Icons.picture_as_pdf_rounded,
-                title: 'Pilih Dokumen PDF (Panduan)',
-                subtitle: 'Hanya file .pdf yang terverifikasi (maks. 5 MB)',
-                onTap: () => Navigator.pop(ctx, 'pdf_panduan'),
-              ),
-            ],
+            ),
           ),
         ),
       ),

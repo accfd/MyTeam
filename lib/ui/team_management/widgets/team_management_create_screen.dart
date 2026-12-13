@@ -292,59 +292,71 @@ class _TeamManagementCreateScreenState
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        ClayIconButton(
-                          icon: Icons.arrow_back_rounded,
-                          tooltip: 'Kembali',
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                        const SizedBox(width: 12),
-                        Text('Buat Tim Baru', style: AppTextStyles.headlineMd),
-                      ],
+                    ClayIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      tooltip: 'Kembali',
+                      onPressed: () => Navigator.pop(context),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (_totalDraftsCount > 0)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: GestureDetector(
-                              onTap: _openDraftsModal,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.secondaryContainer,
-                                  borderRadius: BorderRadius.circular(9999),
-                                ),
-                                child: Text(
-                                  'Draf ($_totalDraftsCount)',
-                                  style: AppTextStyles.labelSm.copyWith(
-                                    color: AppColors.onSecondaryContainer,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        TextButton(
-                          onPressed: () => _saveDraft(),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
                           child: Text(
-                            _activeDraftId != null
-                                ? 'Update Draf'
-                                : 'Simpan Draf',
-                            style: AppTextStyles.labelMd.copyWith(
-                              color: AppColors.tertiary,
+                            'Buat Tim Baru',
+                            style: AppTextStyles.headlineMd,
+                            maxLines: 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (_totalDraftsCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: GestureDetector(
+                          onTap: _openDraftsModal,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.secondaryContainer,
+                              borderRadius: BorderRadius.circular(9999),
+                            ),
+                            child: Text(
+                              'Draf ($_totalDraftsCount)',
+                              style: AppTextStyles.labelSm.copyWith(
+                                color: AppColors.onSecondaryContainer,
+                              ),
+                              maxLines: 1,
                             ),
                           ),
                         ),
-                      ],
+                      ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () => _saveDraft(),
+                      child: Text(
+                        _activeDraftId != null ? 'Update Draf' : 'Simpan Draf',
+                        style: AppTextStyles.labelMd.copyWith(
+                          color: AppColors.tertiary,
+                        ),
+                        maxLines: 1,
+                      ),
                     ),
                   ],
                 ),
