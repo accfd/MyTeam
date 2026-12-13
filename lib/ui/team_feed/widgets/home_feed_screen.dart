@@ -16,8 +16,38 @@ import '../../talent_search/widgets/talent_search_screen.dart';
 import '../../team_management/widgets/team_management_screen.dart';
 import 'team_feed_detail_screen.dart';
 
+class HomeTabTarget {
+  final int tabIndex;
+  final int statusSubTab;
+  final String? teamRoleFilter;
+  final String? teamStatusFilter;
+  final String? highlightTeamId;
+  final String? highlightTeamName;
+  final String? highlightInvitationId;
+  final String? highlightApplicationId;
+
+  const HomeTabTarget({
+    required this.tabIndex,
+    this.statusSubTab = 0,
+    this.teamRoleFilter,
+    this.teamStatusFilter,
+    this.highlightTeamId,
+    this.highlightTeamName,
+    this.highlightInvitationId,
+    this.highlightApplicationId,
+  });
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  static final ValueNotifier<HomeTabTarget?> tabNavigationNotifier =
+      ValueNotifier<HomeTabTarget?>(null);
+
+  static void navigateToTab(NavigatorState navigator, HomeTabTarget target) {
+    tabNavigationNotifier.value = target;
+    navigator.popUntil((route) => route.isFirst);
+  }
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -28,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String _token = '';
   String? _foto;
   int _currentTab = 0;
+  HomeTabTarget? _activeTarget;
   int _unreadNotifCount = 0;
   FcmNotificationService? _fcmService;
 
@@ -50,6 +81,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _applyPendingTabNavigation();
+    HomeScreen.tabNavigationNotifier.addListener(_onExternalTabNavigation);
     _initSession();
     _loadUnreadNotif();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -59,6 +92,23 @@ class _HomeScreenState extends State<HomeScreen> {
         _fcmService?.incomingMessageSignal.addListener(_loadUnreadNotif);
       } catch (_) {}
     });
+  }
+
+  void _applyPendingTabNavigation() {
+    final target = HomeScreen.tabNavigationNotifier.value;
+    if (target == null) return;
+    _currentTab = target.tabIndex;
+    _activeTarget = target;
+  }
+
+  void _onExternalTabNavigation() {
+    final target = HomeScreen.tabNavigationNotifier.value;
+    if (target == null || !mounted) return;
+    setState(() {
+      _currentTab = target.tabIndex;
+      _activeTarget = target;
+    });
+    _loadUnreadNotif();
   }
 
   Future<void> _initSession() async {
@@ -143,6 +193,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    HomeScreen.tabNavigationNotifier.removeListener(_onExternalTabNavigation);
     _fcmService?.incomingMessageSignal.removeListener(_loadUnreadNotif);
     _debounceTimer?.cancel();
     _searchCtrl.dispose();
@@ -196,21 +247,41 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       bottomNavigationBar: ClayFloatingNavBar(
         currentIndex: _currentTab,
-        onTap: (index) => setState(() => _currentTab = index),
+        onTap: (index) => setState(() {
+          _currentTab = index;
+          _activeTarget = null;
+          HomeScreen.tabNavigationNotifier.value = null;
+        }),
       ),
     );
   }
 
   Widget _buildBody() {
+    final target = _activeTarget;
     switch (_currentTab) {
       case 0:
         return _buildFeedBody();
       case 1:
         return const TalentSearchScreen();
       case 2:
-        return const TeamManagementScreen(showAppBar: true);
+        return TeamManagementScreen(
+          showAppBar: true,
+          initialRoleFilter: target?.tabIndex == 2 ? target?.teamRoleFilter : null,
+          initialStatusFilter:
+              target?.tabIndex == 2 ? target?.teamStatusFilter : null,
+          highlightTeamId: target?.tabIndex == 2 ? target?.highlightTeamId : null,
+          highlightApplicationId:
+              target?.tabIndex == 2 ? target?.highlightApplicationId : null,
+        );
       case 3:
-        return const StatusHubScreen();
+        return StatusHubScreen(
+          initialSubTab: target?.tabIndex == 3 ? target!.statusSubTab : 0,
+          highlightTeamId: target?.tabIndex == 3 ? target?.highlightTeamId : null,
+          highlightTeamName:
+              target?.tabIndex == 3 ? target?.highlightTeamName : null,
+          highlightInvitationId:
+              target?.tabIndex == 3 ? target?.highlightInvitationId : null,
+        );
       case 4:
         return const ProfileScreen(showAppBar: true);
       default:

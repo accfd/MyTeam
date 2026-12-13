@@ -11,6 +11,7 @@ class TeamCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onDelete;
   final VoidCallback? onEdit;
+  final bool isHighlighted;
 
   const TeamCard({
     super.key,
@@ -18,6 +19,7 @@ class TeamCard extends StatelessWidget {
     required this.onTap,
     this.onDelete,
     this.onEdit,
+    this.isHighlighted = false,
   });
 
   String _resolveImageUrl(String pathFile) {
@@ -212,6 +214,7 @@ class TeamCard extends StatelessWidget {
           onTap: onTap,
           padding: EdgeInsets.all(isCompact ? 10 : 16),
           borderRadius: isCompact ? 22 : 28,
+          borderColor: isHighlighted ? AppColors.primary : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,

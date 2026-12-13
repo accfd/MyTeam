@@ -48,6 +48,22 @@ class _StatusHubScreenState extends State<StatusHubScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant StatusHubScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final subTabChanged = widget.initialSubTab != oldWidget.initialSubTab;
+    final highlightChanged =
+        widget.highlightInvitationId != oldWidget.highlightInvitationId ||
+            widget.highlightTeamId != oldWidget.highlightTeamId ||
+            widget.highlightTeamName != oldWidget.highlightTeamName;
+    if (subTabChanged || highlightChanged) {
+      setState(() {
+        _activeSegment = widget.initialSubTab.clamp(0, 1);
+      });
+      _viewModel.loadAll();
+    }
+  }
+
+  @override
   void dispose() {
     _viewModel.dispose();
     super.dispose();

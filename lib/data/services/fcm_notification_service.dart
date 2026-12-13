@@ -5,10 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../firebase_options.dart';
 import '../../routing/app_router.dart';
-import '../../ui/core/theme/app_colors.dart';
 import '../../ui/notifications/widgets/notifications_modal.dart';
-import '../../ui/status/widgets/status_hub_screen.dart';
-import '../../ui/team_feed/widgets/my_applications_screen.dart';
+import '../../ui/team_feed/widgets/home_feed_screen.dart';
 import '../../ui/team_feed/widgets/team_applications_screen.dart';
 import '../../ui/team_feed/widgets/team_feed_detail_screen.dart';
 import '../../utils/app_logger.dart';
@@ -204,11 +202,12 @@ class FcmNotificationService {
     }
   }
 
-  void _handleForegroundMessage(RemoteMessage message) {
+  Future<void> _handleForegroundMessage(RemoteMessage message) async {
     incomingMessageSignal.value++;
 
-    final context = navigatorKey.currentContext;
-    if (context == null) return;
+    // Untuk payload interactive=true, MyTeamFcmActionReceiver.kt sudah menampilkan
+    // notifikasi interaktif (Terima/Tolak) di bar atas HP secara langsung.
+    if (message.data['interactive']?.toString() == 'true') return;
 
     final title = message.notification?.title ??
         message.data['title']?.toString() ??
@@ -217,43 +216,23 @@ class FcmNotificationService {
         message.data['body']?.toString() ??
         'Ada pembaruan terbaru pada tim Anda.';
 
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    if (messenger == null) return;
-
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.primaryDark,
-          duration: const Duration(seconds: 5),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                body,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white, fontSize: 12),
-              ),
-            ],
-          ),
-          action: SnackBarAction(
-            label: 'Lihat',
-            textColor: const Color(0xFFA7F3D0),
-            onPressed: () => _handleMessageNavigation(message),
-          ),
-        ),
+    try {
+      await _interactiveChannel.invokeMethod('showForegroundNotification', {
+        'title': title,
+        'body': body,
+        'type': message.data['type']?.toString() ?? '',
+        'team_id': message.data['team_id']?.toString() ?? '',
+        'team_name': message.data['team_name']?.toString() ?? '',
+        'application_id': message.data['application_id']?.toString() ?? '',
+        'invitation_id': message.data['invitation_id']?.toString() ?? '',
+      });
+    } catch (e) {
+      AppLogger.log(
+        'Gagal menampilkan heads-up notification foreground',
+        module: 'fcm',
+        error: e,
       );
+    }
   }
 
   void _handleMessageNavigation(RemoteMessage message) {
@@ -264,6 +243,8 @@ class FcmNotificationService {
     final type = data['type']?.toString().trim() ?? '';
     final teamId = data['team_id']?.toString().trim() ?? '';
     final teamName = data['team_name']?.toString().trim();
+    final applicationId = data['application_id']?.toString().trim();
+    final invitationId = data['invitation_id']?.toString().trim();
 
     switch (type) {
       case 'pengajuan_masuk':
@@ -283,44 +264,51 @@ class FcmNotificationService {
       case 'lamaran_diterima':
       case 'pengajuan_ditolak':
       case 'lamaran_ditolak':
-        final expectedStatus =
-            (type == 'pengajuan_diterima' || type == 'lamaran_diterima')
-                ? 'diterima'
-                : 'ditolak';
-        nav.push(
-          MaterialPageRoute(
-            builder: (_) => MyApplicationsScreen(
-              highlightTeamId: teamId.isNotEmpty ? teamId : null,
-              highlightTeamName: teamName,
-              highlightStatus: expectedStatus,
-            ),
+        HomeScreen.navigateToTab(
+          nav,
+          HomeTabTarget(
+            tabIndex: 2,
+            teamRoleFilter: 'Diikuti',
+            teamStatusFilter: 'Semua',
+            highlightTeamId: teamId.isNotEmpty ? teamId : null,
+            highlightTeamName: teamName,
+            highlightApplicationId:
+                (applicationId != null && applicationId.isNotEmpty)
+                    ? applicationId
+                    : null,
           ),
         );
         return;
       case 'undangan_masuk':
       case 'undangan_tim':
-        nav.push(
-          MaterialPageRoute(
-            builder: (_) => StatusHubScreen(
-              initialSubTab: 1,
-              standalone: true,
-              highlightTeamId: teamId.isNotEmpty ? teamId : null,
-              highlightTeamName: teamName,
-            ),
+        HomeScreen.navigateToTab(
+          nav,
+          HomeTabTarget(
+            tabIndex: 3,
+            statusSubTab: 1,
+            highlightTeamId: teamId.isNotEmpty ? teamId : null,
+            highlightTeamName: teamName,
+            highlightInvitationId:
+                (invitationId != null && invitationId.isNotEmpty)
+                    ? invitationId
+                    : null,
           ),
         );
         return;
       case 'undangan_diterima':
       case 'undangan_ditolak':
       case 'respon_undangan':
-        nav.push(
-          MaterialPageRoute(
-            builder: (_) => StatusHubScreen(
-              initialSubTab: 0,
-              standalone: true,
-              highlightTeamId: teamId.isNotEmpty ? teamId : null,
-              highlightTeamName: teamName,
-            ),
+        HomeScreen.navigateToTab(
+          nav,
+          HomeTabTarget(
+            tabIndex: 3,
+            statusSubTab: 0,
+            highlightTeamId: teamId.isNotEmpty ? teamId : null,
+            highlightTeamName: teamName,
+            highlightInvitationId:
+                (invitationId != null && invitationId.isNotEmpty)
+                    ? invitationId
+                    : null,
           ),
         );
         return;

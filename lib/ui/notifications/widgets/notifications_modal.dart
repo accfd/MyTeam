@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
-import '../../../data/services/fcm_notification_service.dart';
 import '../../../data/services/team_feed_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/widgets/clay_widgets.dart';
-import '../../status/widgets/status_hub_screen.dart';
-import '../../team_feed/widgets/my_applications_screen.dart';
+import '../../team_feed/widgets/home_feed_screen.dart';
 import '../../team_feed/widgets/team_applications_screen.dart';
 
 class NotificationsModal extends StatefulWidget {
@@ -118,50 +114,41 @@ class _NotificationsModalState extends State<NotificationsModal> {
       case 'lamaran_diterima':
       case 'pengajuan_ditolak':
       case 'lamaran_ditolak':
-        final expectedStatus =
-            (type == 'pengajuan_diterima' || type == 'lamaran_diterima')
-                ? 'diterima'
-                : 'ditolak';
-        navigator.pop();
-        navigator.push(
-          MaterialPageRoute(
-            builder: (_) => MyApplicationsScreen(
-              highlightApplicationId: idPengajuanTim,
-              highlightTeamId: idTim,
-              highlightTeamName: namaTim,
-              highlightStatus: expectedStatus,
-            ),
+        HomeScreen.navigateToTab(
+          navigator,
+          HomeTabTarget(
+            tabIndex: 2,
+            teamRoleFilter: 'Diikuti',
+            teamStatusFilter: 'Semua',
+            highlightTeamId: idTim,
+            highlightApplicationId: idPengajuanTim,
           ),
         );
         return;
       case 'undangan_masuk':
       case 'undangan_tim':
-        navigator.pop();
-        navigator.push(
-          MaterialPageRoute(
-            builder: (_) => StatusHubScreen(
-              initialSubTab: 1,
-              standalone: true,
-              highlightTeamId: idTim,
-              highlightTeamName: namaTim,
-              highlightInvitationId: idPengajuanAnggota,
-            ),
+        HomeScreen.navigateToTab(
+          navigator,
+          HomeTabTarget(
+            tabIndex: 3,
+            statusSubTab: 1,
+            highlightTeamId: idTim,
+            highlightTeamName: namaTim,
+            highlightInvitationId: idPengajuanAnggota,
           ),
         );
         return;
       case 'undangan_diterima':
       case 'undangan_ditolak':
       case 'respon_undangan':
-        navigator.pop();
-        navigator.push(
-          MaterialPageRoute(
-            builder: (_) => StatusHubScreen(
-              initialSubTab: 0,
-              standalone: true,
-              highlightTeamId: idTim,
-              highlightTeamName: namaTim,
-              highlightInvitationId: idPengajuanAnggota,
-            ),
+        HomeScreen.navigateToTab(
+          navigator,
+          HomeTabTarget(
+            tabIndex: 3,
+            statusSubTab: 0,
+            highlightTeamId: idTim,
+            highlightTeamName: namaTim,
+            highlightInvitationId: idPengajuanAnggota,
           ),
         );
         return;
@@ -296,7 +283,6 @@ class _NotificationsModalState extends State<NotificationsModal> {
             const SizedBox(height: 16),
 
             Flexible(child: _buildBody()),
-            _buildCompactFcmTokenBar(context),
           ],
         ),
       ),
@@ -483,58 +469,4 @@ class _NotificationsModalState extends State<NotificationsModal> {
     );
   }
 
-  Widget _buildCompactFcmTokenBar(BuildContext context) {
-    FcmNotificationService? fcmService;
-    try {
-      fcmService = context.read<FcmNotificationService?>();
-    } catch (_) {
-      fcmService = null;
-    }
-    if (fcmService == null) return const SizedBox.shrink();
-
-    return ValueListenableBuilder<String?>(
-      valueListenable: fcmService.installationId,
-      builder: (context, fid, _) {
-        if (fid == null || fid.isEmpty) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: GestureDetector(
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: fid));
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('FCM Installation ID disalin.')),
-              );
-            },
-            child: ClayInsetBox(
-              borderRadius: 16,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.key_rounded,
-                    size: 14,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'FID: $fid',
-                      style: AppTextStyles.labelSm,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const Icon(
-                    Icons.copy_rounded,
-                    size: 14,
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
 }

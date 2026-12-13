@@ -17,7 +17,19 @@ import 'team_management_detail_screen.dart';
 
 class TeamManagementScreen extends StatefulWidget {
   final bool showAppBar;
-  const TeamManagementScreen({super.key, this.showAppBar = true});
+  final String? initialRoleFilter;
+  final String? initialStatusFilter;
+  final String? highlightTeamId;
+  final String? highlightApplicationId;
+
+  const TeamManagementScreen({
+    super.key,
+    this.showAppBar = true,
+    this.initialRoleFilter,
+    this.initialStatusFilter,
+    this.highlightTeamId,
+    this.highlightApplicationId,
+  });
 
   @override
   State<TeamManagementScreen> createState() => _TeamManagementScreenState();
@@ -36,12 +48,44 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialRoleFilter != null &&
+        (widget.initialRoleFilter == 'Dibuat' ||
+            widget.initialRoleFilter == 'Diikuti')) {
+      _selectedRoleFilter = widget.initialRoleFilter!;
+    }
+    if (widget.initialStatusFilter != null &&
+        _statusFilters.contains(widget.initialStatusFilter)) {
+      _appStatusFilter = widget.initialStatusFilter!;
+    }
     _checkDraft();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _loadAllData();
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant TeamManagementScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final roleChanged = widget.initialRoleFilter != null &&
+        widget.initialRoleFilter != oldWidget.initialRoleFilter &&
+        (widget.initialRoleFilter == 'Dibuat' ||
+            widget.initialRoleFilter == 'Diikuti');
+    final statusChanged = widget.initialStatusFilter != null &&
+        widget.initialStatusFilter != oldWidget.initialStatusFilter &&
+        _statusFilters.contains(widget.initialStatusFilter);
+    final highlightChanged =
+        widget.highlightTeamId != oldWidget.highlightTeamId ||
+            widget.highlightApplicationId != oldWidget.highlightApplicationId;
+
+    if (roleChanged || statusChanged || highlightChanged) {
+      setState(() {
+        if (roleChanged) _selectedRoleFilter = widget.initialRoleFilter!;
+        if (statusChanged) _appStatusFilter = widget.initialStatusFilter!;
+      });
+      _loadAllData();
+    }
   }
 
   Future<void> _loadAllData() async {
@@ -661,15 +705,20 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                   ],
                 ),
               ),
-              ...joinedTeams.map(
-                (team) => Padding(
+              ...joinedTeams.map((team) {
+                final hTeam = widget.highlightTeamId?.trim();
+                final isMatch = hTeam != null &&
+                    hTeam.isNotEmpty &&
+                    team.idTim.trim() == hTeam;
+                return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: TeamCard(
                     team: team,
+                    isHighlighted: isMatch,
                     onTap: () => _navigateToDetail(team.idTim),
                   ),
-                ),
-              ),
+                );
+              }),
             ],
             if (filteredApps.isNotEmpty) ...[
               if (showJoinedTeams) const SizedBox(height: 6),
@@ -682,7 +731,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
                   ),
                 ),
               ),
-              ...filteredApps.map(
+              ..._orderedHighlightedApps(filteredApps).map(
                 (app) => Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _buildMyApplicationStatusCard(app),
@@ -695,7 +744,33 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
     );
   }
 
+  bool _isApplicationHighlighted(MyApplicationModel app) {
+    final hAppId = widget.highlightApplicationId?.trim();
+    if (hAppId != null &&
+        hAppId.isNotEmpty &&
+        app.idPengajuanBergabungTim == hAppId) {
+      return true;
+    }
+    final hTeamId = widget.highlightTeamId?.trim();
+    if (hTeamId != null && hTeamId.isNotEmpty && app.idTim == hTeamId) {
+      return true;
+    }
+    return false;
+  }
+
+  List<MyApplicationModel> _orderedHighlightedApps(
+    List<MyApplicationModel> list,
+  ) {
+    final idx = list.indexWhere(_isApplicationHighlighted);
+    if (idx <= 0) return list;
+    final copy = List<MyApplicationModel>.from(list);
+    final match = copy.removeAt(idx);
+    copy.insert(0, match);
+    return copy;
+  }
+
   Widget _buildMyApplicationStatusCard(MyApplicationModel app) {
+    final isHighlighted = _isApplicationHighlighted(app);
     final Color badgeBg;
     final Color badgeFg;
     final IconData badgeIcon;
@@ -721,6 +796,7 @@ class _TeamManagementScreenState extends State<TeamManagementScreen> {
     return ClayCard(
       borderRadius: 24,
       padding: const EdgeInsets.all(16),
+      borderColor: isHighlighted ? AppColors.primary : null,
       onTap: () {
         Navigator.push(
           context,
