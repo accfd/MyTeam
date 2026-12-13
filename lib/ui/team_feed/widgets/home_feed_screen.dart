@@ -775,9 +775,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            '${team.totalPosisiTerbuka} posisi tersisa',
+                            team.totalPosisiTerbuka > 0
+                                ? '${team.totalPosisiTerbuka} posisi tersisa'
+                                : 'Posisi terpenuhi',
                             style: AppTextStyles.labelSm.copyWith(
-                              color: AppColors.primary,
+                              color: team.totalPosisiTerbuka > 0
+                                  ? AppColors.primary
+                                  : AppColors.onSurfaceVariant,
                               fontWeight: FontWeight.w600,
                             ),
                             maxLines: 1,

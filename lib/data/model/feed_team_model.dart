@@ -4,6 +4,7 @@ class KebutuhanModel {
   final String posisi;
   final String keahlian;
   final int jumlah;
+  final int jumlahTerisi;
 
   const KebutuhanModel({
     required this.idKebutuhan,
@@ -11,6 +12,7 @@ class KebutuhanModel {
     required this.posisi,
     required this.keahlian,
     required this.jumlah,
+    this.jumlahTerisi = 0,
   });
 
   factory KebutuhanModel.fromJson(Map<String, dynamic> j) => KebutuhanModel(
@@ -19,7 +21,10 @@ class KebutuhanModel {
         posisi: j['posisi_dibutuhkan'] as String? ?? '',
         keahlian: j['keahlian_dibutuhkan'] as String? ?? '',
         jumlah: (j['jumlah_anggota_dibutuhkan'] as num?)?.toInt() ?? 1,
+        jumlahTerisi: (j['jumlah_terisi'] as num?)?.toInt() ?? 0,
       );
+
+  int get sisa => (jumlah - jumlahTerisi).clamp(0, jumlah);
 
   List<String> get keahlianList =>
       keahlian.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
@@ -141,8 +146,21 @@ class FeedTeamModel {
     );
   }
 
-  int get totalPosisiTerbuka =>
+  int get totalKebutuhan =>
       kebutuhanTim.fold(0, (sum, k) => sum + k.jumlah);
+
+  int get totalPosisiTerbuka {
+    if (statusTim.toLowerCase() == 'ditutup') return 0;
+    final total = totalKebutuhan;
+    if (total <= 0) return 0;
+
+    final hasPerPositionFilled = kebutuhanTim.any((k) => k.jumlahTerisi > 0);
+    if (hasPerPositionFilled) {
+      return kebutuhanTim.fold(0, (sum, k) => sum + k.sisa);
+    }
+
+    return (total - totalAnggotaSaatIni).clamp(0, total);
+  }
 
   String? get posterUrl {
     for (final d in dokumenPendukung) {

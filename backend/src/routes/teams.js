@@ -320,11 +320,11 @@ router.get('/feed', async (req, res) => {
       const [
         [allKebutuhan],
         [allDokumen],
-        [allCounts]
+        [allMembers]
       ] = await Promise.all([
         db.query(`SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim IN (${ph})`, teamIds),
         db.query(`SELECT ${DOKUMEN_COLS} FROM Dokumen_Pendukung WHERE id_tim IN (${ph}) ORDER BY urutan ASC`, teamIds),
-        db.query(`SELECT id_tim, COUNT(*) AS total FROM Anggota_Tim WHERE id_tim IN (${ph}) GROUP BY id_tim`, teamIds)
+        db.query(`SELECT id_tim, posisi FROM Anggota_Tim WHERE id_tim IN (${ph})`, teamIds)
       ]);
 
       const kebutuhanMap = new Map();
@@ -340,8 +340,11 @@ router.get('/feed', async (req, res) => {
       }
 
       const countMap = new Map();
-      for (const row of allCounts) {
-        countMap.set(row.id_tim, Number(row.total) || 0);
+      const posCountMap = new Map();
+      for (const row of allMembers) {
+        countMap.set(row.id_tim, (countMap.get(row.id_tim) || 0) + 1);
+        const posKey = `${row.id_tim}::${String(row.posisi || '').trim().toLowerCase()}`;
+        posCountMap.set(posKey, (posCountMap.get(posKey) || 0) + 1);
       }
 
       for (const team of teams) {
@@ -350,7 +353,14 @@ router.get('/feed', async (req, res) => {
           nama_pengguna: team.nama_pengguna,
           foto_profil: team.foto_profil
         };
-        team.kebutuhan_tim = kebutuhanMap.get(team.id_tim) || [];
+        const teamKebutuhan = (kebutuhanMap.get(team.id_tim) || []).map((k) => {
+          const posKey = `${team.id_tim}::${String(k.posisi_dibutuhkan || '').trim().toLowerCase()}`;
+          return {
+            ...k,
+            jumlah_terisi: posCountMap.get(posKey) || 0
+          };
+        });
+        team.kebutuhan_tim = teamKebutuhan;
         team.dokumen_pendukung = dokumenMap.get(team.id_tim) || [];
         team.total_anggota_saat_ini = countMap.get(team.id_tim) || 0;
       }
