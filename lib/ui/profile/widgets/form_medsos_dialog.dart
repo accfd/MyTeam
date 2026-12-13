@@ -64,8 +64,15 @@ class _FormMedsosDialogState extends State<FormMedsosDialog> {
     super.dispose();
   }
 
+  bool get _hasChanges {
+    final existing = widget.item;
+    if (existing == null) return true;
+    return _namaCtrl.text.trim() != existing.namaMediaSosial.trim() ||
+        _linkCtrl.text.trim() != existing.linkMediaSosial.trim();
+  }
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_hasChanges || !_formKey.currentState!.validate()) return;
 
     setState(() => _isSaving = true);
     final ok = await widget.onSave(
@@ -211,11 +218,17 @@ class _FormMedsosDialogState extends State<FormMedsosDialog> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: ClayButton(
-                        label: 'Simpan',
-                        icon: Icons.check_circle_rounded,
-                        isLoading: _isSaving,
-                        onPressed: _isSaving ? null : _submit,
+                      child: ListenableBuilder(
+                        listenable: Listenable.merge([_namaCtrl, _linkCtrl]),
+                        builder: (context, _) {
+                          final canSubmit = !_isSaving && _hasChanges;
+                          return ClayButton(
+                            label: 'Simpan',
+                            icon: Icons.check_circle_rounded,
+                            isLoading: _isSaving,
+                            onPressed: canSubmit ? _submit : null,
+                          );
+                        },
                       ),
                     ),
                   ],

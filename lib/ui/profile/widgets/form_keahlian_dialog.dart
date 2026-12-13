@@ -65,8 +65,15 @@ class _FormKeahlianDialogState extends State<FormKeahlianDialog> {
     super.dispose();
   }
 
+  bool get _hasChanges {
+    final existing = widget.item;
+    if (existing == null) return true;
+    return _keahlianCtrl.text.trim() != existing.keahlian.trim() ||
+        _descCtrl.text.trim() != existing.deskripsiKeahlian.trim();
+  }
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_hasChanges || !_formKey.currentState!.validate()) return;
 
     setState(() => _isSaving = true);
     final ok = await widget.onSave(
@@ -226,11 +233,17 @@ class _FormKeahlianDialogState extends State<FormKeahlianDialog> {
                   ),
                   const SizedBox(height: 20),
 
-                  ClayButton(
-                    label: 'Simpan Keahlian',
-                    icon: Icons.check_circle_rounded,
-                    isLoading: _isSaving,
-                    onPressed: _isSaving ? null : _submit,
+                  ListenableBuilder(
+                    listenable: Listenable.merge([_keahlianCtrl, _descCtrl]),
+                    builder: (context, _) {
+                      final canSubmit = !_isSaving && _hasChanges;
+                      return ClayButton(
+                        label: 'Simpan Keahlian',
+                        icon: Icons.check_circle_rounded,
+                        isLoading: _isSaving,
+                        onPressed: canSubmit ? _submit : null,
+                      );
+                    },
                   ),
                 ],
               ),

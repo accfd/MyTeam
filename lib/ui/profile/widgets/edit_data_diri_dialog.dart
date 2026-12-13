@@ -97,8 +97,26 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
     super.dispose();
   }
 
+  bool get _hasChanges {
+    final existing = widget.dataDiri;
+    if (existing == null) return true;
+
+    if (_namaCtrl.text.trim() != (widget.initialNama ?? '').trim()) return true;
+    if (_bioCtrl.text.trim() != existing.deskripsiSingkat.trim()) return true;
+    if (_kontakCtrl.text.trim() != existing.kontak.trim()) return true;
+    if (_prodiCtrl.text.trim() != existing.programStudi.trim()) return true;
+    if (_fakultasCtrl.text.trim() != existing.fakultas.trim()) return true;
+
+    final parsedIpk =
+        double.tryParse(_ipkCtrl.text.trim().replaceAll(',', '.'));
+    if (parsedIpk == null) return true;
+    if ((parsedIpk - existing.ipk).abs() > 0.001) return true;
+
+    return false;
+  }
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_hasChanges || !_formKey.currentState!.validate()) return;
 
     final parsedIpk = double.parse(_ipkCtrl.text.trim());
 
@@ -282,11 +300,24 @@ class _EditDataDiriDialogState extends State<EditDataDiriDialog> {
                   ),
                   const SizedBox(height: 20),
 
-                  ClayButton(
-                    label: 'Simpan Perubahan',
-                    icon: Icons.check_circle_rounded,
-                    isLoading: _isSaving,
-                    onPressed: _isSaving ? null : _submit,
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      _namaCtrl,
+                      _bioCtrl,
+                      _kontakCtrl,
+                      _prodiCtrl,
+                      _fakultasCtrl,
+                      _ipkCtrl,
+                    ]),
+                    builder: (context, _) {
+                      final canSubmit = !_isSaving && _hasChanges;
+                      return ClayButton(
+                        label: 'Simpan Perubahan',
+                        icon: Icons.check_circle_rounded,
+                        isLoading: _isSaving,
+                        onPressed: canSubmit ? _submit : null,
+                      );
+                    },
                   ),
                 ],
               ),

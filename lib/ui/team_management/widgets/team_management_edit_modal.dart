@@ -49,6 +49,7 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
   late final TextEditingController _namaKegiatanCtrl;
   late final TextEditingController _deskripsiCtrl;
   late List<KebutuhanTimModel> _kebutuhan;
+  late final List<KebutuhanTimModel> _initialKebutuhan;
   late String _statusTim;
 
   final List<PlatformUploadFile> _newDokumenFiles = [];
@@ -74,6 +75,7 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
               ),
             ],
     );
+    _initialKebutuhan = List.from(_kebutuhan);
     _statusTim = t.statusTim;
     _existingDokumen = List.from(t.dokumenPendukung);
   }
@@ -93,8 +95,30 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
     }
   }
 
+  bool get _hasChanges {
+    final t = widget.team;
+    if (_namaTimCtrl.text.trim() != t.namaTim.trim()) return true;
+    if (_namaKegiatanCtrl.text.trim() != t.namaKegiatan.trim()) return true;
+    if (_deskripsiCtrl.text.trim() != t.deskripsi.trim()) return true;
+    if (_statusTim.toLowerCase() != t.statusTim.toLowerCase()) return true;
+    if (_newDokumenFiles.isNotEmpty || _deletedDokumenIds.isNotEmpty) {
+      return true;
+    }
+    if (_kebutuhan.length != _initialKebutuhan.length) return true;
+    for (var i = 0; i < _kebutuhan.length; i++) {
+      final curr = _kebutuhan[i];
+      final init = _initialKebutuhan[i];
+      if (curr.posisiDibutuhkan.trim() != init.posisiDibutuhkan.trim() ||
+          curr.keahlianDibutuhkan.trim() != init.keahlianDibutuhkan.trim() ||
+          curr.jumlahAnggotaDibutuhkan != init.jumlahAnggotaDibutuhkan) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   Future<void> _handleUpdate() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_hasChanges || !_formKey.currentState!.validate()) return;
 
     final invalidItem = _kebutuhan.indexWhere(
       (k) =>
@@ -515,13 +539,21 @@ class _TeamManagementEditModalState extends State<TeamManagementEditModal> {
                     ),
                   ),
                   child: ListenableBuilder(
-                    listenable: widget.viewModel,
-                    builder: (context, _) => ClayButton(
-                      label: 'Simpan Perubahan',
-                      isLoading: widget.viewModel.isSaving,
-                      onPressed:
-                          widget.viewModel.isSaving ? null : _handleUpdate,
-                    ),
+                    listenable: Listenable.merge([
+                      widget.viewModel,
+                      _namaTimCtrl,
+                      _namaKegiatanCtrl,
+                      _deskripsiCtrl,
+                    ]),
+                    builder: (context, _) {
+                      final canSubmit =
+                          !widget.viewModel.isSaving && _hasChanges;
+                      return ClayButton(
+                        label: 'Simpan Perubahan',
+                        isLoading: widget.viewModel.isSaving,
+                        onPressed: canSubmit ? _handleUpdate : null,
+                      );
+                    },
                   ),
                 ),
               ],

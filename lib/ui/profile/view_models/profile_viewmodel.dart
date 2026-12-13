@@ -70,6 +70,20 @@ class ProfileViewModel extends ChangeNotifier {
     required String fakultas,
     required double ipk,
   }) async {
+    final existingDiri = _profile?.dataDiri;
+    if (existingDiri != null) {
+      final namaUnchanged = namaPengguna == null ||
+          namaPengguna.trim() ==
+              (_profile?.pengguna.namaPengguna ?? '').trim();
+      final diriUnchanged =
+          deskripsiSingkat.trim() == existingDiri.deskripsiSingkat.trim() &&
+              kontak.trim() == existingDiri.kontak.trim() &&
+              programStudi.trim() == existingDiri.programStudi.trim() &&
+              fakultas.trim() == existingDiri.fakultas.trim() &&
+              (ipk - existingDiri.ipk).abs() <= 0.001;
+      if (namaUnchanged && diriUnchanged) return true;
+    }
+
     final success = await ProfileService.updateDataDiri(
       idPengguna: _currentUserId,
       namaPengguna: namaPengguna,
@@ -131,6 +145,15 @@ class ProfileViewModel extends ChangeNotifier {
   }
 
   Future<bool> updateMediaSosial(String id, String nama, String link) async {
+    final existing = _profile?.mediaSosial
+        .where((m) => m.idMediaSosial == id)
+        .firstOrNull;
+    if (existing != null &&
+        existing.namaMediaSosial.trim() == nama.trim() &&
+        existing.linkMediaSosial.trim() == link.trim()) {
+      return true;
+    }
+
     final success = await ProfileService.updateMediaSosial(
       idMediaSosial: id,
       namaMediaSosial: nama,
@@ -157,6 +180,14 @@ class ProfileViewModel extends ChangeNotifier {
   }
 
   Future<bool> updateMinat(String id, String minat, String desc) async {
+    final existing =
+        _profile?.minat.where((m) => m.idMinat == id).firstOrNull;
+    if (existing != null &&
+        existing.minat.trim() == minat.trim() &&
+        existing.deskripsiMinat.trim() == desc.trim()) {
+      return true;
+    }
+
     final success = await ProfileService.updateMinat(
       idMinat: id,
       minat: minat,
@@ -183,6 +214,14 @@ class ProfileViewModel extends ChangeNotifier {
   }
 
   Future<bool> updateKeahlian(String id, String keahlian, String desc) async {
+    final existing =
+        _profile?.keahlian.where((k) => k.idKeahlian == id).firstOrNull;
+    if (existing != null &&
+        existing.keahlian.trim() == keahlian.trim() &&
+        existing.deskripsiKeahlian.trim() == desc.trim()) {
+      return true;
+    }
+
     final success = await ProfileService.updateKeahlian(
       idKeahlian: id,
       keahlian: keahlian,
@@ -211,6 +250,16 @@ class ProfileViewModel extends ChangeNotifier {
   }
 
   Future<bool> updatePengalaman(String id, String kegiatan, String peran, int tahun, String desc) async {
+    final existing =
+        _profile?.pengalaman.where((e) => e.idPengalaman == id).firstOrNull;
+    if (existing != null &&
+        existing.namaKegiatan.trim() == kegiatan.trim() &&
+        existing.peran.trim() == peran.trim() &&
+        existing.tahun == tahun &&
+        existing.deskripsiPengalaman.trim() == desc.trim()) {
+      return true;
+    }
+
     final success = await ProfileService.updatePengalaman(
       idPengalaman: id,
       namaKegiatan: kegiatan,

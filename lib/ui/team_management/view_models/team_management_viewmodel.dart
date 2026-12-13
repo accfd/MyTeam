@@ -102,6 +102,22 @@ class TeamManagementViewModel extends ChangeNotifier {
     List<PlatformUploadFile>? dokumenFiles,
     List<String>? deletedDokumenIds,
   }) async {
+    final existing = (_selectedTeam?.idTim == idTim ? _selectedTeam : null) ??
+        _myTeams.where((t) => t.idTim == idTim).firstOrNull;
+    if (existing != null &&
+        (dokumenFiles == null || dokumenFiles.isEmpty) &&
+        (deletedDokumenIds == null || deletedDokumenIds.isEmpty) &&
+        _isTeamPayloadUnchanged(
+          existing: existing,
+          namaTim: namaTim,
+          namaKegiatan: namaKegiatan,
+          deskripsi: deskripsi,
+          statusTim: statusTim,
+          kebutuhan: kebutuhan,
+        )) {
+      return true;
+    }
+
     _setSaving(true);
     try {
       final updated = await TeamManagementService.updateTeam(
@@ -161,6 +177,33 @@ class TeamManagementViewModel extends ChangeNotifier {
     _isSaving = value;
     if (value) _saveError = null;
     notifyListeners();
+  }
+
+  bool _isTeamPayloadUnchanged({
+    required TeamModel existing,
+    required String namaTim,
+    required String namaKegiatan,
+    required String deskripsi,
+    required String statusTim,
+    required List<KebutuhanTimModel> kebutuhan,
+  }) {
+    if (namaTim.trim() != existing.namaTim.trim() ||
+        namaKegiatan.trim() != existing.namaKegiatan.trim() ||
+        deskripsi.trim() != existing.deskripsi.trim() ||
+        statusTim.toLowerCase() != existing.statusTim.toLowerCase()) {
+      return false;
+    }
+    if (kebutuhan.length != existing.kebutuhanTim.length) return false;
+    for (var i = 0; i < kebutuhan.length; i++) {
+      final a = kebutuhan[i];
+      final b = existing.kebutuhanTim[i];
+      if (a.posisiDibutuhkan.trim() != b.posisiDibutuhkan.trim() ||
+          a.keahlianDibutuhkan.trim() != b.keahlianDibutuhkan.trim() ||
+          a.jumlahAnggotaDibutuhkan != b.jumlahAnggotaDibutuhkan) {
+        return false;
+      }
+    }
+    return true;
   }
 
   String _clean(Object e) =>

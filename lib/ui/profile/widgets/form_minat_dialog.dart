@@ -64,8 +64,15 @@ class _FormMinatDialogState extends State<FormMinatDialog> {
     super.dispose();
   }
 
+  bool get _hasChanges {
+    final existing = widget.item;
+    if (existing == null) return true;
+    return _minatCtrl.text.trim() != existing.minat.trim() ||
+        _descCtrl.text.trim() != existing.deskripsiMinat.trim();
+  }
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_hasChanges || !_formKey.currentState!.validate()) return;
 
     setState(() => _isSaving = true);
     final ok = await widget.onSave(
@@ -219,11 +226,17 @@ class _FormMinatDialogState extends State<FormMinatDialog> {
                   ),
                   const SizedBox(height: 20),
 
-                  ClayButton(
-                    label: 'Simpan Minat',
-                    icon: Icons.check_circle_rounded,
-                    isLoading: _isSaving,
-                    onPressed: _isSaving ? null : _submit,
+                  ListenableBuilder(
+                    listenable: Listenable.merge([_minatCtrl, _descCtrl]),
+                    builder: (context, _) {
+                      final canSubmit = !_isSaving && _hasChanges;
+                      return ClayButton(
+                        label: 'Simpan Minat',
+                        icon: Icons.check_circle_rounded,
+                        isLoading: _isSaving,
+                        onPressed: canSubmit ? _submit : null,
+                      );
+                    },
                   ),
                 ],
               ),

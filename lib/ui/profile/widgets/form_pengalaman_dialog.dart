@@ -74,8 +74,18 @@ class _FormPengalamanDialogState extends State<FormPengalamanDialog> {
     super.dispose();
   }
 
+  bool get _hasChanges {
+    final existing = widget.item;
+    if (existing == null) return true;
+    final parsedTahun = int.tryParse(_tahunCtrl.text.trim());
+    return _kegiatanCtrl.text.trim() != existing.namaKegiatan.trim() ||
+        _peranCtrl.text.trim() != existing.peran.trim() ||
+        parsedTahun != existing.tahun ||
+        _descCtrl.text.trim() != existing.deskripsiPengalaman.trim();
+  }
+
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_hasChanges || !_formKey.currentState!.validate()) return;
 
     final parsedTahun = int.parse(_tahunCtrl.text.trim());
 
@@ -220,11 +230,22 @@ class _FormPengalamanDialogState extends State<FormPengalamanDialog> {
                   ),
                   const SizedBox(height: 20),
 
-                  ClayButton(
-                    label: 'Simpan Pengalaman',
-                    icon: Icons.check_circle_rounded,
-                    isLoading: _isSaving,
-                    onPressed: _isSaving ? null : _submit,
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      _kegiatanCtrl,
+                      _peranCtrl,
+                      _tahunCtrl,
+                      _descCtrl,
+                    ]),
+                    builder: (context, _) {
+                      final canSubmit = !_isSaving && _hasChanges;
+                      return ClayButton(
+                        label: 'Simpan Pengalaman',
+                        icon: Icons.check_circle_rounded,
+                        isLoading: _isSaving,
+                        onPressed: canSubmit ? _submit : null,
+                      );
+                    },
                   ),
                 ],
               ),
