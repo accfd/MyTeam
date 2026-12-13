@@ -120,8 +120,11 @@ function validateAndVerifyTeamFiles(files, body) {
       };
     }
 
-    const rawJenis = String(body[`jenis_dokumen[${i}]`] || '').trim().toLowerCase();
-    const jenis = rawJenis === 'panduan' ? 'panduan' : 'poster';
+    const fromBracketKey = body?.[`jenis_dokumen[${i}]`];
+    const fromArray = Array.isArray(body?.jenis_dokumen) ? body.jenis_dokumen[i] : body?.jenis_dokumen;
+    const rawJenis = String(fromBracketKey ?? fromArray ?? '').trim().toLowerCase();
+    const jenis =
+      rawJenis === 'panduan' || (!rawJenis && sig.kind === 'pdf') ? 'panduan' : 'poster';
 
     if (jenis === 'poster' && sig.kind !== 'image') {
       return {

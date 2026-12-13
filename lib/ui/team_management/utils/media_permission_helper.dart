@@ -105,43 +105,36 @@ class MediaPermissionHelper {
                 ),
               ),
               Text(
-                'Pilih Jenis & Sumber Dokumen',
+                'Pilih Sumber Dokumen',
                 style: AppTextStyles.titleMd.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                'Poster hanya menerima foto (JPG/PNG/WEBP). Panduan hanya menerima file PDF atau foto kamera (maks. 5 MB).',
+                'Ambil foto poster dengan kamera, pilih gambar poster dari galeri, atau unggah dokumen PDF panduan (maks. 5 MB).',
                 style: AppTextStyles.bodySm.copyWith(color: AppColors.textMuted),
               ),
               const SizedBox(height: 14),
               _SourceOptionTile(
                 icon: Icons.camera_alt_rounded,
-                title: 'Poster Tim — Foto Kamera',
-                subtitle: 'Ambil foto poster langsung dengan kamera',
+                title: 'Ambil Foto (Kamera)',
+                subtitle: 'Foto poster langsung menggunakan kamera',
                 onTap: () => Navigator.pop(ctx, 'camera_poster'),
               ),
               const SizedBox(height: 10),
               _SourceOptionTile(
                 icon: Icons.photo_library_rounded,
-                title: 'Poster Tim — Pilih Foto Galeri',
+                title: 'Pilih Gambar / Poster (Galeri)',
                 subtitle: 'Hanya gambar JPG, PNG, atau WEBP (maks. 5 MB)',
                 onTap: () => Navigator.pop(ctx, 'gallery_poster'),
               ),
               const SizedBox(height: 10),
               _SourceOptionTile(
                 icon: Icons.picture_as_pdf_rounded,
-                title: 'Buku Panduan — Dokumen PDF',
+                title: 'Pilih Dokumen PDF (Panduan)',
                 subtitle: 'Hanya file .pdf yang terverifikasi (maks. 5 MB)',
                 onTap: () => Navigator.pop(ctx, 'pdf_panduan'),
-              ),
-              const SizedBox(height: 10),
-              _SourceOptionTile(
-                icon: Icons.document_scanner_rounded,
-                title: 'Buku Panduan — Foto Kamera',
-                subtitle: 'Foto halaman panduan langsung dari kamera',
-                onTap: () => Navigator.pop(ctx, 'camera_panduan'),
               ),
             ],
           ),
@@ -158,10 +151,6 @@ class MediaPermissionHelper {
 
     if (source == 'camera_poster') {
       final photo = await _pickFromCamera(context, jenis: 'poster');
-      return photo != null ? [photo] : const [];
-    }
-    if (source == 'camera_panduan') {
-      final photo = await _pickFromCamera(context, jenis: 'panduan');
       return photo != null ? [photo] : const [];
     }
     if (source == 'pdf_panduan') {
