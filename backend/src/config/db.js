@@ -22,7 +22,6 @@ if (process.env.DB_SSL === 'true') {
 
 const pool = mysql.createPool(poolConfig);
 
-// Tes koneksi ke basis data
 pool.getConnection()
   .then(conn => {
     console.log(' Terhubung ke database MySQL (myteam_db)');

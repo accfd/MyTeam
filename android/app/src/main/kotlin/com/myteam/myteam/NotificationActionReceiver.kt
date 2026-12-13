@@ -12,10 +12,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-/**
- * Memproses aksi Terima / Tolak beserta input catatan (RemoteInput) langsung dari notifikasi
- * tanpa perlu membuka aplikasi MyTeam.
- */
 class NotificationActionReceiver : BroadcastReceiver() {
 
     companion object {

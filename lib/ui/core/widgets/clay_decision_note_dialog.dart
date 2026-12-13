@@ -3,11 +3,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import 'clay_widgets.dart';
 
-/// Shows a Claymorphism confirmation dialog with an optional `catatan_respon`
-/// text field (up to 300 characters).
-///
-/// Returns `null` when dismissed or cancelled, and returns the trimmed note
-/// string (possibly empty) when confirmed.
 Future<String?> showClayDecisionNoteDialog({
   required BuildContext context,
   required bool isAccept,

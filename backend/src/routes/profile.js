@@ -6,7 +6,6 @@ const multer = require('multer');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 
-// Konfigurasi Multer MemoryStorage agar aman di Vercel Serverless dan tetap bisa disimpan ke DB & disk lokal
 const isVercel = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME;
 const storage = multer.memoryStorage();
 
@@ -16,7 +15,6 @@ async function ensureFotoProfilDataColumn() {
   try {
     await db.query('ALTER TABLE Pengguna ADD COLUMN foto_profil_data LONGBLOB NULL');
   } catch (err) {
-    // 1060 = ER_DUP_FIELDNAME (kolom sudah ada)
     if (err.errno !== 1060 && !String(err.message || '').includes('Duplicate column')) {
       console.error('Gagal memastikan kolom foto_profil_data:', err.message);
     }
@@ -37,7 +35,7 @@ function saveProfileFileLocallyIfDev(filename, buffer) {
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // Max 5 MB
+  limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowed = /jpeg|jpg|png|webp/;
     const extname = allowed.test(path.extname(file.originalname || '').toLowerCase());
@@ -49,7 +47,6 @@ const upload = multer({
   }
 });
 
-// Middleware penanganan upload agar respon error Multer selalu berformat JSON
 const handleUpload = (req, res, next) => {
   upload.single('foto_profil')(req, res, (err) => {
     if (err) {
@@ -69,7 +66,6 @@ const handleUpload = (req, res, next) => {
   });
 };
 
-// Helper: Ekstraksi ID Pengguna dari Header Authorization JWT / Query / Body
 const getAuthUserId = (req) => {
   try {
     const authHeader = req.headers.authorization;
@@ -81,21 +77,16 @@ const getAuthUserId = (req) => {
       }
     }
   } catch (err) {
-    // Token mungkin expired atau tidak valid, lanjut fallback
   }
 
   return req.body?.id_pengguna || req.query?.id_pengguna || req.headers['x-user-id'] || null;
 };
 
-// Middleware opsional untuk inject req.userId sebelum Multer dipanggil
 const injectUserId = (req, res, next) => {
   req.userId = getAuthUserId(req) || 'usr_unknown';
   next();
 };
 
-// =============================================================================
-// FR-06: Detail Profil Lengkap Pengguna & Tim yang Diikuti
-// =============================================================================
 router.get('/detail/:id_pengguna', async (req, res) => {
   try {
     const { id_pengguna } = req.params;
@@ -130,7 +121,6 @@ router.get('/detail/:id_pengguna', async (req, res) => {
         'SELECT id_pengalaman, nama_kegiatan, peran, tahun, deskripsi_pengalaman FROM Data_Pengalaman WHERE id_pengguna = ? ORDER BY tahun DESC, created_at DESC',
         [id_pengguna]
       ),
-      // Tim yang diikuti (FR-06/FR-07: mencakup tim yang dibuat sendiri sebagai Ketua Tim & tim yang diikuti sebagai anggota)
       db.query(`
         SELECT 
           dt.id_tim AS id_anggota_tim, 
@@ -184,9 +174,6 @@ router.get('/detail/:id_pengguna', async (req, res) => {
   }
 });
 
-// =============================================================================
-// FR-01: Kelola Data Diri & Akademik
-// =============================================================================
 router.get('/data-diri', async (req, res) => {
   try {
     const id_pengguna = getAuthUserId(req) || 'usr_fuadi_01';
@@ -219,7 +206,6 @@ router.put('/data-diri', async (req, res) => {
       });
     }
 
-    // Validasi IPK (0.00 s/d 4.00)
     const numericIpk = parseFloat(ipk);
     if (isNaN(numericIpk) || numericIpk < 0.0 || numericIpk > 4.0) {
       return res.status(422).json({
@@ -245,7 +231,6 @@ router.put('/data-diri', async (req, res) => {
         : [])
     ]);
 
-
     return res.status(200).json({
       success: true,
       message: 'Data diri berhasil disimpan',
@@ -264,9 +249,6 @@ router.put('/data-diri', async (req, res) => {
   }
 });
 
-// =============================================================================
-// Upload / Update Foto Profil Pengguna
-// =============================================================================
 router.post('/foto-profil', injectUserId, handleUpload, async (req, res) => {
   try {
     const id_pengguna = req.body?.id_pengguna || (req.userId !== 'usr_unknown' ? req.userId : null);
@@ -298,7 +280,6 @@ router.post('/foto-profil', injectUserId, handleUpload, async (req, res) => {
     } else {
       return res.status(422).json({ success: false, message: 'Berkas foto profil wajib diunggah.' });
     }
-
 
     return res.status(200).json({
       success: true,
@@ -335,9 +316,6 @@ router.put('/foto-profil', async (req, res) => {
   }
 });
 
-// =============================================================================
-// FR-02: Kelola Media Sosial
-// =============================================================================
 router.get('/media-sosial', async (req, res) => {
   try {
     const id_pengguna = req.query.id_pengguna || getAuthUserId(req) || 'usr_fuadi_01';
@@ -366,7 +344,6 @@ router.post('/media-sosial', async (req, res) => {
       [id_media_sosial, id_pengguna, nama_media_sosial, link_media_sosial]
     );
 
-
     return res.status(201).json({
       success: true,
       message: 'Media sosial berhasil ditambahkan',
@@ -387,7 +364,6 @@ router.put('/media-sosial/:id_media_sosial', async (req, res) => {
       'UPDATE Media_Sosial SET nama_media_sosial = ?, link_media_sosial = ? WHERE id_media_sosial = ?',
       [nama_media_sosial, link_media_sosial, id_media_sosial]
     );
-
 
     return res.json({
       success: true,
@@ -412,9 +388,6 @@ router.delete('/media-sosial/:id_media_sosial', async (req, res) => {
   }
 });
 
-// =============================================================================
-// FR-03: Kelola Minat
-// =============================================================================
 router.get('/minat', async (req, res) => {
   try {
     const id_pengguna = req.query.id_pengguna || getAuthUserId(req) || 'usr_fuadi_01';
@@ -443,7 +416,6 @@ router.post('/minat', async (req, res) => {
       [id_minat, id_pengguna, minat, deskripsi_minat || '']
     );
 
-
     return res.status(201).json({
       success: true,
       message: 'Minat berhasil ditambahkan',
@@ -464,7 +436,6 @@ router.put('/minat/:id_minat', async (req, res) => {
       'UPDATE Data_Minat SET minat = ?, deskripsi_minat = ? WHERE id_minat = ?',
       [minat, deskripsi_minat || '', id_minat]
     );
-
 
     return res.json({
       success: true,
@@ -489,9 +460,6 @@ router.delete('/minat/:id_minat', async (req, res) => {
   }
 });
 
-// =============================================================================
-// FR-04: Kelola Keahlian
-// =============================================================================
 router.get('/keahlian', async (req, res) => {
   try {
     const id_pengguna = req.query.id_pengguna || getAuthUserId(req) || 'usr_fuadi_01';
@@ -520,7 +488,6 @@ router.post('/keahlian', async (req, res) => {
       [id_keahlian, id_pengguna, keahlian, deskripsi_keahlian || '']
     );
 
-
     return res.status(201).json({
       success: true,
       message: 'Keahlian berhasil ditambahkan',
@@ -541,7 +508,6 @@ router.put('/keahlian/:id_keahlian', async (req, res) => {
       'UPDATE Data_Keahlian SET keahlian = ?, deskripsi_keahlian = ? WHERE id_keahlian = ?',
       [keahlian, deskripsi_keahlian || '', id_keahlian]
     );
-
 
     return res.json({
       success: true,
@@ -566,9 +532,6 @@ router.delete('/keahlian/:id_keahlian', async (req, res) => {
   }
 });
 
-// =============================================================================
-// FR-05: Kelola Pengalaman (PRD v1.0 Refinement: Tanpa Bukti Media, dengan Deskripsi)
-// =============================================================================
 router.get('/pengalaman', async (req, res) => {
   try {
     const id_pengguna = req.query.id_pengguna || getAuthUserId(req) || 'usr_fuadi_01';
@@ -600,7 +563,6 @@ router.post('/pengalaman', async (req, res) => {
       [id_pengalaman, id_pengguna, nama_kegiatan, peran, parseInt(tahun, 10), deskripsi_pengalaman]
     );
 
-
     return res.status(201).json({
       success: true,
       message: 'Riwayat pengalaman berhasil ditambahkan',
@@ -628,7 +590,6 @@ router.put('/pengalaman/:id_pengalaman', async (req, res) => {
       SET nama_kegiatan = ?, peran = ?, tahun = ?, deskripsi_pengalaman = ? 
       WHERE id_pengalaman = ?
     `, [nama_kegiatan, peran, parseInt(tahun, 10), deskripsi_pengalaman, id_pengalaman]);
-
 
     return res.json({
       success: true,

@@ -2,9 +2,6 @@ const { OAuth2Client } = require('google-auth-library');
 
 const client = new OAuth2Client();
 
-/**
- * Middleware untuk memverifikasi Google ID Token dan memastikan akun berdomain @student.unand.ac.id
- */
 module.exports = async function verifyGoogleToken(req, res, next) {
   try {
     const idToken = req.body.id_token || (
@@ -20,12 +17,10 @@ module.exports = async function verifyGoogleToken(req, res, next) {
       });
     }
 
-    // Audiences yang diizinkan (Web Client ID & Android Client ID dari Google Cloud Console)
     const audience = process.env.GOOGLE_CLIENT_ID
       ? process.env.GOOGLE_CLIENT_ID.split(',').map(id => id.trim())
       : undefined;
 
-    // Verifikasi tanda tangan kriptografi token melalui server Google
     const ticket = await client.verifyIdToken({
       idToken,
       audience
@@ -42,7 +37,6 @@ module.exports = async function verifyGoogleToken(req, res, next) {
 
     const email = payload.email.toLowerCase().trim();
 
-    // Validasi pembatasan domain khusus mahasiswa UNAND
     const isUnandStudent = email.endsWith('@student.unand.ac.id') || payload.hd === 'student.unand.ac.id';
     if (!isUnandStudent) {
       return res.status(403).json({
@@ -51,7 +45,6 @@ module.exports = async function verifyGoogleToken(req, res, next) {
       });
     }
 
-    // Teruskan payload profil Google terverifikasi ke handler berikutnya
     req.googleUser = {
       google_id: payload.sub,
       email: email,

@@ -106,9 +106,6 @@ function sanitizeFcmData(data = {}) {
   return cleaned;
 }
 
-/**
- * Memastikan tabel Perangkat_Notifikasi tersedia di MySQL/TiDB.
- */
 async function ensureDeviceTable() {
   if (!ensureTablePromise) {
     ensureTablePromise = db
@@ -129,9 +126,6 @@ async function ensureDeviceTable() {
   return ensureTablePromise;
 }
 
-/**
- * Menyimpan atau memperbarui pasangan FID <-> id_pengguna.
- */
 async function registerUserDevice(idPengguna, fid, platform = 'android') {
   if (!idPengguna || !fid) return;
   await ensureDeviceTable();
@@ -147,9 +141,6 @@ async function registerUserDevice(idPengguna, fid, platform = 'android') {
   );
 }
 
-/**
- * Menghapus FID perangkat saat user logout atau FID sudah kedaluwarsa.
- */
 async function unregisterUserDevice(fid, idPengguna = null) {
   if (!fid) return;
   await ensureDeviceTable();
@@ -169,10 +160,6 @@ function isUnregisteredFcmResponse(status, bodyText) {
   return bodyText.includes('UNREGISTERED') || bodyText.includes('NOT_FOUND');
 }
 
-/**
- * Mengirim push notification FCM HTTP v1 ke seluruh perangkat (FID) milik `idPengguna`.
- * Tidak pernah melempar exception agar tidak menggagalkan transaksi utama.
- */
 async function sendPushToUser(idPengguna, { title, body, data = {}, dataOnly = false } = {}) {
   try {
     if (!idPengguna) return { skipped: true, sent: 0 };

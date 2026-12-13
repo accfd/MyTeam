@@ -7,7 +7,6 @@ const PORT = process.env.PORT || 8000;
 
 const path = require('path');
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -19,7 +18,6 @@ if (isVercel) {
 }
 app.use('/storage', express.static(path.join(__dirname, 'storage')));
 
-// Fallback penyajian dokumen tim dari database (penting untuk Vercel Serverless yang bersifat stateless)
 app.get('/storage/teams/:filename', async (req, res) => {
   try {
     const db = require('./src/config/db');
@@ -48,7 +46,6 @@ app.get('/storage/teams/:filename', async (req, res) => {
   }
 });
 
-// Fallback penyajian foto profil dari database (penting untuk Vercel Serverless yang bersifat stateless)
 app.get('/storage/profiles/:filename', async (req, res) => {
   try {
     const db = require('./src/config/db');
@@ -76,7 +73,6 @@ app.get('/storage/profiles/:filename', async (req, res) => {
   }
 });
 
-// Rute Pengujian Status Server (Health Check)
 app.get('/', (req, res) => {
   res.json({
     status: 'online',
@@ -122,7 +118,6 @@ app.get('/api/v1/health-db', async (req, res) => {
   }
 });
 
-// Registrasi Modul Endpoint Resmi
 app.use('/api/v1/auth', require('./src/routes/auth'));
 app.use('/api/v1/profile', require('./src/routes/profile'));
 app.use('/api/v1/teams', require('./src/routes/teams'));
@@ -130,7 +125,6 @@ app.use('/api/v1/applications', require('./src/routes/applications'));
 app.use('/api/v1/members', require('./src/routes/members'));
 app.use('/api/v1/notifications', require('./src/routes/notifications'));
 
-// Error 404 Handler
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -138,7 +132,6 @@ app.use((req, res) => {
   });
 });
 
-// Global Error Handler (memastikan respon error selalu berformat JSON, bukan halaman HTML)
 app.use((err, req, res, next) => {
   console.error('Unhandled server error:', err);
   if (res.headersSent) {
@@ -156,7 +149,6 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Menjalankan Server secara lokal / dedicated
 if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
   app.listen(PORT, () => {
     console.log(`=================================================`);

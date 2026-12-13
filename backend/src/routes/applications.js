@@ -6,7 +6,6 @@ const requireAuth = require('../middleware/auth');
 const { getPositionCapacity } = require('../utils/kuota');
 const { sendPushToUser } = require('../utils/fcmSender');
 
-// Helper: Ekstraksi ID Pengguna dari Header Authorization JWT / Query / Body
 const getAuthUserId = (req) => {
   try {
     const authHeader = req.headers.authorization;
@@ -21,7 +20,6 @@ const getAuthUserId = (req) => {
   return req.body?.id_pengguna || req.query?.id_pengguna || req.headers['x-user-id'] || 'usr_fuadi_01';
 };
 
-// POST /api/v1/applications/join-team (FR-16: Lamar Tim dengan Posisi Wajib)
 router.post('/join-team', async (req, res) => {
   let connection;
   let transactionStarted = false;
@@ -58,7 +56,6 @@ router.post('/join-team', async (req, res) => {
     await connection.beginTransaction();
     transactionStarted = true;
 
-    // 1. Validasi tim: cek apakah tim ada dan berstatus terbuka
     const [teamRows] = await connection.query(
       'SELECT id_tim, id_pengguna, nama_tim, status_tim FROM Data_Tim WHERE id_tim = ? FOR UPDATE',
       [cleanIdTim]
@@ -83,7 +80,6 @@ router.post('/join-team', async (req, res) => {
       });
     }
 
-    // 2. Validasi pembuat tim: pembuat tidak dapat melamar ke timnya sendiri
     if (team.id_pengguna === id_pengguna) {
       await connection.rollback();
       transactionStarted = false;
@@ -93,7 +89,6 @@ router.post('/join-team', async (req, res) => {
       });
     }
 
-    // 3. Validasi anggota tim: pengguna yang sudah menjadi anggota tim tidak dapat melamar lagi
     const [existingMembers] = await connection.query(
       'SELECT id_anggota_tim FROM Anggota_Tim WHERE id_tim = ? AND id_pengguna = ?',
       [cleanIdTim, id_pengguna]
@@ -107,7 +102,6 @@ router.post('/join-team', async (req, res) => {
       });
     }
 
-    // 4. Validasi lamaran ganda: cek apakah sudah ada pengajuan berstatus 'menunggu'
     const [pendingApps] = await connection.query(
       'SELECT id_pengajuan_bergabung_tim FROM Pengajuan_Bergabung_Tim WHERE id_tim = ? AND id_pengguna = ? AND status_pengajuan = "menunggu"',
       [cleanIdTim, id_pengguna]
@@ -121,7 +115,6 @@ router.post('/join-team', async (req, res) => {
       });
     }
 
-    // 5. Validasi posisi sesuai kebutuhan tim
     const [kebutuhan] = await connection.query(
       'SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim = ?',
       [cleanIdTim]
@@ -140,7 +133,6 @@ router.post('/join-team', async (req, res) => {
         });
       }
 
-      // Validasi kuota posisi jika sudah terpenuhi di Anggota_Tim
       const [[anggotaPosisi]] = await connection.query(`
         SELECT COUNT(*) AS total
         FROM Anggota_Tim
@@ -157,7 +149,6 @@ router.post('/join-team', async (req, res) => {
       }
     }
 
-    // 6. Masukkan data ke Pengajuan_Bergabung_Tim
     const id_pbg = `pbg_${Date.now()}`;
     await connection.query(
       `INSERT INTO Pengajuan_Bergabung_Tim 
@@ -166,7 +157,6 @@ router.post('/join-team', async (req, res) => {
       [id_pbg, cleanIdTim, id_pengguna, cleanPosisi, cleanPesan]
     );
 
-    // 7. Ambil nama pelamar untuk notifikasi otomatis pemilik tim (FR-12)
     const [pelamarRows] = await connection.query(
       'SELECT nama_pengguna FROM Pengguna WHERE id_pengguna = ?',
       [id_pengguna]
@@ -219,14 +209,11 @@ router.post('/join-team', async (req, res) => {
   }
 });
 
-// GET /api/v1/applications/team/:id_tim (Alias FR-17: Pelamar Masuk ke Tim)
 router.get('/team/:id_tim', async (req, res) => {
-  // Redirect internal ke endpoint resmi /api/v1/teams/:id_tim/applications
   const statusQuery = req.query.status ? `?status=${encodeURIComponent(req.query.status)}` : '';
   return res.redirect(307, `/api/v1/teams/${req.params.id_tim}/applications${statusQuery}`);
 });
 
-// GET /api/v1/applications/join-team/:id (FR-18: Detail Pengajuan)
 router.get('/join-team/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -268,7 +255,6 @@ router.get('/join-team/:id', async (req, res) => {
 
     const app = rows[0];
 
-    // Otorisasi: Verifikasi bahwa pemanggil adalah pembuat tim dari tim yang dilamar (atau pelamar itu sendiri)
     if (authUserId && app.id_pemilik_tim !== authUserId && app.id_pengguna !== authUserId) {
       return res.status(403).json({
         success: false,
@@ -278,7 +264,6 @@ router.get('/join-team/:id', async (req, res) => {
 
     const pelamarId = app.id_pengguna;
 
-    // Agregasi rekam jejak & portofolio akademik pelamar (Modul 1)
     const [medsos] = await db.query(
       'SELECT id_media_sosial, nama_media_sosial, link_media_sosial FROM Media_Sosial WHERE id_pengguna = ? ORDER BY created_at ASC',
       [pelamarId]
@@ -338,13 +323,12 @@ router.get('/join-team/:id', async (req, res) => {
   }
 });
 
-// PATCH /api/v1/applications/join-team/:id/status (FR-19: Terima / Tolak Lamaran)
 router.patch('/join-team/:id/status', async (req, res) => {
   let connection;
   let transactionStarted = false;
   try {
     const { id } = req.params;
-    const { status_pengajuan } = req.body; // 'diterima' | 'ditolak'
+    const { status_pengajuan } = req.body;
     const authUserId = getAuthUserId(req);
 
     if (!['diterima', 'ditolak'].includes(status_pengajuan)) {
@@ -358,7 +342,6 @@ router.patch('/join-team/:id/status', async (req, res) => {
     await connection.beginTransaction();
     transactionStarted = true;
 
-    // 1. Kunci dan ambil baris pengajuan bergabung beserta data tim (NFR-07: ACID Transaction)
     const [appRows] = await connection.query(`
       SELECT 
         pbt.*, 
@@ -380,7 +363,6 @@ router.patch('/join-team/:id/status', async (req, res) => {
 
     const app = appRows[0];
 
-    // Otorisasi: Verifikasi pemilik tim yang berhak mengambil keputusan
     if (authUserId && app.id_pemilik_tim !== authUserId) {
       await connection.rollback();
       transactionStarted = false;
@@ -390,7 +372,6 @@ router.patch('/join-team/:id/status', async (req, res) => {
       });
     }
 
-    // 2. Validasi status pengajuan saat ini harus 'menunggu'
     if (app.status_pengajuan !== 'menunggu') {
       await connection.rollback();
       transactionStarted = false;
@@ -400,9 +381,7 @@ router.patch('/join-team/:id/status', async (req, res) => {
       });
     }
 
-    // 3. Jika keputusan adalah 'diterima':
     if (status_pengajuan === 'diterima') {
-      // 3a. Cek apakah pelamar sudah terdaftar dalam Anggota_Tim pada tim ini
       const [existingMember] = await connection.query(
         'SELECT id_anggota_tim FROM Anggota_Tim WHERE id_tim = ? AND id_pengguna = ? FOR UPDATE',
         [app.id_tim, app.id_pengguna]
@@ -417,7 +396,6 @@ router.patch('/join-team/:id/status', async (req, res) => {
         });
       }
 
-      // 3b. Cek kuota posisi pada Kebutuhan_Anggota_Tim & hitung jumlah anggota saat ini di posisi tersebut
       const [kebutuhanRows] = await connection.query(`
         SELECT id_kebutuhan, jumlah_anggota_dibutuhkan
         FROM Kebutuhan_Anggota_Tim
@@ -443,7 +421,6 @@ router.patch('/join-team/:id/status', async (req, res) => {
         }
       }
 
-      // 3c. Insert pelamar ke tabel Anggota_Tim
       const idAnggota = `ang_${Date.now()}`;
       await connection.query(
         'INSERT INTO Anggota_Tim (id_anggota_tim, id_tim, id_pengguna, posisi) VALUES (?, ?, ?, ?)',
@@ -451,13 +428,11 @@ router.patch('/join-team/:id/status', async (req, res) => {
       );
     }
 
-    // 4. Update tabel Pengajuan_Bergabung_Tim
     await connection.query(
       'UPDATE Pengajuan_Bergabung_Tim SET status_pengajuan = ? WHERE id_pengajuan_bergabung_tim = ?',
       [status_pengajuan, id]
     );
 
-    // 5. Insert notifikasi ke tabel Notifikasi untuk akun pelamar (FR-20)
     const namaTim = app.nama_tim || 'Tim';
     const rawCatatan = typeof req.body?.catatan_respon === 'string'
       ? req.body.catatan_respon.trim().slice(0, 300)
@@ -475,7 +450,6 @@ router.patch('/join-team/:id/status', async (req, res) => {
       [idNotif, app.id_pengguna, id, status_pengajuan === 'diterima' ? 'pengajuan_diterima' : 'pengajuan_ditolak', notifMsg]
     );
 
-    // 6. Commit Transaksi
     await connection.commit();
     transactionStarted = false;
 
@@ -513,13 +487,11 @@ router.patch('/join-team/:id/status', async (req, res) => {
   }
 });
 
-// GET /api/v1/applications/my-applications (FR-20: Riwayat Lamaran Saya — Rafa Gian Atthari)
 router.get('/my-applications', async (req, res) => {
   try {
     const id_pengguna = getAuthUserId(req);
     const filterStatus = req.query.status ? req.query.status.toString().toLowerCase().trim() : null;
 
-    // Ambil seluruh pengajuan pengguna bersangkutan beserta rincian tim dan pemilik tim
     const [allRows] = await db.query(`
       SELECT 
         pbt.id_pengajuan_bergabung_tim,
@@ -551,7 +523,6 @@ router.get('/my-applications', async (req, res) => {
       ORDER BY pbt.waktu_pengajuan DESC
     `, [id_pengguna]);
 
-    // Hitung ringkasan statistik status pengajuan
     const summary = {
       total: allRows.length,
       menunggu: allRows.filter(r => r.status_pengajuan === 'menunggu').length,
@@ -559,7 +530,6 @@ router.get('/my-applications', async (req, res) => {
       ditolak: allRows.filter(r => r.status_pengajuan === 'ditolak').length
     };
 
-    // Filter baris data jika filter status diberikan dan bukan 'semua'
     let filteredRows = allRows;
     if (filterStatus && filterStatus !== 'semua') {
       filteredRows = allRows.filter(r => r.status_pengajuan.toLowerCase() === filterStatus);

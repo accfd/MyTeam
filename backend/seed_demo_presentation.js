@@ -1,21 +1,8 @@
-/**
- * Seeder idempotent untuk membersihkan sisa data uji coba dan mengisi data
- * demo presentasi video aplikasi MyTeam (4 Alur Utama + Profil Lengkap).
- *
- * Cara pakai (dari folder backend/):
- *   node seed_demo_presentation.js
- *
- * Aman dijalankan ulang berkali-kali untuk mereset state demo sebelum retake video.
- * CATATAN: Tidak menghapus tabel `Perangkat_Notifikasi` (token FCM HP tetap aman)
- * dan tidak menimpa foto profil / password akun utama yang sudah ada.
- */
-
 const bcrypt = require('bcryptjs');
 const db = require('./src/config/db');
 
-// Sesuaikan bila akun demo di 2 HP berbeda:
-const OWNER_DEMO_ID = 'usr_fuadi_01';     // Akun 1 (Ketua Tim Demo)
-const CANDIDATE_DEMO_ID = 'usr_nayla_04'; // Akun 2 (Pelamar / Kandidat Demo)
+const OWNER_DEMO_ID = 'usr_fuadi_01';
+const CANDIDATE_DEMO_ID = 'usr_nayla_04';
 
 const EXTRA_PROFILE_ENRICHMENT = [
   {
@@ -39,7 +26,7 @@ const EXTRA_PROFILE_ENRICHMENT = [
     ],
   },
   {
-    id_pengguna: 'usr_1792517065153', // Ferdian Rahman
+    id_pengguna: 'usr_1792517065153',
     defaultAvatar: 'assets/images/avatar_male.jpg',
     dataDiri: {
       deskripsi_singkat: 'Mahasiswa Sistem Informasi yang tertarik pada UI/UX Research, perancangan antarmuka web, dan manajemen proyek digital.',
@@ -71,7 +58,7 @@ const EXTRA_PROFILE_ENRICHMENT = [
     ],
   },
   {
-    id_pengguna: 'usr_1792519006457', // Farrel Ghufran Rahman
+    id_pengguna: 'usr_1792519006457',
     defaultAvatar: 'assets/images/avatar_male.jpg',
     dataDiri: {
       deskripsi_singkat: 'Product & UI/UX Designer dengan ketertarikan pada desain aplikasi mobile Claymorphism serta riset usability.',
@@ -103,7 +90,7 @@ const EXTRA_PROFILE_ENRICHMENT = [
     ],
   },
   {
-    id_pengguna: 'usr_1796886893557', // Zilfa Julyafitri
+    id_pengguna: 'usr_1796886893557',
     defaultAvatar: 'assets/images/avatar_female.jpg',
     dataDiri: {
       deskripsi_singkat: 'Fullstack Web & Backend Developer yang berfokus pada Node.js, REST API, serta perancangan skema basis data relasional.',
@@ -135,7 +122,7 @@ const EXTRA_PROFILE_ENRICHMENT = [
     ],
   },
   {
-    id_pengguna: 'usr_1797121912659', // Hanindya Humaira
+    id_pengguna: 'usr_1797121912659',
     defaultAvatar: 'assets/images/avatar_female.jpg',
     dataDiri: {
       deskripsi_singkat: 'Mahasiswa Teknologi Informasi yang fokus pada Machine Learning, Computer Vision, dan pengolahan dataset ilmiah.',
@@ -166,7 +153,7 @@ const EXTRA_PROFILE_ENRICHMENT = [
     ],
   },
   {
-    id_pengguna: 'usr_1797146394857', // Lyvia Putri Lestari
+    id_pengguna: 'usr_1797146394857',
     defaultAvatar: 'assets/images/avatar_female.jpg',
     dataDiri: {
       deskripsi_singkat: 'Quality Assurance & Technical Writer yang teliti dalam pengujian fungsional, dokumentasi PRD, dan koordinasi publikasi tim.',
@@ -324,7 +311,6 @@ async function run() {
     console.log('⏳ Memulai pembersihan & pengisian data demo presentasi...');
     await connection.beginTransaction();
 
-    // 1. Bersihkan data transaksional & tim uji coba lama (TIDAK menyentuh Perangkat_Notifikasi!)
     await connection.query('DELETE FROM Notifikasi');
     await connection.query('DELETE FROM Pengajuan_Anggota');
     await connection.query('DELETE FROM Pengajuan_Bergabung_Tim');
@@ -333,7 +319,6 @@ async function run() {
     await connection.query('DELETE FROM Kebutuhan_Anggota_Tim');
     await connection.query('DELETE FROM Data_Tim');
 
-    // 2. Pastikan password akun dummy aman jika belum diset, dan lengkapi profil kosong untuk Talenta
     const defaultHash = await bcrypt.hash('SandiAman123!', 10);
     await connection.query(
       'UPDATE Pengguna SET kata_sandi = ? WHERE kata_sandi IS NULL OR kata_sandi = ""',
@@ -416,7 +401,6 @@ async function run() {
       }
     }
 
-    // 3. Insert 8 tim rapi di 4 kategori + kebutuhan + anggota awal
     for (let idx = 0; idx < TEAMS.length; idx++) {
       const t = TEAMS[idx];
       await connection.query(
@@ -442,10 +426,6 @@ async function run() {
       }
     }
 
-    // 4. State awal Pengajuan Bergabung (Modul 3):
-    // - Farrel melamar ke Garuda AI Squad (milik Fuadi) -> menunggu (siap di-Terima/Tolak dengan alasan saat demo!)
-    // - Fuadi sudah diterima di AgroSense IoT (konsisten dengan Anggota_Tim di atas)
-    // - Ferdian punya 1 riwayat ditolak agar filter Status terlihat lengkap
     await connection.query(
       `INSERT INTO Pengajuan_Bergabung_Tim (id_pengajuan_bergabung_tim, id_tim, id_pengguna, posisi, pesan_pengajuan, status_pengajuan)
        VALUES
@@ -455,9 +435,6 @@ async function run() {
       [OWNER_DEMO_ID]
     );
 
-    // 5. State awal Undangan Anggota (Modul 4):
-    // - Fuadi mengundang Nayla ke KampusTrack Unand sebagai Data Analyst -> menunggu (siap di-Terima/Tolak dengan alasan di HP Nayla!)
-    // - Rafa mengundang Ferdian ke Panitia TechFest Unand -> diterima
     await connection.query(
       `INSERT INTO Pengajuan_Anggota (id_pengajuan_anggota, id_tim, id_pengguna, posisi, pesan_pengajuan, status_pengajuan)
        VALUES
@@ -466,7 +443,6 @@ async function run() {
       [CANDIDATE_DEMO_ID]
     );
 
-    // 6. Notifikasi awal yang rapi (hanya dari 4 alur resmi!)
     await connection.query(
       `INSERT INTO Notifikasi (id_notifikasi, id_pengguna, id_pengajuan_bergabung_tim, id_pengajuan_anggota, jenis_notifikasi, pesan_notifikasi, status_dibaca)
        VALUES

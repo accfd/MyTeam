@@ -205,8 +205,6 @@ class FcmNotificationService {
   Future<void> _handleForegroundMessage(RemoteMessage message) async {
     incomingMessageSignal.value++;
 
-    // Untuk payload interactive=true, MyTeamFcmActionReceiver.kt sudah menampilkan
-    // notifikasi interaktif (Terima/Tolak) di bar atas HP secara langsung.
     if (message.data['interactive']?.toString() == 'true') return;
 
     final title = message.notification?.title ??

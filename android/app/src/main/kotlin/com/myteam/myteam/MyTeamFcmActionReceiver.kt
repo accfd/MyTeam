@@ -10,11 +10,6 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 
-/**
- * Menangkap FCM data-only message untuk notifikasi interaktif (pengajuan_masuk & undangan_masuk)
- * agar tetap menampilkan tombol Terima / Tolak + input catatan langsung di notifikasi
- * meskipun aplikasi berada di background atau ditutup (terminated).
- */
 class MyTeamFcmActionReceiver : BroadcastReceiver() {
 
     companion object {

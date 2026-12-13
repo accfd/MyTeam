@@ -5,10 +5,6 @@ const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const verifyGoogleToken = require('../middleware/verify_google_token');
 
-/**
- * Helper untuk mendeteksi Program Studi dan Fakultas UNAND dari NIM
- * Khusus FTI: 1151 = Tekkom, 1152 = Sistem Informasi, 1153 = Informatika
- */
 function detectProdiFakultas(nim) {
   if (!nim || nim.length < 6) {
     return { program_studi: '', fakultas: '' };
@@ -25,7 +21,6 @@ function detectProdiFakultas(nim) {
   return { program_studi: '', fakultas: '' };
 }
 
-// POST /api/v1/auth/register
 router.post('/register', async (req, res) => {
   try {
     const { nim, nama_pengguna, email, kata_sandi, kata_sandi_konfirmasi } = req.body;
@@ -37,7 +32,6 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    // Validasi pembatasan khusus email resmi mahasiswa UNAND
     const userEmail = email ? email.toLowerCase().trim() : null;
     if (userEmail && !userEmail.endsWith('@student.unand.ac.id')) {
       return res.status(422).json({
@@ -53,7 +47,6 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    // Cek apakah NIM atau Email sudah terdaftar
     const [existing] = await db.query(
       'SELECT nim, email FROM Pengguna WHERE nim = ? OR (email IS NOT NULL AND email = ?)',
       [nim, userEmail || '']
@@ -75,7 +68,6 @@ router.post('/register', async (req, res) => {
       [id_pengguna, nim, hash, nama_pengguna, userEmail]
     );
 
-    // Inisialisasi Data_Diri (auto-detect prodi & fakultas untuk mahasiswa FTI)
     const { program_studi, fakultas } = detectProdiFakultas(nim);
     await db.query(
       'INSERT INTO Data_Diri (id_pengguna, deskripsi_singkat, kontak, program_studi, fakultas, ipk) VALUES (?, ?, ?, ?, ?, ?)',
@@ -106,7 +98,6 @@ router.post('/register', async (req, res) => {
   }
 });
 
-// POST /api/v1/auth/login
 router.post('/login', async (req, res) => {
   try {
     const { nim, kata_sandi } = req.body;
@@ -120,7 +111,6 @@ router.post('/login', async (req, res) => {
 
     const identifier = nim.toLowerCase().trim();
 
-    // Cari akun berdasarkan NIM atau Email UNAND
     const [rows] = await db.query(
       'SELECT id_pengguna, nim, kata_sandi, nama_pengguna, foto_profil, email FROM Pengguna WHERE nim = ? OR email = ?',
       [identifier, identifier]
@@ -141,8 +131,6 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    // Fix kompatibilitas: hash dummy seed pakai prefix $2y$ (PHP),
-    // bcryptjs Node.js pakai $2b$ — keduanya algoritmanya sama, beda prefix saja.
     const hashCompat = user.kata_sandi.replace(/^\$2y\$/, '$2b$');
     const isMatch = await bcrypt.compare(kata_sandi, hashCompat);
     if (!isMatch) {
@@ -176,13 +164,10 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// POST /api/v1/auth/google
 router.post('/google', verifyGoogleToken, async (req, res) => {
   try {
     const { google_id, email, nama, foto_profil } = req.googleUser;
 
-    // 1. Ekstrak 10 digit NIM dari prefix email kampus UNAND
-    // Contoh format: 2411522001_Fuadi@student.unand.ac.id atau 2411522001@student.unand.ac.id
     const prefix = email.split('@')[0];
     const nimMatch = prefix.match(/^(\d{10})/);
 
@@ -196,7 +181,6 @@ router.post('/google', verifyGoogleToken, async (req, res) => {
     const nim = nimMatch[1];
     const nama_pengguna = nama || `Mahasiswa_${nim}`;
 
-    // 2. Cek apakah akun sudah terdaftar (berdasarkan google_id, email, atau nim)
     const [rows] = await db.query(
       'SELECT id_pengguna, nim, nama_pengguna, foto_profil, email, google_id FROM Pengguna WHERE google_id = ? OR email = ? OR nim = ?',
       [google_id, email, nim]
@@ -206,7 +190,6 @@ router.post('/google', verifyGoogleToken, async (req, res) => {
     let isNewUser = false;
 
     if (rows.length > 0) {
-      // Pengguna sudah terdaftar -> sinkronkan data Google jika belum terhubung
       user = rows[0];
       const updatedFoto = user.foto_profil || foto_profil;
 
@@ -219,7 +202,6 @@ router.post('/google', verifyGoogleToken, async (req, res) => {
       user.email = user.email || email;
       user.google_id = user.google_id || google_id;
     } else {
-      // Pengguna baru -> registrasi otomatis
       isNewUser = true;
       const id_pengguna = `usr_${Date.now()}`;
 
@@ -228,7 +210,6 @@ router.post('/google', verifyGoogleToken, async (req, res) => {
         [id_pengguna, nim, nama_pengguna, email, google_id, foto_profil]
       );
 
-      // Inisialisasi entri Data_Diri (auto-detect prodi & fakultas untuk mahasiswa FTI)
       const { program_studi, fakultas } = detectProdiFakultas(nim);
       await db.query(
         'INSERT INTO Data_Diri (id_pengguna, deskripsi_singkat, kontak, program_studi, fakultas, ipk) VALUES (?, ?, ?, ?, ?, ?)',
@@ -245,7 +226,6 @@ router.post('/google', verifyGoogleToken, async (req, res) => {
       };
     }
 
-    // 3. Terbitkan JWT MyTeam standar
     const token = jwt.sign(
       { id_pengguna: user.id_pengguna, nim: user.nim, nama_pengguna: user.nama_pengguna },
       process.env.JWT_SECRET || 'myteam_secret',

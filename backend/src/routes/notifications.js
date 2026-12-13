@@ -15,7 +15,6 @@ const ALLOWED_NOTIFICATION_TYPES = [
 ];
 const ALLOWED_TYPE_PLACEHOLDERS = ALLOWED_NOTIFICATION_TYPES.map(() => '?').join(', ');
 
-// POST /api/v1/notifications/register-device (Daftarkan FID perangkat untuk FCM otomatis)
 router.post('/register-device', requireAuth, async (req, res) => {
   try {
     const rawFid = typeof req.body?.fid === 'string' ? req.body.fid.trim() : '';
@@ -38,7 +37,6 @@ router.post('/register-device', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/v1/notifications/unregister-device (Hapus FID perangkat saat logout)
 router.post('/unregister-device', requireAuth, async (req, res) => {
   try {
     const rawFid = typeof req.body?.fid === 'string' ? req.body.fid.trim() : '';
@@ -59,7 +57,6 @@ router.post('/unregister-device', requireAuth, async (req, res) => {
   }
 });
 
-// GET /api/v1/notifications (Inbox Notifikasi Universal)
 router.get('/', requireAuth, async (req, res) => {
   try {
     const id_pengguna = req.user.id_pengguna;
@@ -88,7 +85,6 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
-// PATCH /api/v1/notifications/read-all (Tandai seluruh notifikasi dibaca)
 router.patch('/read-all', requireAuth, async (req, res) => {
   try {
     const [result] = await db.query(
@@ -105,7 +101,6 @@ router.patch('/read-all', requireAuth, async (req, res) => {
   }
 });
 
-// GET /api/v1/notifications/unread-count (Hitung Belum Dibaca)
 router.get('/unread-count', requireAuth, async (req, res) => {
   try {
     const id_pengguna = req.user.id_pengguna;
@@ -122,7 +117,6 @@ router.get('/unread-count', requireAuth, async (req, res) => {
   }
 });
 
-// PATCH /api/v1/notifications/:id/read (Tandai Dibaca)
 router.patch('/:id/read', requireAuth, async (req, res) => {
   try {
     const { id } = req.params;

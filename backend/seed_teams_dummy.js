@@ -1,8 +1,3 @@
-/**
- * Seed data tim dummy untuk empat akun contoh MyTeam.
- * Jalankan dari folder backend: node seed_teams_dummy.js
- */
-
 const mysql = require('mysql2/promise');
 require('dotenv').config();
 
@@ -142,7 +137,6 @@ async function seed() {
   try {
     await connection.beginTransaction();
 
-    // Hapus hanya ID tim dummy usang agar jumlah contoh sesuai distribusi baru.
     await connection.query(
       `DELETE FROM Data_Tim
        WHERE id_tim IN ('tim_diva_001', 'tim_diva_002', 'tim_diva_003', 'tim_diva_07')`

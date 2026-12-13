@@ -6,7 +6,6 @@ const multer = require('multer');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 
-// Konfigurasi Multer MemoryStorage agar aman di Vercel Serverless dan tetap bisa disimpan ke DB & disk lokal
 const isVercel = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME;
 const storage = multer.memoryStorage();
 
@@ -18,7 +17,6 @@ async function ensureFileDataColumn() {
   try {
     await db.query('ALTER TABLE Dokumen_Pendukung ADD COLUMN file_data LONGBLOB NULL');
   } catch (err) {
-    // 1060 = ER_DUP_FIELDNAME (kolom sudah ada)
     if (err.errno !== 1060 && !String(err.message || '').includes('Duplicate column')) {
       console.error('Gagal memastikan kolom file_data:', err.message);
     }
@@ -37,7 +35,7 @@ function saveTeamFileLocallyIfDev(filename, buffer) {
   }
 }
 
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // Maksimal 5 MB per file
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_CATEGORIES = ['Lomba', 'Penelitian', 'Proyek', 'Lainnya'];
 const ALLOWED_STATUSES = ['terbuka', 'tertutup'];
 const MAX_DESCRIPTION_WORDS = 250;
@@ -52,12 +50,10 @@ function countWords(text) {
 function detectFileSignature(buffer) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 4) return null;
 
-  // JPEG: FF D8 FF
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return { kind: 'image', ext: '.jpg', mime: 'image/jpeg' };
   }
 
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (
     buffer.length >= 8 &&
     buffer[0] === 0x89 &&
@@ -72,7 +68,6 @@ function detectFileSignature(buffer) {
     return { kind: 'image', ext: '.png', mime: 'image/png' };
   }
 
-  // WEBP: RIFF....WEBP
   if (
     buffer.length >= 12 &&
     buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
@@ -81,7 +76,6 @@ function detectFileSignature(buffer) {
     return { kind: 'image', ext: '.webp', mime: 'image/webp' };
   }
 
-  // PDF: %PDF-
   const headerSlice = buffer.subarray(0, Math.min(buffer.length, 16)).toString('ascii');
   if (headerSlice.includes('%PDF-')) {
     return { kind: 'pdf', ext: '.pdf', mime: 'application/pdf' };
@@ -233,7 +227,6 @@ const upload = multer({
   }
 });
 
-// Middleware penanganan upload untuk memastikan respon error selalu berformat JSON
 const handleUpload = (req, res, next) => {
   upload.any()(req, res, (err) => {
     if (err) {
@@ -253,8 +246,6 @@ const handleUpload = (req, res, next) => {
   });
 };
 
-
-// Helper: Ekstraksi ID Pengguna dari Header Authorization JWT / Query / Body
 const getAuthUserId = (req) => {
   try {
     const authHeader = req.headers.authorization;
@@ -269,7 +260,6 @@ const getAuthUserId = (req) => {
   return req.body?.id_pengguna || req.query?.id_pengguna || req.headers['x-user-id'] || 'usr_rafa_02';
 };
 
-// GET /api/v1/teams/feed (FR-13, FR-14: Feed & Filter Tim)
 router.get('/feed', async (req, res) => {
   try {
     const { search, kategori, keahlian } = req.query;
@@ -377,7 +367,6 @@ router.get('/feed', async (req, res) => {
   }
 });
 
-// GET /api/v1/teams/feed/:id_tim (FR-15: Detail Tim dari Feed)
 router.get('/feed/:id_tim', async (req, res) => {
   try {
     const { id_tim } = req.params;
@@ -463,7 +452,6 @@ router.get('/feed/:id_tim', async (req, res) => {
   }
 });
 
-// GET /api/v1/teams/my-teams (FR-09: Daftar Tim Saya)
 router.get('/my-teams', async (req, res) => {
   try {
     const id_pengguna = getAuthUserId(req);
@@ -543,7 +531,6 @@ router.get('/my-teams', async (req, res) => {
   }
 });
 
-// POST /api/v1/teams (FR-08: Buat Tim Baru)
 router.post('/', handleUpload, async (req, res) => {
   try {
     const id_pengguna = getAuthUserId(req);
@@ -592,7 +579,6 @@ router.post('/', handleUpload, async (req, res) => {
       ]
     );
 
-    // Kebutuhan posisi tim
     if (Array.isArray(kebutuhan)) {
       for (const item of kebutuhan) {
         await db.query(
@@ -608,7 +594,6 @@ router.post('/', handleUpload, async (req, res) => {
       }
     }
 
-    // Dokumen pendukung yang diunggah (sudah terverifikasi magic bytes)
     if (fileCheck.verified.length > 0) {
       await ensureFileDataColumn();
       for (let i = 0; i < fileCheck.verified.length; i++) {
@@ -626,7 +611,6 @@ router.post('/', handleUpload, async (req, res) => {
       }
     }
 
-    // Ambil data tim lengkap sesuai API specification contract v1.0.0
     const [createdRows] = await db.query('SELECT * FROM Data_Tim WHERE id_tim = ?', [id_tim]);
     const createdTeam = createdRows[0];
     const [kebutuhanList] = await db.query('SELECT * FROM Kebutuhan_Anggota_Tim WHERE id_tim = ?', [id_tim]);
@@ -647,14 +631,12 @@ router.post('/', handleUpload, async (req, res) => {
   }
 });
 
-// GET /api/v1/teams/:id_tim/applications (FR-17: Pelamar Masuk ke Tim - Pembuat Tim)
 router.get('/:id_tim/applications', async (req, res) => {
   try {
     const { id_tim } = req.params;
     const { status } = req.query;
     const id_pengguna = getAuthUserId(req);
 
-    // 1. Validasi keberadaan tim dan otorisasi pembuat tim
     const [teamRows] = await db.query(
       'SELECT id_tim, id_pengguna, nama_tim, nama_kegiatan FROM Data_Tim WHERE id_tim = ?',
       [id_tim]
@@ -675,7 +657,6 @@ router.get('/:id_tim/applications', async (req, res) => {
       });
     }
 
-    // 2. Query data pelamar dengan join Pengguna dan Data_Diri
     let query = `
       SELECT 
         pbt.id_pengajuan_bergabung_tim,
@@ -711,7 +692,6 @@ router.get('/:id_tim/applications', async (req, res) => {
 
     const [rows] = await db.query(query, params);
 
-    // 3. Hitung rekap counter status lamaran (FR-17)
     const [counts] = await db.query(`
       SELECT 
         COUNT(*) AS total,
@@ -746,7 +726,6 @@ router.get('/:id_tim/applications', async (req, res) => {
   }
 });
 
-// GET /api/v1/teams/:id_tim (FR-09: Detail Tim)
 router.get('/:id_tim', async (req, res) => {
   try {
     const { id_tim } = req.params;
@@ -792,7 +771,6 @@ router.get('/:id_tim', async (req, res) => {
   }
 });
 
-// POST /api/v1/teams/:id_tim/update (Alternatif multipart update FR-10)
 router.post('/:id_tim/update', handleUpload, async (req, res) => {
   try {
     const { id_tim } = req.params;
@@ -816,7 +794,6 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
       });
     }
 
-    // Aturan Bisnis FR-10: kategori_kegiatan dikunci / tidak boleh diubah
     if (req.body.kategori_kegiatan && req.body.kategori_kegiatan !== existing[0].kategori_kegiatan) {
       return res.status(422).json({
         success: false,
@@ -863,7 +840,6 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
       }
     }
 
-    // Hapus dokumen pendukung lama yang ditandai dihapus oleh pemilik tim
     let deletedDokumenIds = req.body.deleted_dokumen_ids;
     if (typeof deletedDokumenIds === 'string') {
       try {
@@ -891,7 +867,6 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
         const filename = `doc_${Date.now()}_${Math.random().toString(36).substr(2, 6)}${ext}`;
         const relativePath = `teams/${filename}`;
 
-        // Jika mengunggah poster baru, hapus poster lama tim agar tidak menumpuk dan poster baru aktif tampil di kartu
         if (jenis === 'poster') {
           await db.query('DELETE FROM Dokumen_Pendukung WHERE id_tim = ? AND jenis_dokumen = ?', [id_tim, 'poster']);
         }
@@ -905,7 +880,6 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
       }
     }
 
-    // Ambil data tim terbaru
     const [teams] = await db.query('SELECT * FROM Data_Tim WHERE id_tim = ?', [id_tim]);
     const team = teams[0] || {};
     team.peran = 'pemilik';
@@ -929,7 +903,6 @@ router.post('/:id_tim/update', handleUpload, async (req, res) => {
   }
 });
 
-// PUT /api/v1/teams/:id_tim (FR-10: Ubah Tim JSON)
 router.put('/:id_tim', async (req, res) => {
   try {
     const { id_tim } = req.params;
@@ -943,7 +916,6 @@ router.put('/:id_tim', async (req, res) => {
       return res.status(403).json({ success: false, message: 'Hanya pemilik tim yang dapat mengubah tim ini.' });
     }
 
-    // Aturan Bisnis FR-10: kategori_kegiatan dikunci / tidak boleh diubah
     if (req.body.kategori_kegiatan && req.body.kategori_kegiatan !== existing[0].kategori_kegiatan) {
       return res.status(422).json({
         success: false,
@@ -973,7 +945,6 @@ router.put('/:id_tim', async (req, res) => {
   }
 });
 
-// DELETE /api/v1/teams/:id_tim (FR-11: Hapus Tim)
 router.delete('/:id_tim', async (req, res) => {
   try {
     const { id_tim } = req.params;
